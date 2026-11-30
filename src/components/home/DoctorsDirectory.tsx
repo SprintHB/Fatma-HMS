@@ -1,0 +1,52 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { ArrowRight, CalendarDays, Clock3 } from "lucide-react";
+import { departments, doctors } from "@/data/hospitalData";
+import { useHmsModals } from "@/components/modals/HmsModals";
+
+export default function DoctorsDirectory() {
+  const [activeDepartment, setActiveDepartment] = useState("all");
+  const filteredDoctors = useMemo(() => activeDepartment === "all" ? doctors : doctors.filter((doctor) => doctor.departmentId === activeDepartment), [activeDepartment]);
+  const { openModal } = useHmsModals();
+
+  return (
+    <section id="doctors" className="bg-white py-20 sm:py-24">
+      <div className="section-wrap">
+        <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
+          <div>
+            <p className="eyebrow">Meet your care team</p>
+            <h2 className="section-title">Find the right <span className="text-brand-700">specialist</span></h2>
+            <p className="mt-3 max-w-xl text-sm leading-6 text-slate-600">Experienced doctors who take the time to understand what matters to you.</p>
+          </div>
+          <a href="#contact" className="inline-flex items-center gap-2 text-sm font-bold text-brand-700 hover:text-brand-800">View all doctors <ArrowRight size={16} /></a>
+        </div>
+        <div className="mt-8 flex gap-2 overflow-x-auto pb-2" aria-label="Filter doctors by department">
+          {[{ id: "all", name: "All specialists" }, ...departments].map((department) => (
+            <button key={department.id} type="button" aria-pressed={activeDepartment === department.id} onClick={() => setActiveDepartment(department.id)} className={`shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition ${activeDepartment === department.id ? "border-brand-700 bg-brand-700 text-white" : "border-slate-200 bg-white text-slate-600 hover:border-teal-300 hover:text-brand-700"}`}>
+              {department.name}
+            </button>
+          ))}
+        </div>
+        <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {filteredDoctors.map((doctor) => (
+            <article key={doctor.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:-translate-y-1 hover:shadow-card">
+              <div className="relative h-[245px] overflow-hidden bg-slate-100">
+                <div role="img" aria-label={`Portrait of ${doctor.name}`} className="absolute inset-0 bg-cover bg-center transition duration-500 hover:scale-[1.03]" style={{ backgroundImage: `url('${doctor.image}')` }} />
+                <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm">{departments.find((department) => department.id === doctor.departmentId)?.shortName}</span>
+              </div>
+              <div className="p-5">
+                <p className="text-xs font-semibold text-brand-700">{doctor.experience}</p>
+                <h3 className="mt-1 text-lg font-bold text-slate-900">{doctor.name}</h3>
+                <p className="mt-1 text-sm text-slate-600">{doctor.title}</p>
+                <p className="mt-2 text-xs leading-5 text-slate-500">{doctor.qualification}</p>
+                <div className="mt-4 flex items-center gap-2 border-t border-slate-100 pt-4 text-xs text-slate-600"><Clock3 size={15} className="shrink-0 text-brand-700" />{doctor.schedule}</div>
+                <button type="button" onClick={() => openModal("appointment", doctor.id)} className="btn-secondary mt-4 w-full !py-2.5 text-sm"><CalendarDays size={16} /> Book appointment</button>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
