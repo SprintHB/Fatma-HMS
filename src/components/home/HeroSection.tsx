@@ -1,7 +1,9 @@
 "use client";
 
 import { ArrowDown, ArrowRight, CalendarDays, ClipboardPlus, FileText, HeartPulse, Play, ShieldCheck } from "lucide-react";
+import Image from "next/image";
 import { useHmsModals } from "@/components/modals/HmsModals";
+import { HOSPITAL_CONFIG, hospitalImages } from "@/data/hospitalData";
 
 const quickActions = [
   { title: "Admission Enquiry", description: "We’re here to guide you", icon: ClipboardPlus, action: "admission" as const },
@@ -12,44 +14,48 @@ const quickActions = [
 
 export default function HeroSection() {
   const { openModal } = useHmsModals();
+
   return (
-    <section className="relative overflow-hidden bg-slate-50 pb-20 pt-10 sm:pt-14 lg:pb-24 lg:pt-16">
+    <section className="relative overflow-hidden bg-slate-50 pb-10 pt-5 md:pb-12 md:pt-10 lg:pb-24 lg:pt-16">
       <div className="section-wrap">
-        <div className="grid items-center gap-10 lg:grid-cols-[1.02fr_.98fr] lg:gap-12">
-          <div className="relative z-10 py-3 lg:py-8">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-teal-100 bg-white px-3.5 py-2 text-xs font-bold tracking-wide text-brand-700 shadow-sm">
-              <ShieldCheck size={16} aria-hidden="true" /> Trusted care for Purnia families
+        <div className="grid items-center gap-5 lg:grid-cols-[1.02fr_.98fr] lg:gap-12">
+          <div className="relative z-10 py-0 lg:py-8">
+            <div style={{ animationDelay: "0ms" }} className="motion-safe:animate-fadeIn mb-4 inline-flex items-center gap-2 rounded-full border border-teal-100 bg-white px-3.5 py-2 text-xs font-bold tracking-wide text-brand-700 shadow-sm">
+              <ShieldCheck size={16} aria-hidden="true" /> {HOSPITAL_CONFIG.accreditationHeadline}
             </div>
-            <h1 className="font-display max-w-2xl text-[2.65rem] font-extrabold leading-[1.12] tracking-[-.045em] text-slate-900 sm:text-5xl lg:text-[3.55rem]">
+            <h1 style={{ animationDelay: "80ms" }} className="motion-safe:animate-fadeIn font-display max-w-2xl text-[2.25rem] font-extrabold leading-[1.08] tracking-[-.045em] text-slate-900 sm:text-5xl lg:text-[3.55rem]">
               Better health begins with <span className="text-brand-700">being cared for.</span>
             </h1>
-            <p className="mt-6 max-w-xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">
-              Expert doctors, thoughtful teams and modern care — here for you and your family at every stage of life.
+            <p style={{ animationDelay: "160ms" }} className="motion-safe:animate-fadeIn mt-4 max-w-xl text-base leading-7 text-slate-600 sm:mt-6 sm:text-lg sm:leading-8">
+              {HOSPITAL_CONFIG.tagline}. Expert doctors and thoughtful teams are here for you and your family at every stage of life.
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <div style={{ animationDelay: "240ms" }} className="motion-safe:animate-fadeIn mt-5 flex flex-col gap-3 sm:mt-8 sm:flex-row">
               <button type="button" className="btn-primary" onClick={() => openModal("appointment")}>Book an appointment <ArrowRight size={17} /></button>
               <a href="#about" className="btn-secondary"><Play size={16} className="fill-brand-700 text-brand-700" /> Watch Our Story</a>
             </div>
-            <div className="mt-9 flex items-center gap-4 border-t border-slate-200 pt-6">
+            <div className="mt-5 flex items-center gap-3 border-t border-slate-200 pt-4 sm:mt-9 sm:gap-4 sm:pt-6">
               <div className="flex -space-x-2">
-                {["S", "A", "H", "M"].map((letter, index) => <span key={letter} className={`flex h-9 w-9 items-center justify-center rounded-full border-2 border-slate-50 text-xs font-bold text-white ${["bg-teal-700", "bg-slate-700", "bg-sky-700", "bg-amber-700"][index]}`}>{letter}</span>)}
+                {["S", "A", "H", "M"].map((letter, index) => <span key={letter} className={`flex h-8 w-8 items-center justify-center rounded-full border-2 border-slate-50 text-[10px] font-bold text-white sm:h-9 sm:w-9 sm:text-xs ${["bg-teal-700", "bg-slate-700", "bg-sky-700", "bg-amber-700"][index]}`}>{letter}</span>)}
               </div>
-              <p className="text-sm text-slate-600"><strong className="text-slate-900">Care you can count on</strong><br />Trusted by families across Purnia</p>
+              <p className="text-xs text-slate-600 sm:text-sm"><strong className="text-slate-900">Care you can count on</strong><br />Trusted by families across Purnea</p>
             </div>
           </div>
 
           <div className="relative mx-auto w-full max-w-[610px] lg:max-w-none">
             <div className="absolute -left-6 top-14 hidden h-36 w-36 rounded-full bg-teal-100/70 lg:block" />
-            <div className="relative h-[330px] overflow-hidden rounded-[1.7rem] bg-slate-200 shadow-card sm:h-[440px] lg:h-[490px]">
-              <div
-                role="img"
-                aria-label="Doctor speaking with a patient in a bright, welcoming hospital"
-                className="absolute inset-0 bg-cover bg-center"
-                style={{ backgroundImage: "linear-gradient(180deg,rgba(15,23,42,.02) 40%,rgba(15,23,42,.28) 100%),url('https://images.unsplash.com/photo-1551076805-e1869033e561?auto=format&fit=crop&w=1400&q=88')" }}
+            <div style={{ animationDelay: "240ms" }} className="motion-safe:animate-fadeIn relative h-48 overflow-hidden rounded-2xl bg-slate-200 shadow-card sm:h-64 sm:rounded-[1.7rem] lg:h-full lg:min-h-[490px]">
+              <Image
+                src={hospitalImages.hero}
+                alt="Senior doctor consulting with a family at Fatma Hospital Purnia"
+                fill
+                priority
+                sizes="(max-width: 1023px) 100vw, 50vw"
+                className="object-cover object-center"
               />
-              <div className="absolute inset-x-0 bottom-0 p-6 text-white sm:p-8">
+              <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-slate-900/[0.02] via-transparent to-slate-900/30" />
+              <div className="absolute inset-x-0 bottom-0 p-4 text-white sm:p-8">
                 <p className="text-xs font-bold uppercase tracking-[.18em] text-teal-100">Care that puts you first</p>
-                <p className="mt-2 max-w-sm text-xl font-bold leading-snug sm:text-2xl">A team by your side, every step of the way.</p>
+                <p className="mt-1 max-w-sm text-base font-bold leading-snug sm:mt-2 sm:text-2xl">A team by your side, every step of the way.</p>
               </div>
               <div className="absolute right-4 top-4 flex items-center gap-2 rounded-xl bg-white px-3 py-2.5 shadow-md sm:right-6 sm:top-6 sm:px-4">
                 <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-teal-50 text-brand-700"><HeartPulse size={19} /></span>
@@ -60,13 +66,13 @@ export default function HeroSection() {
           </div>
         </div>
 
-        <div className="relative z-10 mt-12 grid overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card sm:grid-cols-2 lg:-mt-3 lg:grid-cols-4">
-          {quickActions.map(({ title, description, icon: Icon, action, href }, index) => {
-            const content = <><span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-brand-700 transition group-hover:bg-brand-700 group-hover:text-white"><Icon size={22} /></span><span className="min-w-0 flex-1"><strong className="block text-sm font-bold text-slate-900">{title}</strong><span className="mt-1 block text-xs text-slate-500">{description}</span></span><ArrowRight className="shrink-0 text-slate-400 transition group-hover:translate-x-1 group-hover:text-brand-700" size={17} /></>;
+        <div className="relative z-10 mt-6 grid grid-cols-2 gap-2.5 sm:mt-12 sm:gap-4 lg:-mt-3 lg:grid-cols-4">
+          {quickActions.map(({ title, description, icon: Icon, action, href }) => {
+            const content = <><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-brand-700 transition group-hover:translate-x-1 group-hover:bg-brand-700 group-hover:text-white sm:h-12 sm:w-12 sm:rounded-xl"><Icon size={19} className="sm:h-[22px] sm:w-[22px]" /></span><span className="min-w-0 flex-1"><strong className="block text-xs font-bold text-slate-900 sm:text-sm">{title}</strong><span className="mt-0.5 block text-[10px] leading-4 text-slate-500 sm:mt-1 sm:text-xs">{description}</span></span><ArrowRight className="hidden shrink-0 text-slate-400 transition group-hover:translate-x-1 group-hover:text-brand-700 sm:block" size={17} /></>;
             return href ? (
-              <a key={title} href={href} className={`group flex items-center gap-3 p-5 transition hover:bg-slate-50 ${index ? "border-t border-slate-100 sm:border-l sm:border-t-0" : ""} lg:border-t-0`}>{content}</a>
+              <a key={title} href={href} className="group flex min-h-[72px] items-center gap-2.5 rounded-xl border border-slate-200 bg-white p-3 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-teal-600/40 hover:bg-slate-50 hover:shadow-md sm:min-h-[88px] sm:gap-3 sm:rounded-2xl sm:p-5">{content}</a>
             ) : (
-              <button key={title} type="button" onClick={() => action && openModal(action)} className={`group flex w-full items-center gap-3 p-5 text-left transition hover:bg-slate-50 ${index ? "border-t border-slate-100 sm:border-l sm:border-t-0" : ""} lg:border-t-0`}>{content}</button>
+              <button key={title} type="button" onClick={() => action && openModal(action)} className="group flex min-h-[72px] w-full items-center gap-2.5 rounded-xl border border-slate-200 bg-white p-3 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-teal-600/40 hover:bg-slate-50 hover:shadow-md sm:min-h-[88px] sm:gap-3 sm:rounded-2xl sm:p-5">{content}</button>
             );
           })}
         </div>

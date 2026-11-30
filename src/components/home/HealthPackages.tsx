@@ -1,22 +1,31 @@
 "use client";
 
+import { useRef } from "react";
 import { Check, HeartPulse } from "lucide-react";
 import { healthPackages } from "@/data/hospitalData";
 import { useHmsModals } from "@/components/modals/HmsModals";
+import CarouselControls from "@/components/ui/CarouselControls";
 
 export default function HealthPackages() {
   const { openModal } = useHmsModals();
+  const trackRef = useRef<HTMLDivElement>(null);
   return (
-    <section id="packages" className="bg-slate-50 py-20 sm:py-24">
+    <section id="packages" className="bg-slate-50 py-10 md:py-20">
       <div className="section-wrap">
         <div className="mx-auto max-w-2xl text-center">
           <p className="eyebrow">Prevention is powerful</p>
           <h2 className="section-title">A little checkup goes <span className="text-brand-700">a long way</span></h2>
           <p className="mt-4 leading-7 text-slate-600">Thoughtfully selected packages to help you stay informed and take charge of your health.</p>
         </div>
-        <div className="mt-10 grid gap-5 md:grid-cols-3">
+        <div
+          ref={trackRef}
+          role="region"
+          aria-label="Health package cards"
+          tabIndex={0}
+          className="no-scrollbar mt-5 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 pt-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 md:mt-10 md:grid md:grid-cols-3 md:overflow-visible"
+        >
           {healthPackages.map((healthPackage) => (
-            <article key={healthPackage.id} className={`relative flex flex-col rounded-2xl border bg-white p-6 shadow-sm sm:p-7 ${healthPackage.featured ? "border-brand-700 ring-1 ring-brand-700 md:-translate-y-2" : "border-slate-200"}`}>
+            <article key={healthPackage.id} className={`relative flex w-[82vw] max-w-[310px] shrink-0 snap-start flex-col rounded-2xl border bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-teal-600/30 hover:shadow-md md:w-auto md:max-w-none md:p-7 ${healthPackage.featured ? "border-brand-700 ring-1 ring-brand-700 md:-translate-y-2 md:hover:-translate-y-3" : "border-slate-200"}`}>
               {healthPackage.featured && <span className="absolute -top-3 left-6 rounded-full bg-brand-700 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white">Popular choice</span>}
               <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-50 text-brand-700"><HeartPulse size={21} /></span>
               <p className="mt-5 text-xs font-semibold uppercase tracking-wide text-brand-700">{healthPackage.eyebrow}</p>
@@ -30,6 +39,7 @@ export default function HealthPackages() {
             </article>
           ))}
         </div>
+        <CarouselControls trackRef={trackRef} itemCount={healthPackages.length} itemLabel="health package" />
         <p className="mt-5 text-center text-xs text-slate-500">Prices and inclusions are indicative. Please contact the hospital to confirm current availability.</p>
       </div>
     </section>

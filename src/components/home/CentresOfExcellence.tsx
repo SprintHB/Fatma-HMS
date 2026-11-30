@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Activity, ArrowRight, Baby, Bone, Heart, Scissors, Stethoscope } from "lucide-react";
-import { departments } from "@/data/hospitalData";
+import { departments, hospitalImages } from "@/data/hospitalData";
 import { useHmsModals } from "@/components/modals/HmsModals";
 
 const iconMap = { heart: Heart, baby: Baby, bone: Bone, scissors: Scissors, activity: Activity, stethoscope: Stethoscope };
@@ -14,26 +14,30 @@ export default function CentresOfExcellence() {
   const ActiveIcon = iconMap[active.icon];
 
   return (
-    <section id="centres" className="bg-slate-50 py-20 sm:py-24">
+    <section id="centres" className="bg-slate-50 py-10 md:py-20">
       <div className="section-wrap">
         <div className="mx-auto max-w-2xl text-center">
           <p className="eyebrow">Specialist care, connected</p>
           <h2 className="section-title">Centres of <span className="text-brand-700">excellence</span></h2>
           <p className="mt-4 leading-7 text-slate-600">Find trusted expertise across the services that matter most to you and your family.</p>
         </div>
-        <div className="mt-10 flex gap-2 overflow-x-auto pb-3" role="tablist" aria-label="Centres of excellence">
+        <div className="no-scrollbar mt-6 flex gap-2 overflow-x-auto whitespace-nowrap pb-1 pr-36 md:mt-10 md:pr-0" role="tablist" aria-label="Centres of excellence">
           {departments.map((department) => (
-            <button type="button" role="tab" aria-selected={department.id === activeId} aria-controls="department-panel" id={`tab-${department.id}`} key={department.id} onClick={() => setActiveId(department.id)} className={`shrink-0 rounded-full border px-4 py-2.5 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${department.id === activeId ? "border-brand-700 bg-brand-700 text-white" : "border-slate-200 bg-white text-slate-600 hover:border-teal-300 hover:text-brand-700"}`}>
+            <button type="button" role="tab" aria-selected={department.id === activeId} aria-controls="department-panel" id={`tab-${department.id}`} key={department.id} onClick={(event) => {
+              setActiveId(department.id);
+              const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+              event.currentTarget.scrollIntoView({ behavior, inline: "center", block: "nearest" });
+            }} className={`shrink-0 rounded-full border px-4 py-2.5 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${department.id === activeId ? "border-brand-700 bg-brand-700 text-white" : "border-slate-200 bg-white text-slate-600 hover:border-teal-300 hover:text-brand-700"}`}>
               {department.name}
             </button>
           ))}
         </div>
-        <article role="tabpanel" id="department-panel" aria-labelledby={`tab-${active.id}`} className="mt-5 grid overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:grid-cols-2">
-          <div className="relative min-h-[280px] bg-slate-100 md:min-h-[390px]">
-            <div role="img" aria-label={`${active.name} care at Fatma Hospital`} className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "linear-gradient(0deg,rgba(15,23,42,.18),transparent 60%),url('https://images.unsplash.com/photo-1579684385127-1ef15d508118?auto=format&fit=crop&w=1100&q=85')" }} />
+        <article key={active.id} role="tabpanel" id="department-panel" aria-labelledby={`tab-${active.id}`} className="animate-fadeIn mt-4 grid overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:mt-5 md:grid-cols-2">
+          <div className="relative min-h-[220px] bg-slate-100 sm:min-h-[280px] md:min-h-[390px]">
+            <div role="img" aria-label={`${active.name} clinical consultation at Fatma Hospital`} className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `linear-gradient(0deg,rgba(15,23,42,.18),transparent 60%),url('${hospitalImages.consultation}')` }} />
             <span className="absolute bottom-5 left-5 inline-flex items-center gap-2 rounded-lg bg-white/95 px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm"><ActiveIcon size={16} className="text-brand-700" /> {active.shortName}</span>
           </div>
-          <div className="flex flex-col justify-center p-6 sm:p-9 lg:p-12">
+          <div className="flex flex-col justify-center p-5 sm:p-9 lg:p-12">
             <p className="text-xs font-bold uppercase tracking-[.16em] text-brand-700">Expertise you can trust</p>
             <h3 className="font-display mt-3 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{active.name}</h3>
             <p className="mt-4 text-sm leading-7 text-slate-600">{active.description}</p>

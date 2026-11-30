@@ -6,8 +6,8 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "sw
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Fatma Hospital | Expert Care, Close to Home",
-  description: "Compassionate, quality healthcare for you and your family at Fatma Hospital, Purnia.",
+  title: "Fatma Hospital | Purnea, Bihar",
+  description: "A complete multispeciality hospital with trauma centre in Line Bazar, Purnea, Bihar.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

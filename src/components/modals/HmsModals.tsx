@@ -4,6 +4,7 @@ import {
   createContext,
   FormEvent,
   ReactNode,
+  useCallback,
   useRef,
   useContext,
   useEffect,
@@ -30,12 +31,29 @@ type HmsModalsProps = { children: ReactNode };
 
 export default function HmsModals({ children }: HmsModalsProps) {
   const [activeModal, setActiveModal] = useState<ModalType>(null);
+  const [isClosing, setIsClosing] = useState(false);
   const [selectedDoctor, setSelectedDoctor] = useState("");
+  const closeTimer = useRef<number | null>(null);
   const openModal = (type: Exclude<ModalType, null>, doctorId?: string) => {
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    closeTimer.current = null;
+    setIsClosing(false);
     setSelectedDoctor(doctorId ?? "");
     setActiveModal(type);
   };
-  const closeModal = () => setActiveModal(null);
+  const closeModal = useCallback(() => {
+    if (!activeModal || closeTimer.current) return;
+    setIsClosing(true);
+    closeTimer.current = window.setTimeout(() => {
+      setActiveModal(null);
+      setIsClosing(false);
+      closeTimer.current = null;
+    }, 200);
+  }, [activeModal]);
+
+  useEffect(() => () => {
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+  }, []);
 
   useEffect(() => {
     if (!activeModal) return;
@@ -48,13 +66,13 @@ export default function HmsModals({ children }: HmsModalsProps) {
       document.removeEventListener("keydown", handleKeyDown);
       document.body.style.overflow = "";
     };
-  }, [activeModal]);
+  }, [activeModal, closeModal]);
 
   return (
     <ModalContext.Provider value={{ openModal }}>
       {children}
       {activeModal && (
-        <ModalShell onClose={closeModal}>
+        <ModalShell onClose={closeModal} isOpen={!isClosing}>
           {activeModal === "appointment" && (
             <AppointmentForm initialDoctor={selectedDoctor} onClose={closeModal} />
           )}
@@ -67,7 +85,7 @@ export default function HmsModals({ children }: HmsModalsProps) {
   );
 }
 
-function ModalShell({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+function ModalShell({ children, onClose, isOpen }: { children: ReactNode; onClose: () => void; isOpen: boolean }) {
   const dialogRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -94,7 +112,9 @@ function ModalShell({ children, onClose }: { children: ReactNode; onClose: () =>
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-[2px]"
+      aria-hidden={!isOpen}
+      inert={!isOpen}
+      className={`fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-[2px] transition-opacity duration-200 ${isOpen ? "opacity-100" : "pointer-events-none opacity-0"}`}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -104,7 +124,7 @@ function ModalShell({ children, onClose }: { children: ReactNode; onClose: () =>
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-heading"
-        className="relative max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl sm:p-8"
+        className={`relative max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl transition-all duration-200 ease-out sm:p-8 ${isOpen ? "animate-modalIn scale-100 opacity-100" : "scale-95 opacity-0"}`}
       >
         <button
           type="button"
@@ -198,7 +218,7 @@ function AppointmentForm({ initialDoctor, onClose }: { initialDoctor: string; on
           </label>
         </div>
         <label className="form-label">Patient name<input className={inputClass} name="name" autoComplete="name" placeholder="Full name" required /></label>
-        <label className="form-label">Mobile number<input className={inputClass} name="phone" type="tel" inputMode="tel" autoComplete="tel" pattern="[+0-9 ()-]{7,20}" placeholder="+92 300 000 0000" required /></label>
+        <label className="form-label">Mobile number<input className={inputClass} name="phone" type="tel" inputMode="tel" autoComplete="tel" pattern="[+0-9 ()-]{7,20}" placeholder="+91 00000 00000" required /></label>
         {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
         <button className="btn-primary w-full" type="submit">Request appointment</button>
         <p className="text-center text-xs text-slate-500">This demo creates a local reference token; no booking is sent to the hospital.</p>
@@ -247,7 +267,7 @@ function ReportsForm() {
     <>
       <ModalHeading eyebrow="Patient services" title="Online lab reports" description="Look up completed reports using your hospital ID or registered mobile number." />
       <form className="space-y-4" onSubmit={submit}>
-        <label className="form-label">UHID or registered mobile<input className={inputClass} name="identifier" placeholder="e.g. FH-102048 or 0300 000 0000" required /></label>
+        <label className="form-label">UHID or registered mobile<input className={inputClass} name="identifier" placeholder="e.g. FH-102048 or 00000 00000" required /></label>
         <button className="btn-primary w-full" type="submit">Search reports</button>
       </form>
       {searched && (

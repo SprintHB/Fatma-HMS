@@ -22,9 +22,9 @@ export default function CallbackBanner() {
   }
 
   return (
-    <section className="bg-brand-700 py-14 sm:py-16">
+    <section className="bg-brand-700 py-10 md:py-20">
       <div className="section-wrap">
-        <div className="grid gap-8 lg:grid-cols-[.8fr_1.2fr] lg:items-center lg:gap-12">
+        <div className="grid gap-6 lg:grid-cols-[.8fr_1.2fr] lg:items-center lg:gap-12">
           <div className="text-white">
             <span className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white/10"><PhoneCall size={21} /></span>
             <p className="text-xs font-bold uppercase tracking-[.16em] text-teal-100">We’re happy to help</p>
@@ -37,12 +37,12 @@ export default function CallbackBanner() {
               <div><p className="font-bold">Thank you — your request is noted.</p><p className="mt-1 text-sm text-slate-600">Our team will call during your preferred time slot.</p><button type="button" className="mt-3 text-sm font-bold text-brand-700" onClick={() => setSubmitted(false)}>Send another request</button></div>
             </div>
           ) : (
-            <form onSubmit={submit} className="grid gap-3 rounded-2xl bg-white p-4 shadow-md sm:grid-cols-2 sm:p-5 lg:grid-cols-4">
+            <form onSubmit={submit} className="grid grid-cols-1 gap-3.5 rounded-2xl bg-white p-4 shadow-md sm:grid-cols-2 sm:p-5">
               <label className="form-label">Your name<input className="form-control" name="name" autoComplete="name" placeholder="Full name" required /></label>
               <label className="form-label">Phone number<input className="form-control" name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="+91 000 000 0000" required aria-describedby={error ? "callback-error" : undefined} /></label>
               <label className="form-label">Department<select className="form-control" name="department" required defaultValue=""><option value="" disabled>Select department</option>{departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</select></label>
               <label className="form-label">Preferred time<select className="form-control" name="time" required defaultValue=""><option value="" disabled>Choose a slot</option><option>Morning · 9 am – 12 pm</option><option>Afternoon · 12 pm – 4 pm</option><option>Evening · 4 pm – 8 pm</option></select></label>
-              <div className="sm:col-span-2 lg:col-span-4">
+              <div className="sm:col-span-2">
                 {error && <p id="callback-error" role="alert" className="mb-2 text-sm text-red-600">{error}</p>}
                 <button className="btn-primary w-full sm:w-auto" type="submit">Request a callback <span aria-hidden="true">→</span></button>
                 <p className="mt-2 text-xs text-slate-500">Demo form only; your details are not sent or stored.</p>

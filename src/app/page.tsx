@@ -5,10 +5,13 @@ import Footer from "@/components/layout/Footer";
 import HeroSection from "@/components/home/HeroSection";
 import AboutTrustSection from "@/components/home/AboutTrustSection";
 import CentresOfExcellence from "@/components/home/CentresOfExcellence";
+import HospitalStatsBar from "@/components/home/HospitalStatsBar";
 import DoctorsDirectory from "@/components/home/DoctorsDirectory";
 import CallbackBanner from "@/components/home/CallbackBanner";
 import HealthPackages from "@/components/home/HealthPackages";
 import TestimonialsAndTPA from "@/components/home/TestimonialsAndTPA";
+import FaqSection from "@/components/home/FaqSection";
+import InsuranceAndTPA from "@/components/home/InsuranceAndTPA";
 
 export default function HomePage() {
   return (
@@ -19,10 +22,13 @@ export default function HomePage() {
         <HeroSection />
         <AboutTrustSection />
         <CentresOfExcellence />
+        <HospitalStatsBar />
         <DoctorsDirectory />
         <CallbackBanner />
         <HealthPackages />
         <TestimonialsAndTPA />
+        <FaqSection />
+        <InsuranceAndTPA />
       </main>
       <Footer />
     </HmsModals>
