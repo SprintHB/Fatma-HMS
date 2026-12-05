@@ -45,7 +45,7 @@ const specialityMenu = [
     id: department.id,
     title: department.name,
     subtitle: department.shortName,
-    href: "#centres",
+    href: `/specialities#${department.id}`,
     icon: departmentIcons[department.icon],
   })),
   {

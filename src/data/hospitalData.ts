@@ -203,7 +203,7 @@ export const navigation = [
   },
   {
     label: "Specialities",
-    links: SPECIALITIES.map((department) => ({ label: department.name, href: "#centres" })),
+    links: SPECIALITIES.map((department) => ({ label: department.name, href: `/specialities#${department.id}` })),
   },
 ] as const;
 
