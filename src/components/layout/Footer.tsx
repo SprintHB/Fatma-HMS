@@ -110,7 +110,7 @@ export default function Footer() {
                 {socialLinks.map(({ name, icon: Icon }) => (
                   <a
                     key={name}
-                    href="#contact"
+                    href="/contact"
                     aria-label={name}
                     className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition-colors hover:border-teal-600 hover:bg-teal-700 hover:text-white"
                   >
@@ -173,8 +173,8 @@ export default function Footer() {
               >
                 <div className="overflow-hidden">
                   <ul className="mt-4 space-y-3 text-sm md:mt-5">
-                    <li><Link href="#doctors" className="text-sm text-slate-600 transition-colors hover:text-teal-700">Doctors Directory</Link></li>
-                    <li><Link href="#packages" className="text-sm text-slate-600 transition-colors hover:text-teal-700">Health Packages</Link></li>
+                    <li><Link href="/doctors" className="text-sm text-slate-600 transition-colors hover:text-teal-700">Doctors Directory</Link></li>
+                    <li><Link href="/#health-packages" className="text-sm text-slate-600 transition-colors hover:text-teal-700">Health Packages</Link></li>
                     <li><button type="button" onClick={() => openModal("admission")} className="text-sm text-slate-600 transition-colors hover:text-teal-700">Admission Enquiry</button></li>
                     <li><Link href="#testimonials" className="text-sm text-slate-600 transition-colors hover:text-teal-700">Patient Testimonials</Link></li>
                     <li><Link href="#faq" className="text-sm text-slate-600 transition-colors hover:text-teal-700">FAQs</Link></li>

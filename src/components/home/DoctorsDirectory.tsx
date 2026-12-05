@@ -7,6 +7,15 @@ import { departments, doctors } from "@/data/hospitalData";
 import { useHmsModals } from "@/components/modals/HmsModals";
 import CarouselControls from "@/components/ui/CarouselControls";
 
+function DoctorMonogram({ name }: { name: string }) {
+  const initials = name.replace(/^Dr\.\s*/, "").split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase();
+  return (
+    <div className="flex h-full w-full items-center justify-center bg-teal-50" aria-label={`Clinical monogram for ${name}`}>
+      <span className="flex h-24 w-24 items-center justify-center rounded-full border border-teal-100 bg-white text-3xl font-bold text-[#0F766E] shadow-sm">{initials}</span>
+    </div>
+  );
+}
+
 export default function DoctorsDirectory() {
   const [activeDepartment, setActiveDepartment] = useState("all");
   const filteredDoctors = useMemo(() => activeDepartment === "all" ? doctors : doctors.filter((doctor) => doctor.departmentId === activeDepartment), [activeDepartment]);
@@ -22,7 +31,7 @@ export default function DoctorsDirectory() {
             <h2 className="section-title">Find the right <span className="text-brand-700">specialist</span></h2>
             <p className="mt-3 max-w-xl text-sm leading-6 text-slate-600">Experienced doctors who take the time to understand what matters to you.</p>
           </div>
-          <a href="#contact" className="inline-flex items-center gap-2 text-sm font-bold text-brand-700 hover:text-brand-800">View all doctors <ArrowRight size={16} /></a>
+          <a href="/doctors" className="inline-flex items-center gap-2 text-sm font-bold text-brand-700 hover:text-brand-800">View all doctors <ArrowRight size={16} /></a>
         </div>
         <div className="no-scrollbar mt-5 flex gap-2 overflow-x-auto whitespace-nowrap pb-1 pr-36 md:mt-8 md:pr-0" aria-label="Filter doctors by department">
           {[{ id: "all", name: "All specialists" }, ...departments].map((department) => (
@@ -45,13 +54,17 @@ export default function DoctorsDirectory() {
           {filteredDoctors.map((doctor) => (
             <article key={doctor.id} className="group w-[78vw] max-w-[290px] shrink-0 snap-start overflow-hidden rounded-2xl border border-slate-200 bg-white transition-all duration-200 hover:-translate-y-1 hover:border-teal-600/30 hover:shadow-md md:w-auto md:max-w-none">
               <div className="relative aspect-[4/3] overflow-hidden bg-slate-100 md:aspect-[4/3.8]">
-                <Image
-                  src={doctor.image}
-                  alt={`Portrait of ${doctor.name}`}
-                  fill
-                  sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw"
-                  className="object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
-                />
+                {doctor.image ? (
+                  <Image
+                    src={doctor.image}
+                    alt={`Portrait of ${doctor.name}`}
+                    fill
+                    sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw"
+                    className="object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
+                  />
+                ) : (
+                  <DoctorMonogram name={doctor.name} />
+                )}
                 <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm">{departments.find((department) => department.id === doctor.departmentId)?.shortName}</span>
               </div>
               <div className="p-5">

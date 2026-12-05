@@ -203,9 +203,9 @@ export default function Navbar() {
               </div>
             );
           })}
-          <Link className="rounded-lg px-2.5 py-2.5 text-[13px] font-semibold text-slate-700 transition hover:bg-slate-100/80 hover:text-teal-700" href="#doctors">Doctors</Link>
-          <Link className="rounded-lg px-2.5 py-2.5 text-[13px] font-semibold text-slate-700 transition hover:bg-slate-100/80 hover:text-teal-700" href="#packages">Packages</Link>
-          <Link className="rounded-lg px-2.5 py-2.5 text-[13px] font-semibold text-slate-700 transition hover:bg-slate-100/80 hover:text-teal-700" href="#contact">Contact</Link>
+          <Link className="rounded-lg px-2.5 py-2.5 text-[13px] font-semibold text-slate-700 transition hover:bg-slate-100/80 hover:text-teal-700" href="/doctors">Doctors</Link>
+          <Link className="rounded-lg px-2.5 py-2.5 text-[13px] font-semibold text-slate-700 transition hover:bg-slate-100/80 hover:text-teal-700" href="/#health-packages">Packages</Link>
+          <Link className="rounded-lg px-2.5 py-2.5 text-[13px] font-semibold text-slate-700 transition hover:bg-slate-100/80 hover:text-teal-700" href="/contact">Contact Us</Link>
         </nav>
 
         <div className="hidden shrink-0 items-center gap-2 xl:flex">
@@ -277,7 +277,7 @@ export default function Navbar() {
                   )}
                 </div>
               ))}
-              {[["Doctors Directory", "#doctors"], ["Health Packages", "#packages"], ["Contact", "#contact"]].map(([label, href]) => (
+              {[["Doctors Directory", "/doctors"], ["Health Packages", "/#health-packages"], ["Contact Us", "/contact"]].map(([label, href]) => (
                 <Link onClick={closeMenu} key={label} href={href} className="block border-b border-slate-100 py-4 text-sm font-semibold text-slate-800">
                   {label}
                 </Link>

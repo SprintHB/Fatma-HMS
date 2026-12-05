@@ -46,7 +46,7 @@ export default function CentresOfExcellence() {
             </ul>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <button type="button" onClick={() => openModal("appointment")} className="btn-primary">Book a consultation <ArrowRight size={16} /></button>
-              <a href="#doctors" className="btn-secondary">Meet our doctors</a>
+              <a href="/doctors" className="btn-secondary">Meet our doctors</a>
             </div>
           </div>
         </article>
