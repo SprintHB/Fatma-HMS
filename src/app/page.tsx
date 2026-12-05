@@ -1,4 +1,3 @@
-import HmsModals from "@/components/modals/HmsModals";
 import TopUtilityBar from "@/components/layout/TopUtilityBar";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
@@ -15,7 +14,7 @@ import InsuranceAndTPA from "@/components/home/InsuranceAndTPA";
 
 export default function HomePage() {
   return (
-    <HmsModals>
+    <>
       <TopUtilityBar />
       <Navbar />
       <main>
@@ -31,6 +30,6 @@ export default function HomePage() {
         <InsuranceAndTPA />
       </main>
       <Footer />
-    </HmsModals>
+    </>
   );
 }

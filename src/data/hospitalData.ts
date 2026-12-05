@@ -4,11 +4,19 @@ export const HOSPITAL_CONFIG = {
   tagline: "A Complete Multispeciality Hospital with Trauma Centre",
   accreditationHeadline: "Seemanchal's First NABH (Entry Level) Pre-Accredited Hospital",
   qualityMotto: "Another Step Towards Patient Safety & Quality Care",
-  address: "Line Bazar, Near Kaptan Pul, Purnea, Bihar",
+  address: "NH-31, Line Bazar, Near Kaptan Pul, Purnea, Bihar",
   phone: "+919297933313",
   phoneDisplay: "9297933313",
   emergencyPhone: "+919297933313",
   emergencyDisplay: "9297933313",
+  helplinePhone: "+919065528676",
+  helplineDisplay: "9065528676",
+  opdPhone: "+919102137005",
+  opdDisplay: "9102137005",
+  // TODO: Confirm 6th digit (3 vs 8) with hospital admin
+  whatsappUrl: "https://wa.me/919297933313",
+  emergencyTimings: "Open 24/7",
+  opdTimings: "Call OPD / Helpline to confirm timings",
   email: "fatmahospitalpurnea@gmail.com",
   whatsapp: "919297933313",
   trustBadges: [
@@ -24,7 +32,7 @@ export const HOSPITAL_CONFIG = {
 
 export const hospitalStats = [
   { value: "8", label: "Clinical Departments", icon: "calendar" },
-  { value: "7", label: "Specialist Doctors", icon: "stethoscope" },
+  { value: "13", label: "Specialist Doctors", icon: "stethoscope" },
   { value: "24/7", label: "Trauma & Emergency", icon: "bed" },
   { value: "24h", label: "Dialysis Support", icon: "patients" },
 ] as const;
@@ -53,13 +61,14 @@ export type Doctor = {
   departmentId: string;
   highlights: string[];
   schedule: string;
-  image: string;
+  image: string | null;
+  role?: "Director" | "Managing Director";
 };
 
 export const CENTRES_OF_EXCELLENCE: Department[] = [
   {
-    id: "general-surgery",
-    name: "General & Laparoscopic Surgery",
+    id: "general-surgery-urology",
+    name: "General & Laparoscopic Surgery & Urology",
     shortName: "General surgery",
     description:
       "Specialist surgical care for gallbladder and stone disease, intestinal cancer, and conditions requiring endoscopic or keyhole procedures.",
@@ -91,7 +100,7 @@ export const CENTRES_OF_EXCELLENCE: Department[] = [
   },
   {
     id: "neurosurgery",
-    name: "Neurosurgery & Brain Care",
+    name: "Neurosurgery",
     shortName: "Brain & spine",
     description:
       "Neurosurgical and trauma care for brain, spine and neurological emergencies, with specialist assessment and treatment.",
@@ -106,8 +115,8 @@ export const CENTRES_OF_EXCELLENCE: Department[] = [
     accent: "violet",
   },
   {
-    id: "general-medicine",
-    name: "General Medicine & Dialysis",
+    id: "general-internal-medicine",
+    name: "General & Internal Medicine",
     shortName: "Medicine & dialysis",
     description:
       "Medical care for chronic and infectious conditions, cardiac health, allergies, and 24-hour dialysis support.",
@@ -126,7 +135,7 @@ export const CENTRES_OF_EXCELLENCE: Department[] = [
 export const SPECIALITIES: Department[] = [
   {
     id: "nephrology",
-    name: "Nephrology (Kidney Care)",
+    name: "Nephrology",
     shortName: "Kidney care",
     description:
       "Kidney care for acute and chronic renal conditions, elevated kidney-function markers, stones and transplant consultation.",
@@ -141,7 +150,7 @@ export const SPECIALITIES: Department[] = [
   },
   {
     id: "orthopaedics",
-    name: "Orthopaedics & Joint Replacement",
+    name: "Orthopaedics & Trauma",
     shortName: "Bones & joints",
     description:
       "Orthopaedic care spanning fractures and trauma through joint replacement and arthroscopic knee surgery.",
@@ -156,7 +165,7 @@ export const SPECIALITIES: Department[] = [
   },
   {
     id: "paediatrics",
-    name: "Paediatrics & Level-2 NICU",
+    name: "Paediatrics & Neonatology",
     shortName: "Children & newborns",
     description:
       "Paediatric and neonatal care, including Level-2 NICU ventilator and phototherapy support.",
@@ -183,6 +192,42 @@ export const SPECIALITIES: Department[] = [
     ],
     icon: "activity",
     accent: "violet",
+  },
+  {
+    id: "anaesthesiology-critical-care",
+    name: "Anaesthesiology & Critical Care",
+    shortName: "Anaesthesia & ICU",
+    description: "Perioperative anaesthesia and round-the-clock critical-care support.",
+    procedures: ["Perioperative anaesthesia", "ICU critical care", "Airway management"],
+    icon: "activity",
+    accent: "violet",
+  },
+  {
+    id: "oral-maxillofacial-surgery",
+    name: "Oral & Maxillofacial Surgery",
+    shortName: "Maxillofacial",
+    description: "Specialist care for facial trauma and oral and maxillofacial reconstruction.",
+    procedures: ["Facial trauma care", "Maxillofacial reconstruction", "Oral surgery"],
+    icon: "activity",
+    accent: "amber",
+  },
+  {
+    id: "emergency-general-medicine-rmo",
+    name: "Emergency & General Medicine (RMO)",
+    shortName: "Emergency & RMO",
+    description: "Resident medical officer coverage for emergency, ward and general medicine care.",
+    procedures: ["24/7 emergency care", "Ward care", "General medical assessment"],
+    icon: "stethoscope",
+    accent: "sky",
+  },
+  {
+    id: "general-specialist-care",
+    name: "General & Specialist Care",
+    shortName: "Visiting consultant",
+    description: "Visiting specialist consultation and general clinical care.",
+    procedures: ["Clinical consultation", "Specialist review", "Care coordination"],
+    icon: "stethoscope",
+    accent: "teal",
   },
 ];
 
@@ -211,82 +256,138 @@ export const doctors: Doctor[] = [
   {
     id: "dr-md-tanweer-alam",
     name: "Dr. Md. Tanweer Alam",
-    title: "General & Laparoscopic Surgeon",
+    role: "Director",
+    title: "General & Laparoscopic Surgery & Urology",
     qualification: "MBBS, MS, FMAS",
-    departmentId: "general-surgery",
-    highlights: [
-      "Gallbladder & Stone Surgery",
-      "Endoscopic & Keyhole Laparoscopic Surgery",
-      "Piles/Fissure/Fistula",
-    ],
+    departmentId: "general-surgery-urology",
+    highlights: ["30,000+ Successful Surgeries"],
     schedule: "Call to confirm OPD timings",
-    image: "https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=720&q=85",
+    image: "/images/assets/doctor/doc2.jpeg",
   },
   {
     id: "dr-nikhat-fatma",
     name: "Dr. Nikhat Fatma",
-    title: "Obstetrician & Gynaecologist",
+    role: "Managing Director",
+    title: "Obstetrics & Gynaecology",
     qualification: "MBBS, DNB, DGO",
     departmentId: "obstetrics-gynaecology",
-    highlights: [
-      "24/7 Normal & Caesarean Delivery",
-      "High-Risk Pregnancy",
-      "Infertility & Gynae Surgery",
-    ],
+    highlights: ["18,000+ Successful Surgeries"],
     schedule: "Call to confirm OPD timings",
-    image: "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=720&q=85",
-  },
-  {
-    id: "dr-asif-iqbal",
-    name: "Dr. Asif Iqbal",
-    title: "Neurosurgeon",
-    qualification: "MBBS, MS, M.Ch",
-    departmentId: "neurosurgery",
-    highlights: ["Brain Tumor", "Head & Spine Injury", "Paralysis & Brain Clot Surgery"],
-    schedule: "Call to confirm OPD timings",
-    image: "https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&w=720&q=85",
-  },
-  {
-    id: "dr-abhishek-kumar",
-    name: "Dr. Abhishek Kumar",
-    title: "General Medicine & Dialysis Specialist",
-    qualification: "MBBS, MD",
-    departmentId: "general-medicine",
-    highlights: ["Diabetes, Thyroid & Hypertension", "24-Hour Dialysis", "Infectious Diseases"],
-    schedule: "Call to confirm OPD timings",
-    image: "https://images.unsplash.com/photo-1582750433449-648ed127bb54?auto=format&fit=crop&w=720&q=85",
+    image: "/images/assets/doctor/doc3.jpeg",
   },
   {
     id: "dr-manoj-gupta",
     name: "Dr. Manoj Gupta",
-    title: "Nephrologist",
-    qualification: "MBBS, MNAMS, DNB (Nephrology)",
+    title: "Nephrology",
+    qualification: "MBBS, DNB (Internal Medicine), MNAMS, DNB (Nephrology)",
     departmentId: "nephrology",
-    highlights: ["Acute & Chronic Kidney Failure", "Kidney Stones", "Transplant Consultation"],
+    highlights: ["Kidney Disease & Dialysis Specialist"],
     schedule: "Call to confirm OPD timings",
-    image: "https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=720&q=85",
+    image: "/images/assets/doctor/doc1.jpeg",
   },
   {
-    id: "dr-sp-jha",
-    name: "Dr. S. P. Jha",
-    title: "Orthopaedic Surgeon",
-    qualification: "MBBS, DNB (Orthopedic)",
-    departmentId: "orthopaedics",
-    highlights: ["Bone Fracture Trauma", "Joint Replacement", "Arthroscopic Knee Surgery"],
+    id: "dr-om-prakash-bharti",
+    name: "Dr. Om Prakash Bharti",
+    title: "Neurosurgery",
+    qualification: "MBBS, MS (Neurosurgery)",
+    departmentId: "neurosurgery",
+    highlights: ["Brain & Spine Neurosurgeon"],
     schedule: "Call to confirm OPD timings",
-    image: "https://images.unsplash.com/photo-1594824476967-48c8b964273f?auto=format&fit=crop&w=720&q=85",
+    image: "/images/assets/doctor/doc4.jpeg",
+  },
+  {
+    id: "dr-shyam-kishor",
+    name: "Dr. Shyam Kishor",
+    title: "General & Internal Medicine",
+    qualification: "MBBS, MD (General Medicine)",
+    departmentId: "general-internal-medicine",
+    highlights: ["Internal Medicine & Critical Care Physician"],
+    schedule: "Call to confirm OPD timings",
+    image: "/images/assets/doctor/doc5.jpeg",
   },
   {
     id: "dr-nishit-anand",
     name: "Dr. Nishit Anand",
-    title: "Paediatrician & Neonatal Specialist",
+    title: "Paediatrics & Neonatology",
     qualification: "MBBS, MD",
     departmentId: "paediatrics",
-    highlights: ["Paediatric Critical Care", "Dengue, Pneumonia & Jaundice", "Neonatal Care"],
+    highlights: ["Child & Newborn Care Specialist"],
     schedule: "Call to confirm OPD timings",
-    image: "https://images.unsplash.com/photo-1537368910025-700350fe46c7?auto=format&fit=crop&w=720&q=85",
+    image: "/images/assets/doctor/doc6.jpeg",
+  },
+  {
+    id: "dr-nikhil-arya",
+    name: "Dr. Nikhil Arya",
+    title: "Paediatrics & Neonatology",
+    qualification: "MBBS, MD",
+    departmentId: "paediatrics",
+    highlights: ["Paediatric & Neonatal Specialist"],
+    schedule: "Call to confirm OPD timings",
+    image: "/images/assets/doctor/doc7.jpeg",
+  },
+  {
+    id: "dr-sp-jha",
+    name: "Dr. S. P. Jha",
+    title: "Orthopaedics & Trauma",
+    qualification: "MBBS, DNB",
+    departmentId: "orthopaedics",
+    highlights: ["Bone, Joint & Trauma Specialist"],
+    schedule: "Call to confirm OPD timings",
+    image: "/images/assets/doctor/doc8.jpeg",
+  },
+  {
+    id: "dr-sumit-kumar",
+    name: "Dr. Sumit Kumar",
+    title: "Anaesthesiology & Critical Care",
+    qualification: "MBBS, MD (Anaesthesiology)",
+    departmentId: "anaesthesiology-critical-care",
+    highlights: ["Perioperative & ICU Critical Care Specialist"],
+    schedule: "Call to confirm OPD timings",
+    image: null,
+  },
+  {
+    id: "dr-pradeep-kumar",
+    name: "Dr. Pradeep Kumar",
+    title: "Oral & Maxillofacial Surgery",
+    qualification: "Maxillofacial Surgeon",
+    departmentId: "oral-maxillofacial-surgery",
+    highlights: ["Facial Trauma & Maxillofacial Reconstruction"],
+    schedule: "Call to confirm OPD timings",
+    image: null,
+  },
+  {
+    id: "dr-akhlaqur-rahman",
+    name: "Dr. Akhlaqur Rahman",
+    title: "Emergency & General Medicine (RMO)",
+    qualification: "MBBS (RMO)",
+    departmentId: "emergency-general-medicine-rmo",
+    highlights: ["Resident Medical Officer — 24/7 Emergency & Ward Care"],
+    schedule: "Call to confirm OPD timings",
+    image: null,
+  },
+  {
+    id: "dr-rajeev-kumar",
+    name: "Dr. Rajeev Kumar",
+    title: "Emergency & General Medicine (RMO)",
+    qualification: "MBBS (RMO)",
+    departmentId: "emergency-general-medicine-rmo",
+    highlights: ["Resident Medical Officer — 24/7 Emergency & Ward Care"],
+    schedule: "Call to confirm OPD timings",
+    image: null,
+  },
+  {
+    id: "dr-amitabh-chakravarti",
+    name: "Dr. Amitabh Chakravarti",
+    title: "General & Specialist Care",
+    qualification: "Senior Consultant",
+    departmentId: "general-specialist-care",
+    highlights: ["Visiting Clinical Consultant"],
+    schedule: "Call to confirm OPD timings",
+    image: null,
   },
 ];
+
+// TODO: Verify portrait mapping for doc4–doc8 with Fatma Hospital admin
 
 export const hospitalMilestones = [
   {
