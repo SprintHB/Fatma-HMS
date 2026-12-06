@@ -50,19 +50,19 @@ export default function Footer() {
       <footer id="contact" className="border-t border-slate-200 bg-slate-50 text-slate-600">
         <div className="section-wrap pt-6 md:pt-12">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <article className="flex items-center gap-3.5 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all hover:border-teal-600/40 hover:shadow-sm sm:p-5">
+            <article className="clinical-card flex items-center gap-3.5 p-4 sm:p-5">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-red-100 bg-red-50 text-red-600">
                 <Ambulance size={20} aria-hidden="true" />
               </span>
               <div className="min-w-0 flex-1">
-                <h2 className="text-sm font-bold text-slate-900">24/7 Emergency &amp; Ambulance</h2>
+                <h2 className="text-sm font-bold text-slate-900">24/7 Emergency &amp; Trauma</h2>
                 <p className="mt-0.5 text-xs leading-5 text-slate-500">Urgent care support, day and night.</p>
-                <a href={`tel:${HOSPITAL_CONFIG.emergencyPhone}`} className="mt-1.5 inline-flex items-center gap-2 text-sm font-semibold text-red-600 transition-colors hover:text-red-700">
+                <a href={`tel:${HOSPITAL_CONFIG.emergencyPhone}`} className="font-numeric mt-1.5 inline-flex items-center gap-2 text-sm font-semibold text-red-600 transition-colors hover:text-red-700">
                   <Phone size={15} aria-hidden="true" /> {HOSPITAL_CONFIG.emergencyDisplay}
                 </a>
               </div>
             </article>
-            <article className="flex items-center gap-3.5 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all hover:border-teal-600/40 hover:shadow-sm sm:p-5">
+            <article className="clinical-card flex items-center gap-3.5 p-4 sm:p-5">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-teal-100 bg-teal-50 text-teal-700">
                 <CalendarDays size={20} aria-hidden="true" />
               </span>
@@ -74,7 +74,7 @@ export default function Footer() {
                 </button>
               </div>
             </article>
-            <article className="flex items-center gap-3.5 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all hover:border-teal-600/40 hover:shadow-sm sm:p-5">
+            <article className="clinical-card flex items-center gap-3.5 p-4 sm:p-5">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-sky-100 bg-sky-50 text-sky-700">
                 <FlaskConical size={20} aria-hidden="true" />
               </span>
@@ -136,13 +136,13 @@ export default function Footer() {
                 id="footer-departments"
                 aria-hidden={!departmentsExpanded}
                 inert={!departmentsExpanded}
-                className={`grid overflow-hidden transition-[grid-template-rows,opacity] duration-200 ease-out md:grid-rows-[1fr] md:opacity-100 ${departmentsExpanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
+                className={`grid overflow-hidden transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:grid-rows-[1fr] md:opacity-100 ${departmentsExpanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
               >
                 <div className="overflow-hidden">
                   <ul className="mt-4 space-y-3 md:mt-5">
                     {departments.map((department) => (
                       <li key={department.id}>
-                        <Link href="#centres" className="group inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700">
+                        <Link href="/#centres" className="group inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700">
                           <ArrowRight size={13} className="shrink-0 translate-x-0 opacity-0 transition-all group-hover:translate-x-1 group-hover:opacity-100" aria-hidden="true" />
                           <span>{department.name}</span>
                         </Link>
@@ -161,23 +161,24 @@ export default function Footer() {
                 onClick={() => setExpandedFooterSection(expandedFooterSection === "patient" ? null : "patient")}
                 className="flex w-full items-center justify-between text-left md:hidden"
               >
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-900">Patient &amp; Fatma-HMS</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-900">Quick Links</span>
                 <ChevronDown size={17} className={`text-slate-500 transition-transform duration-200 ${patientExpanded ? "rotate-180" : ""}`} />
               </button>
-              <h2 className="hidden text-xs font-bold uppercase tracking-wider text-slate-900 md:block">Patient &amp; Fatma-HMS</h2>
+              <h2 className="hidden text-xs font-bold uppercase tracking-wider text-slate-900 md:block">Quick Links</h2>
               <div
                 id="footer-patient"
                 aria-hidden={!patientExpanded}
                 inert={!patientExpanded}
-                className={`grid overflow-hidden transition-[grid-template-rows,opacity] duration-200 ease-out md:grid-rows-[1fr] md:opacity-100 ${patientExpanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
+                className={`grid overflow-hidden transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:grid-rows-[1fr] md:opacity-100 ${patientExpanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
               >
                 <div className="overflow-hidden">
                   <ul className="mt-4 space-y-3 text-sm md:mt-5">
                     <li><Link href="/doctors" className="text-sm text-slate-600 transition-colors hover:text-teal-700">Doctors Directory</Link></li>
+                    <li><Link href="/blogs" className="text-sm text-slate-600 transition-colors hover:text-teal-700">Health Blog</Link></li>
                     <li><Link href="/#health-packages" className="text-sm text-slate-600 transition-colors hover:text-teal-700">Health Packages</Link></li>
                     <li><button type="button" onClick={() => openModal("admission")} className="text-sm text-slate-600 transition-colors hover:text-teal-700">Admission Enquiry</button></li>
-                    <li><Link href="#testimonials" className="text-sm text-slate-600 transition-colors hover:text-teal-700">Patient Testimonials</Link></li>
-                    <li><Link href="#faq" className="text-sm text-slate-600 transition-colors hover:text-teal-700">FAQs</Link></li>
+                    <li><Link href="/#testimonials" className="text-sm text-slate-600 transition-colors hover:text-teal-700">Patient Testimonials</Link></li>
+                    <li><Link href="/#faq" className="text-sm text-slate-600 transition-colors hover:text-teal-700">FAQs</Link></li>
                   </ul>
                   <button
                     type="button"
@@ -203,8 +204,8 @@ export default function Footer() {
               </div>
               <div className="mt-5 rounded-xl border border-slate-200 bg-white p-3.5">
                 <p className="text-[10px] font-bold uppercase tracking-[.14em] text-slate-500">OPD Timings</p>
-                <p className="mt-2 text-xs font-semibold text-slate-800">Mon – Sat: 9:00 AM – 8:00 PM</p>
-                <p className="mt-1 text-xs text-slate-600">Sunday: Emergency &amp; IPD Only</p>
+                <p className="font-numeric mt-2 text-xs font-semibold leading-5 text-slate-800">{HOSPITAL_CONFIG.opdTimings}</p>
+                <p className="mt-1 text-xs leading-5 text-slate-600">{HOSPITAL_CONFIG.opdScheduleNote}</p>
               </div>
               <a href={mapsUrl} target="_blank" rel="noopener noreferrer" aria-label="Open Fatma Hospital location in Google Maps" className="group relative mt-4 flex h-28 overflow-hidden rounded-xl border border-slate-200 bg-white">
                 <span aria-hidden="true" className="absolute inset-0 opacity-60" style={{ backgroundImage: "linear-gradient(#e2e8f0 1px, transparent 1px), linear-gradient(90deg, #e2e8f0 1px, transparent 1px)", backgroundSize: "24px 24px" }} />
@@ -222,7 +223,7 @@ export default function Footer() {
           <div className="pointer-events-none relative left-1/2 mt-8 flex w-screen -translate-x-1/2 justify-center overflow-hidden pt-2 select-none">
             <p
               aria-hidden="true"
-              className="w-max shrink-0 origin-center scale-x-[0.86] whitespace-nowrap bg-gradient-to-b from-slate-900/[0.075] via-slate-900/[0.03] to-transparent bg-clip-text text-center text-[2.35rem] font-extrabold leading-none tracking-[0.08em] text-transparent sm:scale-x-[0.88] sm:text-[4.25rem] md:text-[5.5rem] lg:scale-x-[0.9] lg:text-[7.25rem] xl:scale-x-100"
+              className="w-max shrink-0 origin-center scale-x-[0.86] whitespace-nowrap bg-gradient-to-b from-slate-900/[0.06] via-slate-900/[0.025] to-transparent bg-clip-text text-center text-[2.35rem] font-extrabold leading-none tracking-[0.08em] text-transparent sm:scale-x-[0.88] sm:text-[4.25rem] md:text-[5.5rem] lg:scale-x-[0.9] lg:text-[7.25rem] xl:scale-x-100"
             >
               FATMA HOSPITAL
             </p>
@@ -232,8 +233,8 @@ export default function Footer() {
           <div className="section-wrap flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
             <p>© 2026 Fatma Hospital. All rights reserved.</p>
             <div className="flex gap-5">
-              <a href={`mailto:${HOSPITAL_CONFIG.email}?subject=Privacy%20enquiry`} className="transition-colors hover:text-white">Privacy Policy</a>
-              <a href={`mailto:${HOSPITAL_CONFIG.email}?subject=Terms%20of%20use%20enquiry`} className="transition-colors hover:text-white">Terms of Service</a>
+              <Link href="/privacy" className="transition-colors hover:text-white">Privacy Policy</Link>
+              <Link href="/terms" className="transition-colors hover:text-white">Terms of Service</Link>
             </div>
           </div>
         </div>

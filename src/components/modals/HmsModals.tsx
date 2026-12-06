@@ -12,7 +12,7 @@ import {
   useState,
 } from "react";
 import { CheckCircle2, FileText, X } from "lucide-react";
-import { departments, doctors, HOSPITAL_CONFIG } from "@/data/hospitalData";
+import { departments, DOCTORS, HOSPITAL_CONFIG } from "@/data/hospitalData";
 
 type ModalType = "appointment" | "reports" | "admission" | "staff" | null;
 type ModalContextValue = {
@@ -154,13 +154,13 @@ const inputClass =
   "form-control";
 
 function AppointmentForm({ initialDoctor, onClose }: { initialDoctor: string; onClose: () => void }) {
-  const initialDepartment = doctors.find((doctor) => doctor.id === initialDoctor)?.departmentId ?? "";
+  const initialDepartment = DOCTORS.find((doctor) => doctor.id === initialDoctor)?.departmentId ?? "";
   const [department, setDepartment] = useState(initialDepartment);
   const [doctor, setDoctor] = useState(initialDoctor);
   const [token, setToken] = useState("");
   const [error, setError] = useState("");
   const filteredDoctors = useMemo(
-    () => doctors.filter((item) => !department || item.departmentId === department),
+    () => DOCTORS.filter((item) => !department || item.departmentId === department),
     [department],
   );
 
@@ -176,7 +176,7 @@ function AppointmentForm({ initialDoctor, onClose }: { initialDoctor: string; on
   }
 
   if (token) {
-    const selected = doctors.find((item) => item.id === doctor);
+    const selected = DOCTORS.find((item) => item.id === doctor);
     return (
       <div className="py-5 text-center">
         <CheckCircle2 className="mx-auto mb-4 text-brand-700" size={48} />

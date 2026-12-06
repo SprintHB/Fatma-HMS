@@ -5,7 +5,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 type RevealProps = {
   children: ReactNode;
   className?: string;
-  delay?: 0 | 75 | 150 | 225;
+  delay?: number;
 };
 
 export function Reveal({ children, className = "", delay = 0 }: RevealProps) {
@@ -40,8 +40,8 @@ export function Reveal({ children, className = "", delay = 0 }: RevealProps) {
     <div
       ref={elementRef}
       style={{ transitionDelay: `${delay}ms` }}
-      className={`transition-all duration-500 ease-out motion-reduce:translate-y-0 motion-reduce:opacity-100 motion-reduce:transition-none ${
-        isVisible ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
+      className={`transition-[opacity,transform] duration-[520ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:translate-y-0 motion-reduce:opacity-100 motion-reduce:transition-none ${
+        isVisible ? "translate-y-0 opacity-100" : "translate-y-3.5 opacity-0"
       } ${className}`}
     >
       {children}

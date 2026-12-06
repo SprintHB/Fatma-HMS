@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import { CalendarDays, Clock3, RotateCcw, Search, Stethoscope } from "lucide-react";
-import { doctors } from "@/data/hospitalData";
+import { DOCTORS } from "@/data/hospitalData";
 import { useHmsModals } from "@/components/modals/HmsModals";
 import { Reveal } from "@/components/ui/MotionPrimitives";
 import PageHero from "@/components/ui/PageHero";
@@ -32,13 +32,13 @@ export default function DoctorsPageClient() {
   const [search, setSearch] = useState("");
 
   const specialties = useMemo(
-    () => Array.from(new Set(doctors.map((doctor) => doctor.title))),
+    () => Array.from(new Set(DOCTORS.map((doctor) => doctor.title))),
     [],
   );
 
   const filteredDoctors = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();
-    return doctors.filter((doctor) => {
+    return DOCTORS.filter((doctor) => {
       const matchesSpecialty =
         activeSpecialty === "All Specialties" || doctor.title === activeSpecialty;
       const matchesSearch =
@@ -60,7 +60,6 @@ export default function DoctorsPageClient() {
         eyebrow="FATMA HOSPITAL CARE TEAM"
         title="Our Specialists &amp; Doctors Panel"
         subtitle="Seemanchal's First NABH Entry-Level Pre-Accredited Hospital"
-        backgroundImage="/images/fatma-consultation.png"
         breadcrumbLabel="Doctors"
         variant="doctors"
       />
@@ -73,7 +72,7 @@ export default function DoctorsPageClient() {
                 Filter Doctors by Specialty
               </h2>
               <span className="shrink-0 rounded-full border border-teal-100 bg-teal-50 px-3 py-1.5 text-xs font-bold text-[#0F766E]" aria-live="polite">
-                Showing {filteredDoctors.length} of 13 Specialists
+                Showing {filteredDoctors.length} of {DOCTORS.length} Specialists
               </span>
             </div>
             <div className="mt-3 flex flex-col gap-3 lg:flex-row lg:items-center">
@@ -128,20 +127,20 @@ export default function DoctorsPageClient() {
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {filteredDoctors.map((doctor, index) => (
                 <Reveal key={doctor.id} delay={(index % 4) as 0 | 75 | 150 | 225} className="h-full">
-                  <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all hover:-translate-y-1 hover:shadow-md">
-                    <div className="relative aspect-[4/3.8] overflow-hidden bg-slate-100">
+                  <article className="clinical-card group flex h-full flex-col overflow-hidden">
+                    <div className="relative aspect-[4/3.8] overflow-hidden bg-slate-100 ring-1 ring-inset ring-slate-900/5">
                       {doctor.image ? (
                         <Image
                           src={doctor.image}
                           alt={`Portrait of ${doctor.name}`}
                           fill
                           sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 25vw"
-                          className="object-cover object-top"
+                          className="object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
                         />
                       ) : (
                         <DoctorMonogram name={doctor.name} />
                       )}
-                      {doctor.role && (
+                      {"role" in doctor && doctor.role && (
                         <span className="absolute left-3 top-3 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[#0F766E] shadow-sm">
                           {doctor.role}
                         </span>
@@ -150,19 +149,19 @@ export default function DoctorsPageClient() {
                     <div className="flex flex-1 flex-col p-5">
                       <h3 className="text-lg font-bold text-[#0F172A]">{doctor.name}</h3>
                       <p className="mt-1 text-xs font-medium text-slate-600">{doctor.qualification}</p>
-                      <p className="mt-3 text-sm font-semibold text-[#0F766E]">{doctor.title}</p>
+                      <p className="mt-3 w-fit rounded-full border border-teal-600/15 bg-teal-50 px-3 py-1 text-xs font-semibold text-[#0F766E]">{doctor.title}</p>
                       <p className="mt-3 rounded-lg bg-teal-50 px-3 py-2 text-xs font-semibold leading-5 text-[#0F766E]">
                         {doctor.highlights[0]}
                       </p>
                       <div className="mt-auto pt-4">
                         <div className="flex items-center gap-2 border-t border-slate-100 pt-4 text-xs text-slate-600">
                           <Clock3 size={15} className="shrink-0 text-[#0F766E]" />
-                          {doctor.schedule}
+                          <span className="font-numeric">{doctor.schedule}</span>
                         </div>
                         <button
                           type="button"
                           onClick={() => openModal("appointment", doctor.id)}
-                          className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-4 py-3 text-sm font-bold text-white transition hover:bg-teal-800"
+                          className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-4 py-3 text-sm font-bold text-white transition-all duration-200 group-hover:bg-teal-700 active:scale-[0.98]"
                         >
                           <CalendarDays size={16} />
                           Book Appointment

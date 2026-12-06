@@ -6,6 +6,8 @@ import {
   Ambulance,
   CalendarDays,
   Clock3,
+  Droplets,
+  Eye,
   ExternalLink,
   FlaskConical,
   HeartPulse,
@@ -56,7 +58,6 @@ export default function ContactPageClient() {
         eyebrow="WE'RE HERE TO HELP"
         title="Contact Fatma Hospital"
         subtitle="Reach our 24/7 Emergency Desk, Helpline, or OPD team in Line Bazar, Purnea for appointments, patient enquiries, and trauma assistance."
-        backgroundImage="/images/fatma-hospital-exterior.png"
         breadcrumbLabel="Contact Us"
         variant="contact"
       />
@@ -86,20 +87,30 @@ export default function ContactPageClient() {
                     <p>{HOSPITAL_CONFIG.address}</p>
                   </ContactBlock>
                   <ContactBlock icon={<Phone size={18} />} title="24/7 Emergency Contact" tone="red">
-                    <a className="font-bold text-[#DC2626] hover:underline" href={`tel:${HOSPITAL_CONFIG.emergencyPhone}`}>+91 {HOSPITAL_CONFIG.emergencyDisplay}</a>
+                    <a className="font-numeric font-bold text-[#DC2626] hover:underline" href={`tel:${HOSPITAL_CONFIG.emergencyPhone}`}>+91 {HOSPITAL_CONFIG.emergencyDisplay}</a>
                   </ContactBlock>
                   <ContactBlock icon={<Phone size={18} />} title="Helpline Number" tone="teal">
-                    <a className="font-semibold text-[#0F172A] hover:text-[#0F766E] hover:underline" href={`tel:${HOSPITAL_CONFIG.helplinePhone}`}>+91 {HOSPITAL_CONFIG.helplineDisplay}</a>
+                    <a className="font-numeric font-semibold text-[#0F172A] hover:text-[#0F766E] hover:underline" href={`tel:${HOSPITAL_CONFIG.helplinePhone}`}>+91 {HOSPITAL_CONFIG.helplineDisplay}</a>
                   </ContactBlock>
                   <ContactBlock icon={<CalendarDays size={18} />} title="OPD Contact" tone="teal">
-                    <a className="font-semibold text-[#0F172A] hover:text-[#0F766E] hover:underline" href={`tel:${HOSPITAL_CONFIG.opdPhone}`}>+91 {HOSPITAL_CONFIG.opdDisplay}</a>
+                    <a className="font-numeric font-semibold text-[#0F172A] hover:text-[#0F766E] hover:underline" href={`tel:${HOSPITAL_CONFIG.opdPhone}`}>+91 {HOSPITAL_CONFIG.opdDisplay}</a>
+                  </ContactBlock>
+                  <ContactBlock icon={<Droplets size={18} />} title="24/7 Blood Centre" tone="teal">
+                    <p className="font-semibold">{HOSPITAL_CONFIG.bloodCentreName}</p>
+                    <p>{HOSPITAL_CONFIG.bloodCentreServices}</p>
+                    <a className="font-semibold text-[#0F172A] hover:text-[#0F766E] hover:underline" href={`tel:${HOSPITAL_CONFIG.bloodCentrePhone}`}>{HOSPITAL_CONFIG.bloodCentrePhoneDisplay}</a>
+                  </ContactBlock>
+                  <ContactBlock icon={<Eye size={18} />} title="Ophthalmology & Sunday Eye Camp Desk" tone="teal">
+                    <a className="block font-semibold text-[#0F172A] hover:text-[#0F766E] hover:underline" href={`tel:${HOSPITAL_CONFIG.ophthalmologyDeskPhone}`}>{HOSPITAL_CONFIG.ophthalmologyDeskPhoneDisplay}</a>
+                    <a className="block font-semibold text-[#0F172A] hover:text-[#0F766E] hover:underline" href={`tel:${HOSPITAL_CONFIG.ophthalmologyAlternatePhone}`}>{HOSPITAL_CONFIG.ophthalmologyAlternatePhoneDisplay}</a>
                   </ContactBlock>
                   <ContactBlock icon={<Mail size={18} />} title="Email Address" tone="teal">
                     <a className="break-all font-semibold text-[#0F172A] hover:text-[#0F766E] hover:underline" href={`mailto:${HOSPITAL_CONFIG.email}`}>{HOSPITAL_CONFIG.email}</a>
                   </ContactBlock>
-                  <ContactBlock icon={<Clock3 size={18} />} title="Hospital & HR Timings" tone="teal">
+                  <ContactBlock icon={<Clock3 size={18} />} title="Hospital & OPD Hours" tone="teal">
                     <p><span className="font-semibold">Emergency &amp; Trauma:</span> {HOSPITAL_CONFIG.emergencyTimings}</p>
-                    <p className="mt-1"><span className="font-semibold">OPD / HR Enquiries:</span> {HOSPITAL_CONFIG.opdTimings}</p>
+                    <p className="font-numeric mt-1"><span className="font-semibold">General OPD:</span> {HOSPITAL_CONFIG.opdTimings}</p>
+                    <p className="mt-1">{HOSPITAL_CONFIG.opdScheduleNote}</p>
                   </ContactBlock>
                 </div>
 
@@ -209,7 +220,7 @@ export default function ContactPageClient() {
           </div>
         </section>
 
-        <section className="bg-white py-10 md:py-12">
+        <section id="reports" className="bg-white py-10 md:py-12">
           <div className="mx-auto grid max-w-7xl grid-cols-1 gap-4 px-5 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
             <QuickAction icon={<Ambulance size={20} />} title="Admission Enquiry" onClick={() => openModal("admission")} />
             <QuickAction icon={<CalendarDays size={20} />} title="Book an Appointment" onClick={() => openModal("appointment")} />

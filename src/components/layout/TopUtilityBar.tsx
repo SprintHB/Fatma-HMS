@@ -7,50 +7,47 @@ import { useHmsModals } from "@/components/modals/HmsModals";
 export default function TopUtilityBar() {
   const { openModal } = useHmsModals();
   return (
-    <div className="hidden border-b border-slate-800 bg-slate-900 text-xs text-slate-300 lg:block">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 py-2.5">
-        <div className="flex min-w-0 flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">
+    <div className="hidden border-b border-white/10 bg-[#0B1D3A] text-xs text-slate-300 lg:block">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 py-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-4">
+          <a
+            href={`tel:${HOSPITAL_CONFIG.emergencyPhone}`}
+            className="inline-flex items-center gap-2 rounded-full border border-red-400/25 bg-red-600/10 px-3 py-1.5 font-semibold text-red-100 transition-all duration-200 hover:bg-red-600/20 active:scale-[0.98]"
+          >
             <span className="relative flex h-2 w-2" aria-hidden="true">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-teal-300 opacity-60" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-teal-300" />
             </span>
-            24/7 Emergency &amp; Trauma Open
-          </span>
-          <span className="inline-flex items-center gap-1.5 text-slate-400">
-            <MapPin size={13} className="shrink-0 text-slate-500" aria-hidden="true" />
+            <span>24/7 Trauma &amp; Emergency:</span>
+            <span className="font-numeric text-white">{HOSPITAL_CONFIG.emergencyDisplay}</span>
+          </a>
+          <span className="inline-flex items-center gap-1.5 border-l border-white/15 pl-4 text-slate-300">
+            <MapPin size={13} className="shrink-0 text-slate-400" aria-hidden="true" />
             <span>{HOSPITAL_CONFIG.address}</span>
           </span>
         </div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <a
-            className="inline-flex items-center gap-1.5 rounded-full border border-red-500/30 bg-red-500/15 px-3 py-1.5 font-semibold text-red-200 transition hover:bg-red-500/25"
-            href={`tel:${HOSPITAL_CONFIG.emergencyPhone}`}
-          >
-            <Clock3 size={13} aria-hidden="true" />
-            <span>24/7 Emergency</span>
-            <span className="text-red-100">{HOSPITAL_CONFIG.emergencyDisplay}</span>
-          </a>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 px-2.5 py-1.5 text-slate-300">
+        <div className="flex items-center divide-x divide-white/15">
+          <span className="inline-flex items-center gap-1.5 px-3 text-slate-300">
             <Star size={13} className="fill-amber-400 text-amber-400" aria-hidden="true" />
-            <span>{HOSPITAL_CONFIG.rating}</span>
-            <span className="text-slate-500">Google</span>
+            <span className="font-numeric">{HOSPITAL_CONFIG.rating}</span>
+            <span className="text-slate-400">Google</span>
           </span>
           <a
-            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-slate-300 transition hover:bg-slate-800 hover:text-white"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-slate-200 transition-colors hover:text-white"
             href={`https://wa.me/${HOSPITAL_CONFIG.whatsapp}`}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
           >
             <MessageCircle size={14} aria-hidden="true" />
             WhatsApp
           </a>
           <button
             type="button"
-            className="rounded-lg px-2 py-1.5 font-medium text-slate-400 transition hover:bg-slate-800 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-400"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 font-semibold text-slate-200 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-400"
             onClick={() => openModal("reports")}
           >
-            Patient Portal / Lab Reports
+            <Clock3 size={13} aria-hidden="true" />
+            Lab Reports
           </button>
         </div>
       </div>

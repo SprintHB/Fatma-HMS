@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Activity, ArrowRight, Baby, Bone, Heart, Scissors, Stethoscope } from "lucide-react";
 import { SPECIALITIES, hospitalImages } from "@/data/hospitalData";
 import { useHmsModals } from "@/components/modals/HmsModals";
+import PageHero from "@/components/ui/PageHero";
 
 const iconMap = { heart: Heart, baby: Baby, bone: Bone, scissors: Scissors, activity: Activity, stethoscope: Stethoscope };
 
@@ -13,12 +14,27 @@ export default function SpecialitiesPage() {
   const active = SPECIALITIES.find((department) => department.id === activeId) ?? SPECIALITIES[0];
   const ActiveIcon = iconMap[active.icon];
 
+  useEffect(() => {
+    const requestedId = window.location.hash.slice(1);
+    if (SPECIALITIES.some((department) => department.id === requestedId)) {
+      setActiveId(requestedId);
+    }
+  }, []);
+
   return (
+    <>
+    <PageHero
+      eyebrow="CLINICAL SERVICES"
+      title="Medical Specialities"
+      subtitle="Explore connected specialist services and find the right care for you and your family."
+      breadcrumbLabel="Specialities"
+      variant="specialities"
+    />
     <section id="specialities" className="bg-slate-50 py-10 md:py-20">
       <div className="section-wrap">
         <div className="mx-auto max-w-2xl text-center">
           <p className="eyebrow">Specialist care, connected</p>
-          <h2 className="section-title">Specialities</h2>
+          <h2 className="section-title">Explore our <span className="text-brand-700">specialities</span></h2>
           <p className="mt-4 leading-7 text-slate-600">Find trusted expertise across our medical specialities, each led by experienced consultants.</p>
         </div>
         <div className="no-scrollbar mt-6 flex gap-2 overflow-x-auto whitespace-nowrap pb-1 pr-36 md:mt-10 md:pr-0" role="tablist" aria-label="Medical specialities">
@@ -28,7 +44,7 @@ export default function SpecialitiesPage() {
               role="tab"
               aria-selected={department.id === activeId}
               aria-controls="speciality-panel"
-              id={`tab-${department.id}`}
+              id={department.id}
               key={department.id}
               onClick={(event) => {
                 setActiveId(department.id);
@@ -45,7 +61,7 @@ export default function SpecialitiesPage() {
             </button>
           ))}
         </div>
-        <article key={active.id} role="tabpanel" id="speciality-panel" aria-labelledby={`tab-${active.id}`} className="animate-fadeIn mt-4 grid overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:mt-5 md:grid-cols-2">
+        <article key={active.id} role="tabpanel" id="speciality-panel" aria-labelledby={active.id} className="clinical-card animate-fadeIn mt-4 grid overflow-hidden md:mt-5 md:grid-cols-2">
           <div className="relative min-h-[220px] bg-slate-100 sm:min-h-[280px] md:min-h-[390px]">
             <div
               role="img"
@@ -73,7 +89,7 @@ export default function SpecialitiesPage() {
               <button type="button" onClick={() => openModal("appointment")} className="btn-primary">
                 Book a consultation <ArrowRight size={16} />
               </button>
-              <a href="#doctors" className="btn-secondary">
+              <a href="/doctors" className="btn-secondary">
                 Meet our doctors
               </a>
             </div>
@@ -81,5 +97,6 @@ export default function SpecialitiesPage() {
         </article>
       </div>
     </section>
+    </>
   );
 }

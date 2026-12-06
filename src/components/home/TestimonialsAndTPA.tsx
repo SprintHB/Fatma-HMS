@@ -18,7 +18,7 @@ export default function TestimonialsAndTPA() {
           <div className="flex flex-col items-center gap-2 sm:flex-row sm:gap-4">
             <div className="flex items-center gap-2">
               <span className="text-sm font-bold text-slate-900">Google rating</span>
-              <span className="rounded-md bg-white px-2 py-1 text-sm font-bold text-slate-900">{HOSPITAL_CONFIG.rating} <span className="font-medium text-slate-500">/ 5.0</span></span>
+              <span className="font-numeric rounded-md bg-white px-2 py-1 text-sm font-bold text-slate-900">{HOSPITAL_CONFIG.rating} <span className="font-medium text-slate-500">/ 5.0</span></span>
             </div>
             <span className="flex gap-0.5 text-amber-500" aria-label="5 out of 5 stars">
               {Array.from({ length: 5 }, (_, index) => <Star key={index} size={17} className="fill-current" aria-hidden="true" />)}
@@ -39,13 +39,17 @@ export default function TestimonialsAndTPA() {
           role="region"
           aria-label="Patient testimonials"
           tabIndex={0}
-          className="no-scrollbar mt-3 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 pt-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 md:mt-10 md:grid md:grid-cols-3 md:overflow-visible"
+          className="no-scrollbar mt-3 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 pt-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 md:mt-10 md:grid md:grid-cols-3 md:overflow-visible"
         >
           {testimonials.map((testimonial) => (
-            <figure key={testimonial.name} className="w-[84vw] max-w-[320px] shrink-0 snap-start rounded-2xl border border-slate-200 bg-slate-50/60 p-5 md:w-auto md:max-w-none md:p-7">
+            <figure key={testimonial.name} className="clinical-card flex h-full w-[84vw] max-w-[320px] shrink-0 snap-start flex-col p-6 md:w-auto md:max-w-none">
               <div className="flex items-center justify-between"><Quote size={22} className="text-brand-700" /><span className="flex gap-0.5 text-amber-500" aria-label="5 out of 5 stars">{Array.from({ length: 5 }, (_, i) => <Star key={i} size={14} className="fill-current" />)}</span></div>
-              <blockquote className="mt-5 text-sm leading-7 text-slate-700">“{testimonial.quote}”</blockquote>
-              <figcaption className="mt-6 border-t border-slate-200 pt-4"><p className="text-sm font-bold text-slate-900">{testimonial.name}</p><p className="mt-1 text-xs text-slate-500">{testimonial.detail}</p></figcaption>
+              <blockquote className="mt-5 text-sm leading-7 text-slate-700">
+                {"isSummary" in testimonial && testimonial.isSummary
+                  ? testimonial.quote
+                  : `“${testimonial.quote}”`}
+              </blockquote>
+              <figcaption className="mt-auto border-t border-slate-200 pt-4"><p className="text-sm font-bold text-slate-900">{testimonial.name}</p><p className="mt-1 text-xs text-slate-500">{testimonial.detail}</p></figcaption>
             </figure>
           ))}
         </div>

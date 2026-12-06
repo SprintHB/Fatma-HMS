@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   Activity,
   ArrowRight,
@@ -35,8 +36,8 @@ const departmentIcons: Record<Department["icon"], LucideIcon> = {
 const centreMenu = departments.slice(0, 4).map((department) => ({
   id: department.id,
   title: department.name,
-  subtitle: department.shortName,
-  href: "#centres",
+  subtitle: department.description,
+  href: "/#centres",
   icon: departmentIcons[department.icon],
 }));
 
@@ -44,7 +45,7 @@ const specialityMenu = [
   ...departments.slice(4).map((department) => ({
     id: department.id,
     title: department.name,
-    subtitle: department.shortName,
+    subtitle: department.description,
     href: `/specialities#${department.id}`,
     icon: departmentIcons[department.icon],
   })),
@@ -52,7 +53,7 @@ const specialityMenu = [
     id: "diagnostics",
     title: "Diagnostics & Laboratory",
     subtitle: "Pathology and imaging services",
-    href: "#reports",
+    href: "/contact#reports",
     icon: FlaskConical,
   },
 ];
@@ -85,25 +86,27 @@ function MegaMenu({
             <Link
               key={id}
               href={href}
-              className="group/item flex min-w-0 items-center gap-3 rounded-xl p-2.5 transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-700"
+              className="group/item flex min-w-0 items-center gap-3 rounded-xl p-2.5 transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-700"
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-teal-700">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-teal-700 ring-1 ring-inset ring-teal-600/15">
                 <Icon size={19} aria-hidden="true" />
               </span>
               <span className="min-w-0">
-                <span className="block truncate text-sm font-semibold text-slate-900 group-hover/item:text-teal-700">{title}</span>
-                <span className="mt-0.5 block truncate text-xs text-slate-500">{subtitle}</span>
+                <span className="block truncate text-[13px] font-semibold text-slate-900 group-hover/item:text-teal-700">{title}</span>
+                <span className="mt-0.5 block truncate text-[11px] leading-4 text-slate-500">{subtitle}</span>
               </span>
             </Link>
           ))}
         </div>
-        <div className="mt-4 flex items-center justify-between gap-4 rounded-xl bg-slate-50 px-4 py-3">
-          <div>
-            <p className="text-sm font-semibold text-slate-900">Need help choosing a department?</p>
-            <p className="mt-0.5 text-xs text-slate-500">Our team can help you find the right care.</p>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50 px-4 py-3">
+          <div className="text-xs font-medium text-slate-600">
+            <span>24/7 Helpline: </span>
+            <a href={`tel:${HOSPITAL_CONFIG.emergencyPhone}`} className="font-numeric font-bold text-slate-900 hover:text-teal-700">
+              {HOSPITAL_CONFIG.emergencyDisplay}
+            </a>
           </div>
-          <button type="button" onClick={onBook} className="inline-flex shrink-0 items-center gap-1.5 text-xs font-bold text-teal-700 transition hover:text-teal-800">
-            Book Free Consultation <ArrowRight size={14} />
+          <button type="button" onClick={onBook} className="inline-flex shrink-0 items-center gap-1.5 text-xs font-bold text-teal-700 transition-all duration-200 hover:text-teal-800 active:scale-[0.98]">
+            Book Instant OPD <ArrowRight size={14} />
           </button>
         </div>
       </div>
@@ -126,6 +129,7 @@ function AboutMenu({ item }: { item: NavbarMenu }) {
 }
 
 export default function Navbar() {
+  const pathname = usePathname();
   const { openModal } = useHmsModals();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileDrawerMounted, setMobileDrawerMounted] = useState(false);
@@ -173,10 +177,24 @@ export default function Navbar() {
     openModal("appointment");
   };
 
+  const isMobileLinkActive = (href: string) => {
+    const [hrefPath] = href.split("#");
+    return (
+      href === pathname ||
+      (hrefPath === pathname && hrefPath !== "/") ||
+      (hrefPath !== "/" && pathname?.startsWith(`${hrefPath}/`) === true)
+    );
+  };
+
   return (
-    <header className={`sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur-md transition-shadow ${isScrolled ? "shadow-sm" : "shadow-none"}`}>
+    <header className={`sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur-md transition-shadow duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${isScrolled ? "shadow-[0_4px_20px_-8px_rgba(15,23,42,0.1)]" : "shadow-none"}`}>
       <div className="mx-auto flex h-[76px] max-w-7xl items-center justify-between gap-4 px-5 sm:px-6">
-        <Link href="/" aria-label="Fatma Hospital home" className="flex min-w-0 shrink-0 items-center gap-3">
+        <Link
+          href="/"
+          aria-label="Fatma Hospital home"
+          aria-current={pathname === "/" ? "page" : undefined}
+          className={`relative flex min-w-0 shrink-0 items-center gap-3 after:absolute after:-bottom-3 after:left-1/2 after:h-0.5 after:-translate-x-1/2 after:rounded-full after:bg-teal-600 after:transition-all ${pathname === "/" ? "after:w-8" : "after:w-0"}`}
+        >
           <BrandEmblem />
           <span className="hidden whitespace-nowrap text-[9px] font-semibold uppercase tracking-[.15em] text-teal-700 sm:block sm:text-[10px] sm:tracking-[.18em]">
             MULTI-SPECIALITY &amp; HMS
@@ -186,12 +204,17 @@ export default function Navbar() {
         <nav aria-label="Main navigation" className="hidden items-center gap-0.5 xl:flex">
           {navigation.map((item) => {
             const menuItems = item.label === "Centres of Excellence" ? centreMenu : specialityMenu;
+            const isActive =
+              (item.label === "About Us" && pathname === "/about") ||
+              (item.label === "Centres of Excellence" && pathname === "/") ||
+              (item.label === "Specialities" && pathname === "/specialities");
             return (
               <div className="group relative" key={item.label}>
                 <button
                   type="button"
                   aria-haspopup="true"
-                  className="inline-flex items-center gap-1 rounded-lg px-2.5 py-2.5 text-[13px] font-semibold text-slate-700 transition hover:bg-slate-100/80 hover:text-teal-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
+                  aria-current={isActive ? "page" : undefined}
+                  className={`relative inline-flex items-center gap-1 rounded-lg px-2.5 py-2.5 text-[13px] font-semibold transition-colors hover:bg-slate-100/80 hover:text-teal-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700 ${isActive ? "bg-teal-50/80 text-teal-800 after:absolute after:bottom-1 after:left-1/2 after:h-1 after:w-1 after:-translate-x-1/2 after:rounded-full after:bg-teal-600" : "text-slate-700"}`}
                 >
                   {item.label}<ChevronDown size={14} aria-hidden="true" />
                 </button>
@@ -203,16 +226,17 @@ export default function Navbar() {
               </div>
             );
           })}
-          <Link className="rounded-lg px-2.5 py-2.5 text-[13px] font-semibold text-slate-700 transition hover:bg-slate-100/80 hover:text-teal-700" href="/doctors">Doctors</Link>
+          <Link aria-current={pathname === "/doctors" ? "page" : undefined} className={`rounded-lg px-2.5 py-2.5 text-[13px] font-semibold transition-colors hover:bg-slate-100/80 hover:text-teal-700 ${pathname === "/doctors" ? "bg-teal-50/80 text-teal-800" : "text-slate-700"}`} href="/doctors">Doctors</Link>
+          <Link aria-current={pathname === "/blogs" || pathname?.startsWith("/blogs/") ? "page" : undefined} className={`rounded-lg px-2.5 py-2.5 text-[13px] font-semibold transition-colors hover:bg-slate-100/80 hover:text-teal-700 ${pathname === "/blogs" || pathname?.startsWith("/blogs/") ? "bg-teal-50/80 text-teal-800" : "text-slate-700"}`} href="/blogs">Health Blog</Link>
           <Link className="rounded-lg px-2.5 py-2.5 text-[13px] font-semibold text-slate-700 transition hover:bg-slate-100/80 hover:text-teal-700" href="/#health-packages">Packages</Link>
-          <Link className="rounded-lg px-2.5 py-2.5 text-[13px] font-semibold text-slate-700 transition hover:bg-slate-100/80 hover:text-teal-700" href="/contact">Contact Us</Link>
+          <Link aria-current={pathname === "/contact" ? "page" : undefined} className={`rounded-lg px-2.5 py-2.5 text-[13px] font-semibold transition-colors hover:bg-slate-100/80 hover:text-teal-700 ${pathname === "/contact" ? "bg-teal-50/80 text-teal-800" : "text-slate-700"}`} href="/contact">Contact Us</Link>
         </nav>
 
         <div className="hidden shrink-0 items-center gap-2 xl:flex">
-          <button type="button" onClick={() => openModal("reports")} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-teal-200 hover:bg-slate-50 hover:text-teal-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">
+          <button type="button" onClick={() => openModal("reports")} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 transition-all duration-200 hover:border-teal-200 hover:bg-slate-50 hover:text-teal-700 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">
             <FileText size={16} aria-hidden="true" /> Lab Reports
           </button>
-          <button type="button" onClick={openAppointment} className="group inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700">
+          <button type="button" onClick={openAppointment} className="group inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-teal-800 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700">
             <CalendarDays size={16} aria-hidden="true" />
             Book Appointment
             <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
@@ -261,24 +285,41 @@ export default function Navbar() {
                     type="button"
                     aria-expanded={expandedMenu === item.label}
                     onClick={() => setExpandedMenu(expandedMenu === item.label ? null : item.label)}
-                    className="flex w-full items-center justify-between py-3.5 text-left text-sm font-semibold text-slate-800"
+                    className="flex w-full items-center justify-between py-3.5 text-left text-sm font-semibold text-slate-800 transition-colors hover:text-teal-700 active:scale-[0.99]"
                   >
                     {item.label}
                     <ChevronDown className={`text-slate-400 transition-transform ${expandedMenu === item.label ? "rotate-180" : ""}`} size={17} />
                   </button>
-                  {expandedMenu === item.label && (
-                    <div className="space-y-1 pb-3 pl-3">
-                      {item.links.map((link) => (
-                        <Link onClick={closeMenu} key={link.label} href={link.href} className="block rounded-lg px-3 py-2.5 text-sm text-slate-600 transition hover:bg-slate-50 hover:text-teal-700">
-                          {link.label}
-                        </Link>
-                      ))}
+                  <div className={`grid overflow-hidden transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${expandedMenu === item.label ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
+                    <div className="min-h-0 overflow-hidden">
+                      <div className="space-y-1 pb-3 pl-3">
+                        {item.links.map((link) => {
+                          const isActive = isMobileLinkActive(link.href);
+                          return (
+                            <Link
+                              onClick={closeMenu}
+                              key={link.label}
+                              href={link.href}
+                              aria-current={isActive ? "page" : undefined}
+                              className={`block rounded-lg px-3 py-2.5 text-sm transition-colors ${isActive ? "bg-teal-50 text-teal-800" : "text-slate-600 hover:bg-slate-50 hover:text-teal-700"}`}
+                            >
+                              {link.label}
+                            </Link>
+                          );
+                        })}
+                      </div>
                     </div>
-                  )}
+                  </div>
                 </div>
               ))}
-              {[["Doctors Directory", "/doctors"], ["Health Packages", "/#health-packages"], ["Contact Us", "/contact"]].map(([label, href]) => (
-                <Link onClick={closeMenu} key={label} href={href} className="block border-b border-slate-100 py-4 text-sm font-semibold text-slate-800">
+              {[["Doctors Directory", "/doctors"], ["Health Blog", "/blogs"], ["Health Packages", "/#health-packages"], ["Contact Us", "/contact"]].map(([label, href]) => (
+                <Link
+                  onClick={closeMenu}
+                  key={label}
+                  href={href}
+                  aria-current={isMobileLinkActive(href) ? "page" : undefined}
+                  className={`block border-b border-slate-100 py-4 text-sm font-semibold ${isMobileLinkActive(href) ? "text-teal-800" : "text-slate-800"}`}
+                >
                   {label}
                 </Link>
               ))}

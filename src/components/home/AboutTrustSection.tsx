@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { BadgeCheck, ClipboardCheck, HeartHandshake, ShieldCheck } from "lucide-react";
 import { HOSPITAL_CONFIG, hospitalImages, hospitalMilestones } from "@/data/hospitalData";
 
@@ -23,8 +24,8 @@ export default function AboutTrustSection() {
                 className="object-cover object-center"
               />
             </div>
-            <div className="absolute -bottom-4 right-3 flex max-w-[calc(100%-1rem)] items-start gap-3 rounded-xl border border-teal-100 bg-white p-3 shadow-card sm:-bottom-5 sm:right-8 sm:max-w-[310px] sm:p-4">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-teal-100 bg-teal-50 text-brand-700">
+            <div className="clinical-card absolute -bottom-4 right-3 flex max-w-[calc(100%-1rem)] items-start gap-3 p-3 sm:-bottom-5 sm:right-8 sm:max-w-[310px] sm:p-4">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-brand-700 ring-1 ring-inset ring-teal-600/15">
                 <BadgeCheck size={19} aria-hidden="true" />
               </span>
               <div>
@@ -45,12 +46,13 @@ export default function AboutTrustSection() {
               ))}
             </ul>
             <a href="#centres" className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-brand-700 hover:text-brand-800 md:mt-7">Explore our care <span aria-hidden="true">→</span></a>
+            <Link href="/about" className="ml-5 mt-5 inline-flex items-center gap-2 text-sm font-bold text-brand-700 hover:text-brand-800 md:mt-7">Learn more about our hospital <span aria-hidden="true">→</span></Link>
           </div>
         </div>
         <div id="quality" className="mt-8 grid gap-2.5 md:mt-16 md:grid-cols-3 md:gap-4">
           {qualityCards.map(({ icon: Icon, title, description }) => (
-            <article key={title} className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 md:block md:p-5">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-brand-700 shadow-sm md:h-11 md:w-11 md:rounded-xl"><Icon size={20} /></span>
+            <article key={title} className="clinical-card flex h-full items-start gap-3 p-4 md:block md:p-6">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-brand-700 ring-1 ring-inset ring-teal-600/15 md:h-11 md:w-11 md:rounded-xl"><Icon size={20} /></span>
               <div><h3 className="text-sm font-bold text-slate-900 md:mt-4 md:text-base">{title}</h3><p className="mt-1 text-xs leading-5 text-slate-600 md:mt-1.5 md:text-sm md:leading-6">{description}</p></div>
             </article>
           ))}
@@ -62,7 +64,7 @@ export default function AboutTrustSection() {
           </div>
           <div className="grid gap-3 md:grid-cols-3 md:gap-4">
             {hospitalMilestones.map((milestone) => (
-              <article key={milestone.title} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:p-5">
+              <article key={milestone.title} className="clinical-card flex h-full flex-col p-6">
                 <h4 className="text-sm font-bold text-slate-900">{milestone.title}</h4>
                 <p className="mt-2 text-sm leading-6 text-slate-600">{milestone.description}</p>
               </article>

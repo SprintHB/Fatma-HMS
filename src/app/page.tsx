@@ -9,6 +9,7 @@ import DoctorsDirectory from "@/components/home/DoctorsDirectory";
 import CallbackBanner from "@/components/home/CallbackBanner";
 import HealthPackages from "@/components/home/HealthPackages";
 import TestimonialsAndTPA from "@/components/home/TestimonialsAndTPA";
+import HealthBlogPreview from "@/components/home/HealthBlogPreview";
 import FaqSection from "@/components/home/FaqSection";
 import InsuranceAndTPA from "@/components/home/InsuranceAndTPA";
 
@@ -26,6 +27,7 @@ export default function HomePage() {
         <CallbackBanner />
         <HealthPackages />
         <TestimonialsAndTPA />
+        <HealthBlogPreview />
         <FaqSection />
         <InsuranceAndTPA />
       </main>

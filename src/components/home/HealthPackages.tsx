@@ -22,12 +22,12 @@ export default function HealthPackages() {
           role="region"
           aria-label="Health package cards"
           tabIndex={0}
-          className="no-scrollbar mt-5 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 pt-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 md:mt-10 md:grid md:grid-cols-3 md:overflow-visible"
+          className="no-scrollbar mt-5 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 pt-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 md:mt-10 md:grid md:grid-cols-3 md:overflow-visible"
         >
           {healthPackages.map((healthPackage) => (
-            <article key={healthPackage.id} className={`relative flex w-[82vw] max-w-[310px] shrink-0 snap-start flex-col rounded-2xl border bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-teal-600/30 hover:shadow-md md:w-auto md:max-w-none md:p-7 ${healthPackage.featured ? "border-brand-700 ring-1 ring-brand-700 md:-translate-y-2 md:hover:-translate-y-3" : "border-slate-200"}`}>
+            <article key={healthPackage.id} className={`clinical-card relative flex h-full w-[82vw] max-w-[310px] shrink-0 snap-start flex-col p-6 md:w-auto md:max-w-none ${healthPackage.featured ? "border-brand-700 ring-1 ring-brand-700" : ""}`}>
               {healthPackage.featured && <span className="absolute -top-3 left-6 rounded-full bg-brand-700 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white">Popular choice</span>}
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-50 text-brand-700"><HeartPulse size={21} /></span>
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-50 text-brand-700 ring-1 ring-inset ring-teal-600/15"><HeartPulse size={21} /></span>
               <p className="mt-5 text-xs font-semibold uppercase tracking-wide text-brand-700">{healthPackage.eyebrow}</p>
               <h3 className="mt-2 text-xl font-bold text-slate-900">{healthPackage.name}</h3>
               <p className="mt-2 text-sm text-slate-500">{healthPackage.tests}</p>

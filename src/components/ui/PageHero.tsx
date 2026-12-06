@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, Clock3, MapPin, Phone } from "lucide-react";
 import { HOSPITAL_CONFIG } from "@/data/hospitalData";
@@ -10,66 +9,46 @@ type PageHeroProps = {
   eyebrow: string;
   title: string;
   subtitle: string;
-  backgroundImage: string;
-  breadcrumbLabel: "Doctors" | "Contact Us";
-  variant: "doctors" | "contact";
+  breadcrumbLabel: "Doctors" | "Contact Us" | "About Us" | "Privacy Policy" | "Terms of Service" | "Specialities" | "Health Blog";
+  variant: "doctors" | "contact" | "about" | "legal" | "specialities" | "blogs";
 };
 
 export default function PageHero({
   eyebrow,
   title,
   subtitle,
-  backgroundImage,
   breadcrumbLabel,
   variant,
 }: PageHeroProps) {
   const { openModal } = useHmsModals();
 
   return (
-    <section className="relative isolate overflow-hidden bg-gradient-to-br from-[#0F172A] via-[#0F2937] to-[#0F766E] text-white">
-      <Image
-        src={backgroundImage}
-        alt=""
-        fill
-        priority
-        sizes="100vw"
-        className="absolute inset-0 -z-30 object-cover object-center opacity-20 mix-blend-overlay"
-      />
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 -z-20 opacity-[0.08]"
-        style={{
-          backgroundImage:
-            "linear-gradient(rgba(255,255,255,.7) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.7) 1px, transparent 1px)",
-          backgroundSize: "48px 48px",
-        }}
-      />
-      <div aria-hidden="true" className="absolute right-[-12rem] top-[-16rem] -z-10 h-[32rem] w-[32rem] rounded-full bg-teal-300/20 blur-3xl" />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#0F172A]/90 via-[#0F172A]/75 to-[#0F766E]/35" />
-
-      <div className="section-wrap grid min-h-[390px] gap-8 py-10 md:py-12 lg:grid-cols-[minmax(0,1.45fr)_minmax(320px,.55fr)] lg:items-center">
+    <section className="relative isolate overflow-hidden border-b border-slate-200 bg-gradient-to-br from-slate-50 via-white to-slate-50">
+      <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-32 -z-10 h-[28rem] w-[28rem] rounded-full bg-teal-100/70 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute bottom-[-18rem] left-[-10rem] -z-10 h-[28rem] w-[28rem] rounded-full bg-slate-100 blur-3xl" />
+      <div className="section-wrap grid gap-8 py-8 sm:py-10 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,.65fr)] lg:items-center lg:gap-12 lg:py-12">
         <div>
-          <nav aria-label="Breadcrumb" className="mb-5 flex items-center gap-2 text-xs font-semibold text-slate-300">
-            <Link href="/" className="transition hover:text-white">Home</Link>
-            <span aria-hidden="true">›</span>
-            <span className="text-white">{breadcrumbLabel}</span>
+          <nav aria-label="Breadcrumb" className="mb-5">
+            <ol className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/80 px-3.5 py-2 text-xs font-semibold text-slate-500 shadow-sm">
+              <li><Link href="/" className="transition-colors hover:text-teal-700">Home</Link></li>
+              <li aria-hidden="true" className="text-slate-300">/</li>
+              <li aria-current="page" className="text-teal-800">{breadcrumbLabel}</li>
+            </ol>
           </nav>
-          <p className="w-fit rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[.12em] text-teal-50 backdrop-blur-sm">
-            NABH (Entry Level) Pre-Accredited • Purnea, Bihar
+          <p className="inline-flex w-fit items-center rounded-full border border-teal-600/15 bg-teal-50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.13em] text-teal-800">
+            NABH (Entry Level) Pre-Accredited · Purnea, Bihar
           </p>
-          <p className="mt-5 text-xs font-bold uppercase tracking-[.18em] text-teal-100">{eyebrow}</p>
-          <h1 className="mt-2 max-w-3xl font-display text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl">
+          <p className="mt-4 text-[11px] font-bold uppercase tracking-[.18em] text-teal-700">{eyebrow}</p>
+          <h1 className="mt-2 max-w-3xl font-display text-3xl font-bold tracking-[-0.02em] text-[#0F172A] sm:text-4xl lg:text-5xl">
             {title}
           </h1>
-          <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-200 sm:text-base">
-            {subtitle}
-          </p>
+          <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base">{subtitle}</p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             {variant === "contact" ? (
               <>
                 <a
                   href={`tel:${HOSPITAL_CONFIG.emergencyPhone}`}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#DC2626] px-5 py-3 text-sm font-bold text-white shadow-lg transition hover:bg-red-700"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#DC2626] px-5 py-3 text-sm font-bold text-white shadow-sm transition-all duration-200 hover:bg-red-700 active:scale-[0.98]"
                 >
                   <Phone size={17} />
                   24/7 Emergency: {HOSPITAL_CONFIG.emergencyDisplay}
@@ -77,70 +56,103 @@ export default function PageHero({
                 <button
                   type="button"
                   onClick={() => openModal("appointment")}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-[#0F766E] shadow-lg transition hover:bg-teal-50"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-3 text-sm font-bold text-white shadow-sm transition-all duration-200 hover:bg-teal-800 active:scale-[0.98]"
                 >
                   <CalendarDays size={17} />
                   Book OPD Appointment
                 </button>
               </>
+            ) : variant === "legal" ? (
+              <Link
+                href="/contact"
+                className="inline-flex w-fit items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-3 text-sm font-bold text-white shadow-sm transition-all duration-200 hover:bg-teal-800 active:scale-[0.98]"
+              >
+                Contact Fatma Hospital <ArrowRight size={16} />
+              </Link>
             ) : (
               <button
                 type="button"
                 onClick={() => openModal("appointment")}
-                className="inline-flex w-fit items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-[#0F766E] shadow-lg transition hover:bg-teal-50"
+                className="inline-flex w-fit items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-3 text-sm font-bold text-white shadow-sm transition-all duration-200 hover:bg-teal-800 active:scale-[0.98]"
               >
                 <CalendarDays size={17} />
-                Book OPD Consultation
+                {variant === "about" ? "Book an OPD Consultation" : "Book OPD Consultation"}
               </button>
             )}
           </div>
         </div>
 
-        <aside className="rounded-2xl border border-white/20 bg-white/10 p-5 shadow-2xl backdrop-blur-md">
+        <aside className="rounded-2xl border border-slate-200/90 bg-white/85 p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)] backdrop-blur-sm sm:p-6">
           {variant === "contact" ? (
             <div className="space-y-3">
-              <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/10 px-3 py-2 text-xs font-semibold">
-                <Clock3 size={16} className="text-teal-100" />
+              <p className="text-xs font-bold uppercase tracking-[.14em] text-teal-800">Hospital contact desks</p>
+              <div className="flex items-center gap-2 rounded-xl bg-teal-50 px-3 py-2 text-xs font-semibold text-teal-900">
+                <Clock3 size={16} className="text-teal-700" />
                 24/7 Trauma &amp; Emergency
               </div>
-              <div className="flex items-center gap-2 text-sm text-slate-200">
-                <MapPin size={16} className="shrink-0 text-teal-100" />
-                Line Bazar, Purnea
+              <div className="flex items-center gap-2 text-sm leading-6 text-slate-600">
+                <MapPin size={16} className="shrink-0 text-teal-700" />
+                {HOSPITAL_CONFIG.address}
               </div>
-              <a href={`tel:${HOSPITAL_CONFIG.emergencyPhone}`} className="flex items-center justify-between rounded-xl bg-[#DC2626] px-4 py-3 text-sm font-bold transition hover:bg-red-700">
-                Emergency <span>{HOSPITAL_CONFIG.emergencyDisplay}</span>
+              <a href={`tel:${HOSPITAL_CONFIG.emergencyPhone}`} className="flex items-center justify-between gap-3 rounded-xl bg-[#DC2626] px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-red-700">
+                Emergency <span className="font-numeric">{HOSPITAL_CONFIG.emergencyDisplay}</span>
               </a>
-              <a href={`tel:${HOSPITAL_CONFIG.helplinePhone}`} className="flex items-center justify-between rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-bold transition hover:bg-white/20">
-                Helpline <span>{HOSPITAL_CONFIG.helplineDisplay}</span>
+              <a href={`tel:${HOSPITAL_CONFIG.helplinePhone}`} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition-colors hover:border-teal-300 hover:text-teal-800">
+                Helpline <span className="font-numeric">{HOSPITAL_CONFIG.helplineDisplay}</span>
               </a>
-              <a href={`tel:${HOSPITAL_CONFIG.opdPhone}`} className="flex items-center justify-between rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-bold transition hover:bg-white/20">
-                OPD <span>{HOSPITAL_CONFIG.opdDisplay}</span>
-              </a>
+            </div>
+          ) : variant === "about" ? (
+            <div className="space-y-4">
+              <p className="text-xs font-bold uppercase tracking-[.14em] text-teal-800">Patient safety &amp; quality care</p>
+              <p className="text-lg font-bold leading-7 text-[#0F172A]">Seemanchal&apos;s First NABH (Entry Level) Pre-Accredited Hospital</p>
+              <div className="grid grid-cols-2 gap-2 text-xs font-semibold text-slate-700">
+                {["24/7 Trauma Centre", "ICU & Level-2 NICU", "24-Hour Dialysis", "Modular OT"].map((item) => (
+                  <span key={item} className="rounded-lg border border-slate-200 bg-slate-50 p-3">{item}</span>
+                ))}
+              </div>
+            </div>
+          ) : variant === "legal" ? (
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[.14em] text-teal-800">Need assistance?</p>
+              <h2 className="mt-2 text-lg font-bold text-[#0F172A]">We&apos;re here to help</h2>
+              <p className="mt-2 text-sm leading-6 text-slate-600">For questions about this page or hospital services, contact the Fatma Hospital team.</p>
+              <Link href="/contact" className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-teal-800 transition-colors hover:text-teal-900">
+                View contact details <ArrowRight size={16} />
+              </Link>
+            </div>
+          ) : variant === "blogs" ? (
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[.14em] text-teal-800">Patient education</p>
+              <h2 className="mt-2 text-lg font-bold text-[#0F172A]">Clear guidance from your care team</h2>
+              <p className="mt-2 text-sm leading-6 text-slate-600">
+                Explore practical awareness guides authored by Fatma Hospital clinicians across maternity, surgery and urology.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {["Maternity", "General Surgery", "Urology"].map((topic) => (
+                  <span key={topic} className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600">{topic}</span>
+                ))}
+              </div>
             </div>
           ) : (
             <div>
-              <p className="sr-only">Specialist directory highlights</p>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-xl border border-white/10 bg-white/10 p-4">
-                  <strong className="block text-2xl text-white">13+</strong>
-                  <span className="mt-1 block text-xs text-slate-200">Verified Specialists</span>
+              <p className="text-xs font-bold uppercase tracking-[.14em] text-teal-800">{variant === "specialities" ? "Clinical services" : "Care team at a glance"}</p>
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  <strong className="block font-numeric text-2xl text-[#0F172A]">12</strong>
+                  <span className="mt-1 block text-xs text-slate-600">{variant === "specialities" ? "Clinical Specialities" : "Specialist Doctors"}</span>
                 </div>
-                <div className="rounded-xl border border-white/10 bg-white/10 p-4">
-                  <strong className="block text-2xl text-white">8+</strong>
-                  <span className="mt-1 block text-xs text-slate-200">Clinical Departments</span>
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  <strong className="block font-numeric text-2xl text-[#0F172A]">{variant === "specialities" ? "24/7" : "12"}</strong>
+                  <span className="mt-1 block text-xs text-slate-600">{variant === "specialities" ? "Trauma & Emergency" : "Departments & Specialities"}</span>
                 </div>
               </div>
-              <div className="mt-3 rounded-xl border border-white/10 bg-white/10 p-4">
-                <strong className="block text-2xl text-white">48,000+</strong>
-                <span className="mt-1 block text-xs text-slate-200">Combined Surgeries</span>
+              <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <p className="text-sm font-bold text-[#0F172A]">Need help choosing a service?</p>
+                <p className="mt-1 text-xs leading-5 text-slate-600">Call our hospital team or request an OPD consultation.</p>
+                <a href={`tel:${HOSPITAL_CONFIG.emergencyPhone}`} className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-teal-800 hover:text-teal-900">
+                  <Phone size={15} /> <span className="font-numeric">{HOSPITAL_CONFIG.emergencyDisplay}</span>
+                </a>
               </div>
-              <button
-                type="button"
-                onClick={() => openModal("appointment")}
-                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-bold text-[#0F766E] transition hover:bg-teal-50"
-              >
-                Book OPD Consultation <ArrowRight size={16} />
-              </button>
             </div>
           )}
         </aside>
