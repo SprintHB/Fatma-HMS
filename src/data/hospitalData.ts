@@ -423,7 +423,7 @@ export const DOCTORS = [
     departmentId: "neurosurgery",
     highlights: ["Brain & Spine Neurosurgeon"],
     schedule: "Call to confirm OPD timings",
-    image: null,
+    image: "/images/assets/doctor/dr_om_prakash_bharti.png",
   },
   {
     id: "dr-shyam-kishor",
@@ -453,7 +453,7 @@ export const DOCTORS = [
     departmentId: "paediatrics",
     highlights: ["Paediatric & Neonatal Specialist"],
     schedule: "Call to confirm OPD timings",
-    image: null,
+    image: "/images/assets/doctor/dr_nikhil_arya.png",
   },
   {
     id: "dr-sp-jha",
@@ -473,7 +473,7 @@ export const DOCTORS = [
     departmentId: "anaesthesiology-critical-care",
     highlights: ["Perioperative & ICU Critical Care Specialist"],
     schedule: "Call to confirm OPD timings",
-    image: null,
+    image: "/images/assets/doctor/dr_sumit_kumar.png",
   },
   {
     id: "dr-akhlaqur-rahman",
@@ -493,7 +493,7 @@ export const DOCTORS = [
     departmentId: "emergency-general-medicine-rmo",
     highlights: ["Resident Medical Officer — 24/7 Emergency & Ward Care"],
     schedule: "Call to confirm OPD timings",
-    image: null,
+    image: "/images/assets/doctor/dr_rajeev_kumar.png",
   },
   {
     id: "dr-amitabh-chakravarti",
