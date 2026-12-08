@@ -174,6 +174,7 @@ export default function Footer() {
                 <div className="overflow-hidden">
                   <ul className="mt-4 space-y-3 text-sm md:mt-5">
                     <li><Link href="/doctors" className="text-sm text-slate-600 transition-colors hover:text-teal-700">Doctors Directory</Link></li>
+                    <li><Link href="/careers" className="text-sm text-slate-600 transition-colors hover:text-teal-700">Careers</Link></li>
                     <li><Link href="/blogs" className="text-sm text-slate-600 transition-colors hover:text-teal-700">Health Blog</Link></li>
                     <li><Link href="/#health-packages" className="text-sm text-slate-600 transition-colors hover:text-teal-700">Health Packages</Link></li>
                     <li><button type="button" onClick={() => openModal("admission")} className="text-sm text-slate-600 transition-colors hover:text-teal-700">Admission Enquiry</button></li>

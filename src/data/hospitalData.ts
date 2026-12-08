@@ -79,6 +79,118 @@ export type Doctor = {
   role?: "Director" | "Managing Director";
 };
 
+export type CareerOpening = {
+  id: string;
+  title: string;
+  category: "Medical & Doctors" | "Nursing & ICU" | "Diagnostics & Lab" | "Hospital Operations & TPA";
+  department: string;
+  qualification: string;
+  experience: string;
+  shiftType: string;
+  location: "NH-31, Purnea, Bihar";
+  summary: string;
+  responsibilities: [string, string, string];
+};
+
+export const CAREER_OPENINGS: CareerOpening[] = [
+  {
+    id: "resident-medical-officer-emergency-ipd",
+    title: "Resident Medical Officer (RMO) – Emergency & IPD",
+    category: "Medical & Doctors",
+    department: "Emergency & IPD",
+    qualification: "MBBS with valid Bihar/NMC registration",
+    experience: "1–3 yrs",
+    shiftType: "Rotational Shifts",
+    location: "NH-31, Purnea, Bihar",
+    summary: "Provide round-the-clock clinical support for emergency patients and admitted IPD cases.",
+    responsibilities: [
+      "Assess, stabilize and document emergency and IPD patients.",
+      "Coordinate investigations, consultations and patient handovers.",
+      "Support critical-care escalation and on-duty clinical protocols.",
+    ],
+  },
+  {
+    id: "staff-nurse-icu-nicu",
+    title: "Staff Nurse – ICU / NICU",
+    category: "Nursing & ICU",
+    department: "ICU & NICU",
+    qualification: "GNM / B.Sc. Nursing with BNRCC registration",
+    experience: "1–4 yrs",
+    shiftType: "Rotational Shifts",
+    location: "NH-31, Purnea, Bihar",
+    summary: "Deliver safe, compassionate and protocol-led nursing care in intensive and neonatal units.",
+    responsibilities: [
+      "Provide bedside monitoring and evidence-based nursing care.",
+      "Maintain ventilator, infusion and medication records.",
+      "Communicate with families and coordinate multidisciplinary rounds.",
+    ],
+  },
+  {
+    id: "ot-surgical-scrub-nurse",
+    title: "OT & Surgical Scrub Nurse",
+    category: "Nursing & ICU",
+    department: "Operating Theatre",
+    qualification: "GNM / B.Sc. Nursing with OT experience",
+    experience: "2+ yrs",
+    shiftType: "Day / On-Call Shifts",
+    location: "NH-31, Purnea, Bihar",
+    summary: "Support safe surgical workflows through scrub duties and strict aseptic practice.",
+    responsibilities: [
+      "Prepare the OT, instruments and sterile surgical field.",
+      "Assist surgeons during procedures and maintain counts.",
+      "Support instrument handling, documentation and OT handovers.",
+    ],
+  },
+  {
+    id: "medical-laboratory-technologist",
+    title: "Medical Laboratory Technologist",
+    category: "Diagnostics & Lab",
+    department: "Pathology & Laboratory",
+    qualification: "DMLT / BMLT",
+    experience: "1–3 yrs",
+    shiftType: "Rotational Shifts",
+    location: "NH-31, Purnea, Bihar",
+    summary: "Process diagnostic samples with accuracy, quality control and timely reporting.",
+    responsibilities: [
+      "Collect, label and process routine and urgent samples.",
+      "Operate analysers and perform quality-control checks.",
+      "Maintain records and coordinate report verification.",
+    ],
+  },
+  {
+    id: "tpa-cashless-billing-executive",
+    title: "TPA & Cashless Billing Executive",
+    category: "Hospital Operations & TPA",
+    department: "Insurance & TPA Desk",
+    qualification: "Graduate with PM-JAY / TPA desk experience",
+    experience: "1–3 yrs",
+    shiftType: "Day Shift",
+    location: "NH-31, Purnea, Bihar",
+    summary: "Facilitate cashless approvals and transparent billing for insured inpatients.",
+    responsibilities: [
+      "Verify insurance eligibility and initiate pre-authorisations.",
+      "Coordinate approvals, claims and TPA documentation.",
+      "Explain cashless processes and estimated billing to families.",
+    ],
+  },
+  {
+    id: "front-office-opd-coordinator",
+    title: "Front Office & OPD Patient Coordinator",
+    category: "Hospital Operations & TPA",
+    department: "Front Office & OPD",
+    qualification: "Graduate with strong Hindi/English communication",
+    experience: "0–2 yrs",
+    shiftType: "Day Shift",
+    location: "NH-31, Purnea, Bihar",
+    summary: "Guide OPD patients through registration, appointments and hospital service desks.",
+    responsibilities: [
+      "Manage OPD registration, appointments and patient queues.",
+      "Provide courteous directions to clinical and diagnostic areas.",
+      "Update visit records and escalate service concerns promptly.",
+    ],
+  },
+];
+
 export const CENTRES_OF_EXCELLENCE: Department[] = [
   {
     id: "general-surgery-urology",
@@ -252,6 +364,7 @@ export const navigation = [
     label: "About Us",
     links: [
       { label: "Our Hospital", href: "/about" },
+      { label: "Careers", href: "/careers" },
       { label: "Patient Experience", href: "/#testimonials" },
       { label: "Quality & Safety", href: "/about#quality" },
     ],

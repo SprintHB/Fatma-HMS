@@ -9,8 +9,8 @@ type PageHeroProps = {
   eyebrow: string;
   title: string;
   subtitle: string;
-  breadcrumbLabel: "Doctors" | "Contact Us" | "About Us" | "Privacy Policy" | "Terms of Service" | "Specialities" | "Health Blog";
-  variant: "doctors" | "contact" | "about" | "legal" | "specialities" | "blogs";
+  breadcrumbLabel: "Doctors" | "Contact Us" | "About Us" | "Privacy Policy" | "Terms of Service" | "Specialities" | "Health Blog" | "Careers";
+  variant: "doctors" | "contact" | "about" | "legal" | "specialities" | "blogs" | "careers";
 };
 
 export default function PageHero({
@@ -68,6 +68,13 @@ export default function PageHero({
                 className="inline-flex w-fit items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-3 text-sm font-bold text-white shadow-sm transition-all duration-200 hover:bg-teal-800 active:scale-[0.98]"
               >
                 Contact Fatma Hospital <ArrowRight size={16} />
+              </Link>
+            ) : variant === "careers" ? (
+              <Link
+                href="#openings-heading"
+                className="inline-flex w-fit items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-3 text-sm font-bold text-white shadow-sm transition-all duration-200 hover:bg-teal-800 active:scale-[0.98]"
+              >
+                View Open Positions <ArrowRight size={16} />
               </Link>
             ) : (
               <button
@@ -132,6 +139,25 @@ export default function PageHero({
                   <span key={topic} className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600">{topic}</span>
                 ))}
               </div>
+            </div>
+          ) : variant === "careers" ? (
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[.14em] text-teal-800">HR &amp; recruitment desk</p>
+              <h2 className="mt-2 text-lg font-bold text-[#0F172A]">Careers at Fatma Hospital</h2>
+              <p className="mt-2 text-sm leading-6 text-slate-600">
+                Join a growing clinical team in Purnea with exposure to emergency, critical care and multispeciality services.
+              </p>
+              <div className="mt-4 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700">
+                <MapPin size={16} className="shrink-0 text-teal-700" />
+                NH-31, Purnea, Bihar
+              </div>
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new Event("open-talent-pool-modal"))}
+                className="mt-4 inline-flex w-full items-center justify-center rounded-xl border border-teal-200 bg-white px-4 py-2.5 text-sm font-bold text-teal-800 transition-colors hover:border-teal-700 hover:bg-teal-50 active:scale-[0.98]"
+              >
+                Register in Talent Pool
+              </button>
             </div>
           ) : (
             <div>

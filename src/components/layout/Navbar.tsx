@@ -205,7 +205,7 @@ export default function Navbar() {
           {navigation.map((item) => {
             const menuItems = item.label === "Centres of Excellence" ? centreMenu : specialityMenu;
             const isActive =
-              (item.label === "About Us" && pathname === "/about") ||
+              (item.label === "About Us" && (pathname === "/about" || pathname === "/careers")) ||
               (item.label === "Centres of Excellence" && pathname === "/") ||
               (item.label === "Specialities" && pathname === "/specialities");
             return (
