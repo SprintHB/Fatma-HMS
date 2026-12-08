@@ -392,7 +392,7 @@ export const DOCTORS = [
       "30,000+ Successful Surgeries",
     ],
     schedule: "Daily OPD (Call 9297933313 to confirm slot)",
-    image: "/images/assets/doctor/doc2.jpeg",
+    image: "/images/assets/doctor/dr_md_tanweer_alam.png",
   },
   {
     id: "dr-nikhat-fatma",
@@ -403,7 +403,7 @@ export const DOCTORS = [
     departmentId: "obstetrics-gynaecology",
     highlights: ["18,000+ Successful Surgeries"],
     schedule: "Call to confirm OPD timings",
-    image: "/images/assets/doctor/doc3.jpeg",
+    image: "/images/assets/doctor/dr_nikhat_fatma.png",
   },
   {
     id: "dr-manoj-gupta",
@@ -413,7 +413,7 @@ export const DOCTORS = [
     departmentId: "nephrology",
     highlights: ["Kidney Disease & Dialysis Specialist"],
     schedule: "Call to confirm OPD timings",
-    image: "/images/assets/doctor/doc1.jpeg",
+    image: "/images/assets/doctor/dr_manoj_gupta.png",
   },
   {
     id: "dr-om-prakash-bharti",
@@ -423,7 +423,7 @@ export const DOCTORS = [
     departmentId: "neurosurgery",
     highlights: ["Brain & Spine Neurosurgeon"],
     schedule: "Call to confirm OPD timings",
-    image: "/images/assets/doctor/doc4.jpeg",
+    image: null,
   },
   {
     id: "dr-shyam-kishor",
@@ -433,7 +433,7 @@ export const DOCTORS = [
     departmentId: "general-internal-medicine",
     highlights: ["Internal Medicine & Critical Care Physician"],
     schedule: "Call to confirm OPD timings",
-    image: "/images/assets/doctor/doc5.jpeg",
+    image: "/images/assets/doctor/dr_shayam_kishor.png",
   },
   {
     id: "dr-nishit-anand",
@@ -443,7 +443,7 @@ export const DOCTORS = [
     departmentId: "paediatrics",
     highlights: ["Child & Newborn Care Specialist"],
     schedule: "Call to confirm OPD timings",
-    image: "/images/assets/doctor/doc6.jpeg",
+    image: "/images/assets/doctor/dr_nishit_anand.png",
   },
   {
     id: "dr-nikhil-arya",
@@ -453,7 +453,7 @@ export const DOCTORS = [
     departmentId: "paediatrics",
     highlights: ["Paediatric & Neonatal Specialist"],
     schedule: "Call to confirm OPD timings",
-    image: "/images/assets/doctor/doc7.jpeg",
+    image: null,
   },
   {
     id: "dr-sp-jha",
@@ -463,7 +463,7 @@ export const DOCTORS = [
     departmentId: "orthopaedics",
     highlights: ["Bone, Joint & Trauma Specialist"],
     schedule: "Call to confirm OPD timings",
-    image: "/images/assets/doctor/doc8.jpeg",
+    image: "/images/assets/doctor/dr_sp_jha.png",
   },
   {
     id: "dr-sumit-kumar",
@@ -483,7 +483,7 @@ export const DOCTORS = [
     departmentId: "emergency-general-medicine-rmo",
     highlights: ["Resident Medical Officer — 24/7 Emergency & Ward Care"],
     schedule: "Call to confirm OPD timings",
-    image: null,
+    image: "/images/assets/doctor/dr_akhalaquar_rahman.png",
   },
   {
     id: "dr-rajeev-kumar",
@@ -505,11 +505,10 @@ export const DOCTORS = [
       "Sunday Free Eye Check-up Camp (10:00 AM – 2:00 PM, ₹20 reg.) & Ayushman Bharat Free Eye Surgery",
     ],
     schedule: "Call to confirm OPD timings",
-    image: null,
+    image: "/images/assets/doctor/dr_amitabh_chakravarti.png",
   },
 ] as const satisfies readonly Doctor[];
 
-// TODO: Verify portrait mapping for doc4–doc8 with Fatma Hospital admin
 
 export const hospitalMilestones = [
   {
