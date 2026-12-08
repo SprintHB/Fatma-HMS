@@ -379,7 +379,7 @@ export const navigation = [
   },
 ] as const;
 
-export const DOCTORS = [
+export const DOCTORS: readonly Doctor[] = [
   {
     id: "dr-md-tanweer-alam",
     name: "Dr. Md. Tanweer Alam",
@@ -507,7 +507,7 @@ export const DOCTORS = [
     schedule: "Call to confirm OPD timings",
     image: "/images/assets/doctor/dr_amitabh_chakravarti.png",
   },
-] as const satisfies readonly Doctor[];
+];
 
 
 export const hospitalMilestones = [
@@ -643,8 +643,6 @@ export type CashlessPartner = {
   shortCode: string;
   category: CashlessPartnerCategory;
   domain: string;
-  logoUrl: string;
-  fallbackLogoUrl: string;
   supportNote: string;
 };
 
@@ -655,8 +653,6 @@ export const CASHLESS_PARTNERS = [
     shortCode: "PM-JAY",
     category: "Government Scheme",
     domain: "pmjay.gov.in",
-    logoUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Ayushman_bharat.png/320px-Ayushman_bharat.png",
-    fallbackLogoUrl: "https://www.google.com/s2/favicons?domain=pmjay.gov.in&sz=128",
     supportNote: "Government cashless treatment & empanelled procedures",
   },
   {
@@ -665,8 +661,6 @@ export const CASHLESS_PARTNERS = [
     shortCode: "SBI General",
     category: "Health Insurance",
     domain: "sbigeneral.in",
-    logoUrl: "https://www.google.com/s2/favicons?domain=sbigeneral.in&sz=128",
-    fallbackLogoUrl: "https://www.google.com/s2/favicons?domain=sbigeneral.in&sz=128",
     supportNote: "Cashless hospitalization & surgical cover",
   },
   {
@@ -675,8 +669,6 @@ export const CASHLESS_PARTNERS = [
     shortCode: "Aditya Birla",
     category: "Health Insurance",
     domain: "adityabirlahealthinsurance.com",
-    logoUrl: "https://www.google.com/s2/favicons?domain=adityabirlahealthinsurance.com&sz=128",
-    fallbackLogoUrl: "https://www.google.com/s2/favicons?domain=adityabirlacapital.com&sz=128",
     supportNote: "Cashless IPD & planned procedure authorization",
   },
   {
@@ -685,8 +677,6 @@ export const CASHLESS_PARTNERS = [
     shortCode: "Reliance",
     category: "Health Insurance",
     domain: "reliancegeneral.co.in",
-    logoUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/19/Logo-reliance-general-insurance-1.png/320px-Logo-reliance-general-insurance-1.png",
-    fallbackLogoUrl: "https://www.google.com/s2/favicons?domain=reliancegeneral.co.in&sz=128",
     supportNote: "Cashless medical & trauma care support",
   },
   {
@@ -695,8 +685,6 @@ export const CASHLESS_PARTNERS = [
     shortCode: "Niva Bupa",
     category: "Health Insurance",
     domain: "nivabupa.com",
-    logoUrl: "https://www.google.com/s2/favicons?domain=nivabupa.com&sz=128",
-    fallbackLogoUrl: "https://www.google.com/s2/favicons?domain=nivabupa.com&sz=128",
     supportNote: "Direct cashless claim pre-authorization",
   },
   {
@@ -705,8 +693,6 @@ export const CASHLESS_PARTNERS = [
     shortCode: "ManipalCigna",
     category: "Health Insurance",
     domain: "manipalcigna.com",
-    logoUrl: "https://www.google.com/s2/favicons?domain=manipalcigna.com&sz=128",
-    fallbackLogoUrl: "https://www.google.com/s2/favicons?domain=manipalcigna.com&sz=128",
     supportNote: "Cashless inpatient & surgical coverage",
   },
   {
@@ -715,8 +701,6 @@ export const CASHLESS_PARTNERS = [
     shortCode: "Care Health",
     category: "Health Insurance",
     domain: "careinsurance.com",
-    logoUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Care_health_insurance_logo.png/320px-Care_health_insurance_logo.png",
-    fallbackLogoUrl: "https://www.google.com/s2/favicons?domain=careinsurance.com&sz=128",
     supportNote: "Cashless hospitalization & critical care cover",
   },
   {
@@ -725,8 +709,6 @@ export const CASHLESS_PARTNERS = [
     shortCode: "Medi Assist",
     category: "TPA Partner",
     domain: "mediassist.in",
-    logoUrl: "https://www.google.com/s2/favicons?domain=mediassist.in&sz=128",
-    fallbackLogoUrl: "https://www.google.com/s2/favicons?domain=mediassist.in&sz=128",
     supportNote: "Licensed TPA cashless desk processing",
   },
   {
@@ -735,8 +717,6 @@ export const CASHLESS_PARTNERS = [
     shortCode: "MDIndia",
     category: "TPA Partner",
     domain: "mdindiaonline.com",
-    logoUrl: "https://www.google.com/s2/favicons?domain=mdindiaonline.com&sz=128",
-    fallbackLogoUrl: "https://www.google.com/s2/favicons?domain=mdindiaonline.com&sz=128",
     supportNote: "Corporate & retail TPA pre-authorization",
   },
   {
@@ -745,8 +725,6 @@ export const CASHLESS_PARTNERS = [
     shortCode: "Raksha TPA",
     category: "TPA Partner",
     domain: "rakshatpa.com",
-    logoUrl: "https://www.google.com/s2/favicons?domain=rakshatpa.com&sz=128",
-    fallbackLogoUrl: "https://www.google.com/s2/favicons?domain=rakshatpa.com&sz=128",
     supportNote: "Cashless TPA claim coordination",
   },
   {
@@ -755,8 +733,6 @@ export const CASHLESS_PARTNERS = [
     shortCode: "FHPL",
     category: "TPA Partner",
     domain: "fhpl.net",
-    logoUrl: "https://www.google.com/s2/favicons?domain=fhpl.net&sz=128",
-    fallbackLogoUrl: "https://www.google.com/s2/favicons?domain=fhpl.net&sz=128",
     supportNote: "Empanelled TPA cashless admission desk",
   },
   {
@@ -765,8 +741,6 @@ export const CASHLESS_PARTNERS = [
     shortCode: "MedSave",
     category: "TPA Partner",
     domain: "medsave.in",
-    logoUrl: "https://www.google.com/s2/favicons?domain=medsave.in&sz=128",
-    fallbackLogoUrl: "https://www.google.com/s2/favicons?domain=medsave.in&sz=128",
     supportNote: "TPA cashless verification & billing desk",
   },
 ] as const satisfies readonly CashlessPartner[];

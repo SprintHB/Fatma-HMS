@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useState } from "react";
 import { ClipboardCheck, Phone, ShieldCheck } from "lucide-react";
 import { CASHLESS_PARTNERS, HOSPITAL_CONFIG, type CashlessPartner, type CashlessPartnerCategory } from "@/data/hospitalData";
@@ -14,32 +13,11 @@ const filters: { label: string; category: CashlessPartnerCategory | "all"; badge
 ];
 
 function PartnerLogo({ partner }: { partner: CashlessPartner }) {
-  const [imageSrc, setImageSrc] = useState<string | null>(partner.logoUrl);
-
-  const handleImageError = () => {
-    if (imageSrc === partner.logoUrl && partner.fallbackLogoUrl !== partner.logoUrl) {
-      setImageSrc(partner.fallbackLogoUrl);
-      return;
-    }
-    setImageSrc(null);
-  };
-
   return (
     <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200/80 bg-white p-1.5">
-      {imageSrc ? (
-        <Image
-          src={imageSrc}
-          alt={`${partner.name} logo`}
-          width={48}
-          height={48}
-          className="h-full w-full object-contain"
-          onError={handleImageError}
-        />
-      ) : (
-        <span className="flex h-full w-full items-center justify-center rounded-lg bg-teal-50 px-0.5 text-center text-[9px] font-extrabold leading-tight text-teal-800" aria-label={`${partner.shortCode} logo unavailable`}>
-          {partner.shortCode}
-        </span>
-      )}
+      <span className="flex h-full w-full items-center justify-center rounded-lg bg-teal-50 px-0.5 text-center text-[9px] font-extrabold leading-tight text-teal-800" aria-label={`${partner.name} identifier`}>
+        {partner.shortCode}
+      </span>
     </span>
   );
 }
