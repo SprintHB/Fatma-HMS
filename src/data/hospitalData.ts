@@ -718,7 +718,7 @@ export const CASHLESS_PARTNERS = [
     category: "TPA Partner",
     domain: "mediassist.in",
     supportNote: "Licensed TPA cashless desk processing",
-    logo: "/images/assets/cashless&tpa_empanelment/Medi_Assist_Insurance_Logo.webp",
+    logo: "/images/assets/cashless&tpa_empanelment/medi_assist_insurance.webp",
   },
   {
     id: "mdindia",
@@ -736,7 +736,7 @@ export const CASHLESS_PARTNERS = [
     category: "TPA Partner",
     domain: "rakshatpa.com",
     supportNote: "Cashless TPA claim coordination",
-    logo: "/images/assets/cashless&tpa_empanelment/raksha_tpa.webp",
+    logo: "/images/assets/cashless&tpa_empanelment/rakshatpa.webp",
   },
   {
     id: "fhpl",
@@ -745,7 +745,7 @@ export const CASHLESS_PARTNERS = [
     category: "TPA Partner",
     domain: "fhpl.net",
     supportNote: "Empanelled TPA cashless admission desk",
-    logo: "/images/assets/cashless&tpa_empanelment/family_health_plan_insurance_tpa.webp",
+    logo: "/images/assets/cashless&tpa_empanelment/family_health_plan_tpa.webp",
   },
   {
     id: "medsave",
@@ -769,12 +769,12 @@ export interface BlogPost {
   publishedAt: string;
   authorId: (typeof DOCTORS)[number]["id"];
   coverImage:
-    | "/images/blogs/7-major-body-changes-during-pregnancy.png"
-    | "/images/blogs/5-golden-rules-for-normal-delivery.png"
-    | "/images/blogs/pregnancy-dos-and-donts-guide.png"
-    | "/images/blogs/constipation-and-piles-prevention.png"
-    | "/images/blogs/understanding-hernia-laparoscopic-repair.png"
-    | "/images/blogs/kidney-and-gallbladder-stones-minimally-invasive-care.png";
+  | "/images/blogs/7-major-body-changes-during-pregnancy.png"
+  | "/images/blogs/5-golden-rules-for-normal-delivery.png"
+  | "/images/blogs/pregnancy-dos-and-donts-guide.png"
+  | "/images/blogs/constipation-and-piles-prevention.png"
+  | "/images/blogs/understanding-hernia-laparoscopic-repair.png"
+  | "/images/blogs/kidney-and-gallbladder-stones-minimally-invasive-care.png";
   keyTakeaways: string[];
   sections: {
     heading: string;
