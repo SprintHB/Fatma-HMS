@@ -644,6 +644,7 @@ export type CashlessPartner = {
   category: CashlessPartnerCategory;
   domain: string;
   supportNote: string;
+  logo: string;
 };
 
 export const CASHLESS_PARTNERS = [
@@ -654,6 +655,7 @@ export const CASHLESS_PARTNERS = [
     category: "Government Scheme",
     domain: "pmjay.gov.in",
     supportNote: "Government cashless treatment & empanelled procedures",
+    logo: "/images/assets/cashless&tpa_empanelment/ayushman_card.webp",
   },
   {
     id: "sbi-general",
@@ -662,6 +664,7 @@ export const CASHLESS_PARTNERS = [
     category: "Health Insurance",
     domain: "sbigeneral.in",
     supportNote: "Cashless hospitalization & surgical cover",
+    logo: "/images/assets/cashless&tpa_empanelment/sbi_genral.webp",
   },
   {
     id: "aditya-birla",
@@ -670,6 +673,7 @@ export const CASHLESS_PARTNERS = [
     category: "Health Insurance",
     domain: "adityabirlahealthinsurance.com",
     supportNote: "Cashless IPD & planned procedure authorization",
+    logo: "/images/assets/cashless&tpa_empanelment/aditya_birla_health_insurance.webp",
   },
   {
     id: "reliance-general",
@@ -678,6 +682,7 @@ export const CASHLESS_PARTNERS = [
     category: "Health Insurance",
     domain: "reliancegeneral.co.in",
     supportNote: "Cashless medical & trauma care support",
+    logo: "/images/assets/cashless&tpa_empanelment/reliance_general_insurance.webp",
   },
   {
     id: "niva-bupa",
@@ -686,6 +691,7 @@ export const CASHLESS_PARTNERS = [
     category: "Health Insurance",
     domain: "nivabupa.com",
     supportNote: "Direct cashless claim pre-authorization",
+    logo: "/images/assets/cashless&tpa_empanelment/nivabupa.webp",
   },
   {
     id: "manipal-cigna",
@@ -694,6 +700,7 @@ export const CASHLESS_PARTNERS = [
     category: "Health Insurance",
     domain: "manipalcigna.com",
     supportNote: "Cashless inpatient & surgical coverage",
+    logo: "/images/assets/cashless&tpa_empanelment/manipal_signa.webp",
   },
   {
     id: "care-health",
@@ -702,6 +709,7 @@ export const CASHLESS_PARTNERS = [
     category: "Health Insurance",
     domain: "careinsurance.com",
     supportNote: "Cashless hospitalization & critical care cover",
+    logo: "/images/assets/cashless&tpa_empanelment/care_health_insurance.webp",
   },
   {
     id: "medi-assist",
@@ -710,6 +718,7 @@ export const CASHLESS_PARTNERS = [
     category: "TPA Partner",
     domain: "mediassist.in",
     supportNote: "Licensed TPA cashless desk processing",
+    logo: "/images/assets/cashless&tpa_empanelment/Medi_Assist_Insurance_Logo.webp",
   },
   {
     id: "mdindia",
@@ -718,6 +727,7 @@ export const CASHLESS_PARTNERS = [
     category: "TPA Partner",
     domain: "mdindiaonline.com",
     supportNote: "Corporate & retail TPA pre-authorization",
+    logo: "/images/assets/cashless&tpa_empanelment/mdindia.webp",
   },
   {
     id: "raksha",
@@ -726,6 +736,7 @@ export const CASHLESS_PARTNERS = [
     category: "TPA Partner",
     domain: "rakshatpa.com",
     supportNote: "Cashless TPA claim coordination",
+    logo: "/images/assets/cashless&tpa_empanelment/raksha_tpa.webp",
   },
   {
     id: "fhpl",
@@ -734,6 +745,7 @@ export const CASHLESS_PARTNERS = [
     category: "TPA Partner",
     domain: "fhpl.net",
     supportNote: "Empanelled TPA cashless admission desk",
+    logo: "/images/assets/cashless&tpa_empanelment/family_health_plan_insurance_tpa.webp",
   },
   {
     id: "medsave",
@@ -742,6 +754,7 @@ export const CASHLESS_PARTNERS = [
     category: "TPA Partner",
     domain: "medsave.in",
     supportNote: "TPA cashless verification & billing desk",
+    logo: "/images/assets/cashless&tpa_empanelment/Medsave_health_Insurance_TPA.webp",
   },
 ] as const satisfies readonly CashlessPartner[];
 

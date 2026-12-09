@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ClipboardCheck, Phone, ShieldCheck } from "lucide-react";
+import { ClipboardCheck, Phone, ShieldCheck, ExternalLink } from "lucide-react";
 import { CASHLESS_PARTNERS, HOSPITAL_CONFIG, type CashlessPartner, type CashlessPartnerCategory } from "@/data/hospitalData";
 import { useHmsModals } from "@/components/modals/HmsModals";
 
@@ -12,13 +12,61 @@ const filters: { label: string; category: CashlessPartnerCategory | "all"; badge
   { label: "TPA Partners", category: "TPA Partner", badge: "TPA" },
 ];
 
-function PartnerLogo({ partner }: { partner: CashlessPartner }) {
+const getCategoryBadge = (category: CashlessPartnerCategory) => {
+  if (category === "Government Scheme") return "Govt. Scheme";
+  if (category === "Health Insurance") return "Insurer";
+  return "TPA";
+};
+
+const getCategoryColor = (category: CashlessPartnerCategory) => {
+  if (category === "Government Scheme") return "bg-amber-50 text-amber-800 border-amber-200/60";
+  if (category === "Health Insurance") return "bg-teal-50 text-teal-800 border-teal-200/60";
+  return "bg-violet-50 text-violet-800 border-violet-200/60";
+};
+
+function PartnerCard({ partner }: { partner: CashlessPartner }) {
+  const badge = getCategoryBadge(partner.category);
+  const badgeClasses = getCategoryColor(partner.category);
+  const [logoError, setLogoError] = useState(false);
+
   return (
-    <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200/80 bg-white p-1.5">
-      <span className="flex h-full w-full items-center justify-center rounded-lg bg-teal-50 px-0.5 text-center text-[9px] font-extrabold leading-tight text-teal-800" aria-label={`${partner.name} identifier`}>
-        {partner.shortCode}
-      </span>
-    </span>
+    <article className="flex h-24 items-stretch overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm transition-all duration-300 hover:shadow-lg hover:border-slate-300/60">
+      {/* Left Logo Stage */}
+      <div className="w-[46%] shrink-0 bg-white border-r border-slate-100 px-3.5 py-2.5 flex items-center justify-center" aria-label={`${partner.name} logo`}>
+        {!logoError ? (
+          <img
+            src={partner.logo}
+            alt={partner.name}
+            loading="lazy"
+            onError={() => setLogoError(true)}
+            className="max-h-16 w-full max-w-[155px] object-contain"
+          />
+        ) : (
+          <span className="flex h-full w-full items-center justify-center text-center text-[14px] font-extrabold leading-tight text-[#0F172A] tracking-tight select-none">
+            {partner.shortCode}
+          </span>
+        )}
+      </div>
+
+      {/* Right Minimal Info */}
+      <div className="flex-1 min-w-0 bg-slate-50/60 px-4 py-3 flex flex-col justify-center gap-2">
+        <h3 className="line-clamp-2 text-[13.5px] font-bold leading-snug text-[#0F172A]">{partner.name}</h3>
+        <div className="flex items-center gap-2">
+          <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold ${badgeClasses}`}>
+            {badge}
+          </span>
+          <a
+            href={`https://${partner.domain}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="truncate text-[11px] text-slate-500 hover:text-[#0F766E] transition-colors duration-200"
+            aria-label={`Visit ${partner.name} website`}
+          >
+            {partner.domain}
+          </a>
+        </div>
+      </div>
+    </article>
   );
 }
 
@@ -29,12 +77,6 @@ export default function InsuranceAndTPA() {
   const visiblePartners = activeCategory === "all"
     ? CASHLESS_PARTNERS
     : CASHLESS_PARTNERS.filter((partner) => partner.category === activeCategory);
-
-  const getCategoryBadge = (category: CashlessPartnerCategory) => {
-    if (category === "Government Scheme") return "Govt. Scheme";
-    if (category === "Health Insurance") return "Insurer";
-    return "TPA";
-  };
 
   return (
     <section id="insurance" className="border-t border-slate-200 bg-white py-8 md:py-14">
@@ -79,19 +121,7 @@ export default function InsuranceAndTPA() {
 
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {visiblePartners.map((partner) => (
-            <article key={partner.id} className="clinical-card flex h-full items-start gap-3.5 p-4 sm:p-5">
-              <PartnerLogo partner={partner} />
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-start gap-2">
-                  <h3 className="min-w-0 flex-1 text-sm font-bold leading-5 text-[#0F172A]">{partner.name}</h3>
-                  <span className="shrink-0 rounded-full border border-teal-600/15 bg-teal-50 px-2 py-1 text-[10px] font-bold text-teal-800">
-                    {getCategoryBadge(partner.category)}
-                  </span>
-                </div>
-                <p className="mt-2 text-xs leading-5 text-slate-600">{partner.supportNote}</p>
-                <p className="mt-2 text-[10px] font-medium text-slate-400">{partner.domain}</p>
-              </div>
-            </article>
+            <PartnerCard key={partner.id} partner={partner} />
           ))}
         </div>
 
