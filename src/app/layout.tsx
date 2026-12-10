@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   title: "Fatma Hospital | Purnea, Bihar",
   description: "A complete multispeciality hospital with trauma centre in Line Bazar, Purnea, Bihar.",
   icons: {
-    icon: "/images/fatma-logo.png",
+    icon: "/images/fatma_logo.webp",
   },
 };
 

@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
+import { useState } from "react";
 import { ArrowRight, CalendarDays, Clock3, MapPin, Phone } from "lucide-react";
 import { HOSPITAL_CONFIG } from "@/data/hospitalData";
 import { useHmsModals } from "@/components/modals/HmsModals";
@@ -21,6 +23,7 @@ export default function PageHero({
   variant,
 }: PageHeroProps) {
   const { openModal } = useHmsModals();
+  const [specialitiesImageFailed, setSpecialitiesImageFailed] = useState(false);
 
   return (
     <section className="relative isolate overflow-hidden border-b border-slate-200 bg-gradient-to-br from-slate-50 via-white to-slate-50">
@@ -90,6 +93,18 @@ export default function PageHero({
         </div>
 
         <aside className="rounded-2xl border border-slate-200/90 bg-white/85 p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)] backdrop-blur-sm sm:p-6">
+          {variant === "specialities" && !specialitiesImageFailed && (
+            <div className="relative mb-4 aspect-video w-full overflow-hidden rounded-xl bg-slate-100">
+              <Image
+                src="/images/assets/centres-of-excellence/our_spaciality.webp"
+                alt="Centres of excellence at Fatma Hospital"
+                fill
+                sizes="(max-width: 1024px) 100vw, 35vw"
+                className="object-cover"
+                onError={() => setSpecialitiesImageFailed(true)}
+              />
+            </div>
+          )}
           {variant === "contact" ? (
             <div className="space-y-3">
               <p className="text-xs font-bold uppercase tracking-[.14em] text-teal-800">Hospital contact desks</p>

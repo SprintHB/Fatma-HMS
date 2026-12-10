@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Activity, ArrowRight, Baby, Bone, Heart, Scissors, Stethoscope } from "lucide-react";
 import { departments, hospitalImages } from "@/data/hospitalData";
 import { useHmsModals } from "@/components/modals/HmsModals";
+import DepartmentBanner from "@/components/ui/DepartmentBanner";
 
 const iconMap = { heart: Heart, baby: Baby, bone: Bone, scissors: Scissors, activity: Activity, stethoscope: Stethoscope };
 
@@ -32,10 +33,16 @@ export default function CentresOfExcellence() {
             </button>
           ))}
         </div>
-        <article key={active.id} role="tabpanel" id="department-panel" aria-labelledby={`tab-${active.id}`} className="clinical-card animate-fadeIn mt-4 grid overflow-hidden md:mt-5 md:grid-cols-2">
-          <div className="relative min-h-[220px] bg-slate-100 ring-1 ring-inset ring-slate-900/5 sm:min-h-[280px] md:min-h-[390px]">
-            <div role="img" aria-label={`${active.name} clinical consultation at Fatma Hospital`} className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `linear-gradient(0deg,rgba(15,23,42,.18),transparent 60%),url('${hospitalImages.consultation}')` }} />
-            <span className="absolute bottom-5 left-5 inline-flex items-center gap-2 rounded-lg bg-white/95 px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm"><ActiveIcon size={16} className="text-brand-700" /> {active.shortName}</span>
+        <article key={active.id} role="tabpanel" id="department-panel" aria-labelledby={`tab-${active.id}`} className="clinical-card animate-fadeIn mt-4 grid overflow-hidden md:mt-5 md:grid-cols-2 lg:grid-cols-[1.12fr_0.88fr]">
+          <div className="bg-white lg:border-r lg:border-slate-100">
+            <DepartmentBanner
+              src={active.image}
+              alt={`${active.name} at Fatma Hospital`}
+              variant="feature"
+              fallback={<div role="img" aria-label={`${active.name} clinical consultation at Fatma Hospital`} className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `linear-gradient(0deg,rgba(15,23,42,.18),transparent 60%),url('${hospitalImages.consultation}')` }} />}
+            >
+              <span className="absolute bottom-5 left-5 inline-flex items-center gap-2 rounded-lg bg-white/95 px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm"><ActiveIcon size={16} className="text-brand-700" /> {active.shortName}</span>
+            </DepartmentBanner>
           </div>
           <div className="flex flex-col justify-center p-6 sm:p-9 lg:p-12">
             <p className="text-xs font-bold uppercase tracking-[.16em] text-brand-700">Expertise you can trust</p>
