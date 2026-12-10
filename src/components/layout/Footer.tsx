@@ -221,7 +221,7 @@ export default function Footer() {
             </div>
           </div>
 
-          <div className="pointer-events-none relative left-1/2 mt-8 flex w-screen -translate-x-1/2 justify-center overflow-hidden pt-2 select-none">
+          <div className="pointer-events-none mt-8 flex w-full justify-center overflow-hidden pt-2 select-none">
             <p
               aria-hidden="true"
               className="w-max shrink-0 origin-center scale-x-[0.86] whitespace-nowrap bg-gradient-to-b from-slate-900/[0.06] via-slate-900/[0.025] to-transparent bg-clip-text text-center text-[2.35rem] font-extrabold leading-none tracking-[0.08em] text-transparent sm:scale-x-[0.88] sm:text-[4.25rem] md:text-[5.5rem] lg:scale-x-[0.9] lg:text-[7.25rem] xl:scale-x-100"
