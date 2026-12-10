@@ -10,7 +10,7 @@ import CallbackBanner from "@/components/home/CallbackBanner";
 import HealthPackages from "@/components/home/HealthPackages";
 import TestimonialsAndTPA from "@/components/home/TestimonialsAndTPA";
 import HealthBlogPreview from "@/components/home/HealthBlogPreview";
-import FaqSection from "@/components/home/FaqSection";
+//import FaqSection from "@/components/home/FaqSection";
 import InsuranceAndTPA from "@/components/home/InsuranceAndTPA";
 
 export default function HomePage() {
@@ -28,7 +28,7 @@ export default function HomePage() {
         <HealthPackages />
         <TestimonialsAndTPA />
         <HealthBlogPreview />
-        <FaqSection />
+        {/* <FaqSection /> */}
         <InsuranceAndTPA />
       </main>
       <Footer />
