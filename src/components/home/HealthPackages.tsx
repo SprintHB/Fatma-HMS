@@ -31,7 +31,7 @@ export default function HealthPackages() {
               <p className="mt-5 text-xs font-semibold uppercase tracking-wide text-brand-700">{healthPackage.eyebrow}</p>
               <h3 className="mt-2 text-xl font-bold text-slate-900">{healthPackage.name}</h3>
               <p className="mt-2 text-sm text-slate-500">{healthPackage.tests}</p>
-              <p className="mt-6 border-b border-slate-100 pb-5 text-2xl font-extrabold tracking-tight text-slate-900">{healthPackage.price}</p>
+              {/* <p className="mt-6 border-b border-slate-100 pb-5 text-2xl font-extrabold tracking-tight text-slate-900">{healthPackage.price}</p> */}
               <ul className="my-5 flex-1 space-y-3">
                 {healthPackage.features.map((feature) => <li key={feature} className="flex gap-2 text-sm text-slate-600"><Check size={17} className="mt-0.5 shrink-0 text-brand-700" />{feature}</li>)}
               </ul>

@@ -550,7 +550,7 @@ export type HealthPackage = {
   id: string;
   name: string;
   eyebrow: string;
-  price: string;
+  // price: string;
   tests: string;
   features: string[];
   featured?: boolean;
@@ -561,7 +561,7 @@ export const healthPackages: HealthPackage[] = [
     id: "basic",
     name: "Basic Health Checkup",
     eyebrow: "A clear picture of your health",
-    price: "INR 4,500",
+    // price: "INR 4,500",
     tests: "18 essential tests",
     features: ["Complete blood picture", "Blood sugar & lipid profile", "Liver and kidney function"],
   },
@@ -569,7 +569,7 @@ export const healthPackages: HealthPackage[] = [
     id: "women",
     name: "Maternity & Women's Care",
     eyebrow: "Care designed around you",
-    price: "INR 15,000",
+    // price: "INR 15,000",
     tests: "24 tests + consultation",
     features: ["Women's wellness screening", "Antenatal consultation", "Ultrasound support"],
     featured: true,
@@ -578,7 +578,7 @@ export const healthPackages: HealthPackage[] = [
     id: "senior",
     name: "Senior Citizen Package",
     eyebrow: "Wellness at every age",
-    price: "INR 10,000",
+    // price: "INR 10,000",
     tests: "22 age-friendly tests",
     features: ["Cardiac risk assessment", "Diabetes & kidney screening", "Physician review"],
   },
