@@ -38,7 +38,7 @@ export default function AboutPage() {
         <section className="section-wrap grid gap-8 py-10 md:py-16 lg:grid-cols-2 lg:items-center lg:gap-14">
           <div className="relative min-h-[240px] overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 sm:min-h-[360px]">
             <Image
-              src="/images/fatma-hospital-exterior.png"
+              src="/images/fatma_hospital_front.webp"
               alt="Fatma Hospital exterior in Line Bazar, Purnea"
               fill
               sizes="(max-width: 1023px) 100vw, 50vw"

@@ -53,7 +53,7 @@ export const hospitalStats = [
 
 export const hospitalImages = {
   hero: "/images/fatma-consultation.png",
-  about: "/images/fatma-hospital-exterior.png",
+  about: "/images/fatma_hospital_front.webp",
   consultation: "/images/fatma-consultation.png",
 } as const;
 

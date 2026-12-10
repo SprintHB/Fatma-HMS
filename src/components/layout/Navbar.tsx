@@ -196,9 +196,6 @@ export default function Navbar() {
           className={`relative flex min-w-0 shrink-0 items-center gap-3 after:absolute after:-bottom-3 after:left-1/2 after:h-0.5 after:-translate-x-1/2 after:rounded-full after:bg-teal-600 after:transition-all ${pathname === "/" ? "after:w-8" : "after:w-0"}`}
         >
           <BrandEmblem />
-          <span className="hidden whitespace-nowrap text-[9px] font-semibold uppercase tracking-[.15em] text-teal-700 sm:block sm:text-[10px] sm:tracking-[.18em]">
-            MULTI-SPECIALITY &amp; HMS
-          </span>
         </Link>
 
         <nav aria-label="Main navigation" className="hidden items-center gap-0.5 xl:flex">
@@ -270,9 +267,6 @@ export default function Navbar() {
             <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
               <Link href="/" onClick={closeMenu} className="flex items-center gap-3">
                 <BrandEmblem />
-                <span className="text-[9px] font-semibold tracking-[.15em] text-teal-700">
-                  MULTI-SPECIALITY &amp; HMS
-                </span>
               </Link>
               <button type="button" onClick={closeMenu} aria-label="Close navigation menu" className="rounded-lg p-2 text-slate-600 transition hover:bg-slate-100">
                 <X size={21} />
