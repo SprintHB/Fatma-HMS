@@ -65,6 +65,7 @@ export type Department = {
   procedures: string[];
   icon: "heart" | "baby" | "bone" | "scissors" | "activity" | "stethoscope";
   accent: string;
+  image?: string;
 };
 
 export type Doctor = {
@@ -207,6 +208,7 @@ export const CENTRES_OF_EXCELLENCE: Department[] = [
     ],
     icon: "scissors",
     accent: "teal",
+    image: "/images/assets/centres-of-excellence/general_laparoscopic_surgery_urology-1.webp",
   },
   {
     id: "obstetrics-gynaecology",
@@ -223,6 +225,7 @@ export const CENTRES_OF_EXCELLENCE: Department[] = [
     ],
     icon: "baby",
     accent: "rose",
+    image: "/images/assets/centres-of-excellence/obstetrics_and_gynaecology_1.webp",
   },
   {
     id: "neurosurgery",
@@ -239,6 +242,7 @@ export const CENTRES_OF_EXCELLENCE: Department[] = [
     ],
     icon: "activity",
     accent: "violet",
+    image: "/images/assets/centres-of-excellence/neurosurgery_1.webp",
   },
   {
     id: "general-internal-medicine",
@@ -255,6 +259,7 @@ export const CENTRES_OF_EXCELLENCE: Department[] = [
     ],
     icon: "stethoscope",
     accent: "sky",
+    image: "/images/assets/centres-of-excellence/general_and_internal_medicine_1.webp",
   },
 ];
 
@@ -273,6 +278,7 @@ export const SPECIALITIES: Department[] = [
     ],
     icon: "heart",
     accent: "teal",
+    image: "/images/assets/centres-of-excellence/Nephrology.webp",
   },
   {
     id: "orthopaedics",
@@ -288,6 +294,7 @@ export const SPECIALITIES: Department[] = [
     ],
     icon: "bone",
     accent: "amber",
+    image: "/images/assets/centres-of-excellence/orthopedics_and_trauma.webp",
   },
   {
     id: "paediatrics",
@@ -303,6 +310,7 @@ export const SPECIALITIES: Department[] = [
     ],
     icon: "baby",
     accent: "sky",
+    image: "/images/assets/centres-of-excellence/Paediatric_and_neonatology.webp",
   },
   {
     id: "dentistry-critical-care",
@@ -318,6 +326,7 @@ export const SPECIALITIES: Department[] = [
     ],
     icon: "activity",
     accent: "violet",
+    image: "/images/assets/centres-of-excellence/dentistry_and_critical_care.webp",
   },
   {
     id: "anaesthesiology-critical-care",
@@ -327,6 +336,7 @@ export const SPECIALITIES: Department[] = [
     procedures: ["Perioperative anaesthesia", "ICU critical care", "Airway management"],
     icon: "activity",
     accent: "violet",
+    image: "/images/assets/centres-of-excellence/Anesthesiology.webp",
   },
   {
     id: "oral-maxillofacial-surgery",
@@ -336,6 +346,7 @@ export const SPECIALITIES: Department[] = [
     procedures: ["Facial trauma care", "Maxillofacial reconstruction", "Oral surgery"],
     icon: "activity",
     accent: "amber",
+    image: "/images/assets/centres-of-excellence/oral_and_maxillofacial_surgery.webp",
   },
   {
     id: "emergency-general-medicine-rmo",
@@ -345,6 +356,7 @@ export const SPECIALITIES: Department[] = [
     procedures: ["24/7 emergency care", "Ward care", "General medical assessment"],
     icon: "stethoscope",
     accent: "sky",
+    image: "/images/assets/centres-of-excellence/emergency_and_general_medicine-1.webp",
   },
   {
     id: "general-specialist-care",
@@ -354,6 +366,7 @@ export const SPECIALITIES: Department[] = [
     procedures: ["Clinical consultation", "Specialist review", "Care coordination"],
     icon: "stethoscope",
     accent: "teal",
+    image: "/images/assets/centres-of-excellence/general_and_specialist_care.webp",
   },
 ];
 

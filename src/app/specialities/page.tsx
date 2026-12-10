@@ -5,6 +5,7 @@ import { Activity, ArrowRight, Baby, Bone, Heart, Scissors, Stethoscope } from "
 import { SPECIALITIES, hospitalImages } from "@/data/hospitalData";
 import { useHmsModals } from "@/components/modals/HmsModals";
 import PageHero from "@/components/ui/PageHero";
+import DepartmentBanner from "@/components/ui/DepartmentBanner";
 
 const iconMap = { heart: Heart, baby: Baby, bone: Bone, scissors: Scissors, activity: Activity, stethoscope: Stethoscope };
 
@@ -37,41 +38,48 @@ export default function SpecialitiesPage() {
           <h2 className="section-title">Explore our <span className="text-brand-700">specialities</span></h2>
           <p className="mt-4 leading-7 text-slate-600">Find trusted expertise across our medical specialities, each led by experienced consultants.</p>
         </div>
-        <div className="no-scrollbar mt-6 flex gap-2 overflow-x-auto whitespace-nowrap pb-1 pr-36 md:mt-10 md:pr-0" role="tablist" aria-label="Medical specialities">
-          {SPECIALITIES.map((department) => (
-            <button
-              type="button"
-              role="tab"
-              aria-selected={department.id === activeId}
-              aria-controls="speciality-panel"
-              id={department.id}
-              key={department.id}
-              onClick={(event) => {
-                setActiveId(department.id);
-                const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-                event.currentTarget.scrollIntoView({ behavior, inline: "center", block: "nearest" });
-              }}
-              className={`shrink-0 rounded-full border px-4 py-2.5 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${
-                department.id === activeId
-                  ? "border-brand-700 bg-brand-700 text-white"
-                  : "border-slate-200 bg-white text-slate-600 hover:border-teal-300 hover:text-brand-700"
-              }`}
-            >
-              {department.name}
-            </button>
-          ))}
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:mt-10 lg:grid-cols-4" role="tablist" aria-label="Medical specialities">
+          {SPECIALITIES.map((department) => {
+            const DepartmentIcon = iconMap[department.icon];
+            return (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={department.id === activeId}
+                aria-controls="speciality-panel"
+                id={department.id}
+                key={department.id}
+                onClick={(event) => {
+                  setActiveId(department.id);
+                  const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+                  event.currentTarget.scrollIntoView({ behavior, block: "nearest" });
+                }}
+                className={`clinical-card overflow-hidden text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 ${
+                  department.id === activeId ? "ring-2 ring-brand-700" : "hover:ring-1 hover:ring-teal-300"
+                }`}
+              >
+                <DepartmentBanner
+                  src={department.image}
+                  alt={`${department.name} at Fatma Hospital`}
+                  fallback={<div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-teal-50 to-slate-100 text-brand-700"><DepartmentIcon size={34} aria-hidden="true" /></div>}
+                />
+                <span className="block p-4 text-sm font-semibold text-slate-800">{department.name}</span>
+              </button>
+            );
+          })}
         </div>
-        <article key={active.id} role="tabpanel" id="speciality-panel" aria-labelledby={active.id} className="clinical-card animate-fadeIn mt-4 grid overflow-hidden md:mt-5 md:grid-cols-2">
-          <div className="relative min-h-[220px] bg-slate-100 sm:min-h-[280px] md:min-h-[390px]">
-            <div
-              role="img"
-              aria-label={`${active.name} clinical consultation at Fatma Hospital`}
-              className="absolute inset-0 bg-cover bg-center"
-              style={{ backgroundImage: `linear-gradient(0deg,rgba(15,23,42,.18),transparent 60%),url('${hospitalImages.consultation}')` }}
-            />
-            <span className="absolute bottom-5 left-5 inline-flex items-center gap-2 rounded-lg bg-white/95 px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm">
-              <ActiveIcon size={16} className="text-brand-700" /> {active.shortName}
-            </span>
+        <article key={active.id} role="tabpanel" id="speciality-panel" aria-labelledby={active.id} className="clinical-card animate-fadeIn mt-4 grid overflow-hidden md:mt-5 md:grid-cols-2 lg:grid-cols-[1.12fr_0.88fr]">
+          <div className="bg-white lg:border-r lg:border-slate-100">
+            <DepartmentBanner
+              src={active.image}
+              alt={`${active.name} at Fatma Hospital`}
+              variant="feature"
+              fallback={<div role="img" aria-label={`${active.name} clinical consultation at Fatma Hospital`} className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `linear-gradient(0deg,rgba(15,23,42,.18),transparent 60%),url('${hospitalImages.consultation}')` }} />}
+            >
+              <span className="absolute bottom-5 left-5 inline-flex items-center gap-2 rounded-lg bg-white/95 px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm">
+                <ActiveIcon size={16} className="text-brand-700" /> {active.shortName}
+              </span>
+            </DepartmentBanner>
           </div>
           <div className="flex flex-col justify-center p-5 sm:p-9 lg:p-12">
             <p className="text-xs font-bold uppercase tracking-[.16em] text-brand-700">Expertise you can trust</p>

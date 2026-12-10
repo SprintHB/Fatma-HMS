@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ClipboardCheck, Phone, ShieldCheck, ExternalLink } from "lucide-react";
+import { ClipboardCheck, Phone, ShieldCheck } from "lucide-react";
 import { CASHLESS_PARTNERS, HOSPITAL_CONFIG, type CashlessPartner, type CashlessPartnerCategory } from "@/data/hospitalData";
 import { useHmsModals } from "@/components/modals/HmsModals";
 
