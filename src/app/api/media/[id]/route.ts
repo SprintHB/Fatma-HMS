@@ -1,8 +1,10 @@
-import { rows } from "@/lib/store";
+import { unavailableService, rows } from "@/lib/store";
 export async function GET(
   _: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const unavailable = unavailableService();
+  if (unavailable) return unavailable;
   const { id } = await params;
   const image = (
     await rows<{ mime: string; body: Uint8Array }>(

@@ -40,7 +40,26 @@ if (
   process.env.HMS_DATABASE !== "sqlite"
 )
   throw new Error("Unknown HMS_DATABASE");
-const local = () => (state.local ??= openLocal());
+// Netlify Functions expose SITE_ID and SITE_NAME at runtime. NETLIFY alone
+// is a build flag. A function cannot host a persistent SQLite database.
+const netlifyFunction =
+  process.env.NETLIFY_DEV !== "true" &&
+  (process.env.NETLIFY === "true" ||
+    Boolean(process.env.SITE_ID && process.env.SITE_NAME));
+
+export const publicOnly =
+  netlifyFunction && (!postgres || !process.env.SUPABASE_DB_URL);
+if (publicOnly) {
+  console.warn(
+    "Serving the bundled hospital catalog. Set HMS_DATABASE=supabase and SUPABASE_DB_URL for Netlify Functions to enable persistent HMS services.",
+  );
+}
+
+const local = () => {
+  if (netlifyFunction)
+    throw new Error("SQLite is not supported on Netlify Functions");
+  return (state.local ??= openLocal());
+};
 const pool = () => (state.pool ??= createPool());
 const context = new AsyncLocalStorage<PoolClient>();
 type Param = string | number | Uint8Array | null;

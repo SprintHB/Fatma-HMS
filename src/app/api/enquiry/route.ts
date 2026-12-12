@@ -1,4 +1,4 @@
-import { db, published, random } from "@/lib/store";
+import { unavailableService, db, published, random } from "@/lib/store";
 
 export async function POST(req: Request) {
   const origin = req.headers.get("origin");
@@ -8,6 +8,8 @@ export async function POST(req: Request) {
     Number(req.headers.get("content-length")) > 20000
   )
     return new Response(null, { status: 403 });
+  const unavailable = unavailableService();
+  if (unavailable) return unavailable;
   const data = await req.formData();
   const type = data.get("source");
   if (
@@ -34,7 +36,7 @@ export async function POST(req: Request) {
   const dept = (await published()).departments.find(
     (d) => d.id === data.get("department") || d.name === data.get("department"),
   );
-  await db
+  const { changes } = await db
     .prepare("INSERT INTO hms.records VALUES(?,?,?,?,?,?,?,?,?,NULL)")
     .run(
       id,
@@ -47,5 +49,6 @@ export async function POST(req: Request) {
       "New",
       Date.now(),
     );
+  if (changes !== 1) return new Response(null, { status: 503 });
   return Response.json({ id });
 }

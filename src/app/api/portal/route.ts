@@ -18,6 +18,7 @@ import {
   random,
   rows,
   transaction,
+  unavailableService,
   visible,
   type Entry,
   type Kind,
@@ -34,6 +35,8 @@ export async function POST(req: Request) {
     return new Response(null, { status: 403 });
   if (Number(req.headers.get("content-length")) > 6000000)
     return new Response("Maximum upload 5 MB", { status: 413 });
+  const unavailable = unavailableService();
+  if (unavailable) return unavailable;
   const form = await req.formData();
   const get = (name: string) => String(form.get(name) ?? "").trim();
   const action = get("action"),

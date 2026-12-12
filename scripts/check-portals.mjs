@@ -43,6 +43,22 @@ try{
   try{await fetch(origin+"/admin");break}catch{await new Promise(r=>setTimeout(r,200))}
  }
  const db=new DatabaseSync(join(env.HMS_DIR,"hospital.sqlite"));
+ // Use only this test server and its disposable SQLite database.
+ for (const source of ["Appointment", "Admission", "Callback", "Contact"]) {
+  const body = new FormData();
+  body.set("source", source);
+  body.set("name", "Test enquiry");
+  body.set(source === "Contact" ? "mobile" : "phone", "0000000000");
+  body.set("department", "nephrology");
+  if (source === "Appointment") body.set("doctor", "dr-manoj-gupta");
+  const response = await fetch(origin + "/api/enquiry", {method: "POST", headers: {origin}, body});
+  assert.equal(response.status, 200);
+  const {id} = await response.json();
+  const lead = db.prepare("SELECT dept, detail FROM records WHERE kind='leads' AND id=?").get(id);
+  assert.equal(lead.dept, "nephrology");
+  assert.ok(lead.detail.includes(source));
+  if (source === "Appointment") assert.match(lead.detail, /doctor: dr-manoj-gupta/);
+ }
  const admin=await post({area:"admin",action:"login",id:"admin",password},"","");
  assert.ok(admin);
  for(const tab of ["accounts","roles","cms","audit","media","overview","doctors","reports"])assert.match(await page("/admin?tab="+tab,admin),/Sign out/);
@@ -66,6 +82,9 @@ try{
  const staff=await login("staff","staff1"),p1=await login("patient","patient1"),p2=await login("patient","patient2");
  assert.doesNotMatch(await page("/admin",staff),/Save role/);
  await post({action:"role",name:"Denied"},staff,"Access denied");
+ await post({action:"create",kind:"appointments",dept,detail:"Appointment test"},p1);
+ assert.match(await page("/patient?tab=appointments",p1),/Appointment test/);
+ assert.doesNotMatch(await page("/patient?tab=appointments",p2),/Appointment test/);
  const entry={action:"create",kind:"opd",patient:"patient1",dept,detail:"OPD-NEPH"};
  await post(entry,admin);
  await post({...entry,detail:"OPD-SURGERY",dept:"general-surgery-urology"},admin);
@@ -77,7 +96,7 @@ try{
  assert.doesNotMatch(await page("/patient?tab=opd",p2),/OPD-NEPH/);
  await post({...entry,kind:"reports",detail:"PDF test",file:new Blob(["%PDF-1.4 test"])},admin);
  const report=db.prepare("SELECT id FROM records WHERE kind='reports'").get();
- for(const [cookie,status] of [[p1,200],[p2,404],[staff,404]])assert.equal((await fetch(origin+"/api/report/"+report.id,{headers:{cookie}})).status,status);
+ for(const [cookie,status] of [[p1,200],[p2,404],[staff,404],["",404]])assert.equal((await fetch(origin+"/api/report/"+report.id,{headers:{cookie}})).status,status);
  const cms={section:"homepage",content:JSON.stringify({heading:"PreviewOnlyHeading",accent:"Test",sections:["HeroSection"],gallery:[]})};
  await post({...cms,action:"draft"},staff);
  assert.doesNotMatch(await page("/"),/PreviewOnlyHeading/);

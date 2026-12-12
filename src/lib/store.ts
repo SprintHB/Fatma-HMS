@@ -1,5 +1,5 @@
 import "server-only";
-import { db, rows, transaction } from "./database";
+import { db, publicOnly, rows, transaction } from "./database";
 export { db, rows, transaction };
 import {
   randomBytes,
@@ -193,7 +193,9 @@ export async function actor(token: string) {
   } as Actor;
 }
 export async function current() {
-  return await actor((await cookies()).get(cookieName)?.value || "");
+  if (publicOnly) return;
+  const token = (await cookies()).get(cookieName)?.value;
+  return token ? actor(token) : undefined;
 }
 export function can(
   a: Actor,
@@ -230,4 +232,15 @@ export async function published(now = Date.now()) {
     Object.fromEntries(data.map((r) => [r.section, JSON.parse(r.content)])),
   );
 }
-export const site = cache(() => published());
+// An installation without a CMS uses the same catalog as a new database
+// with zero revisions. Never discard errors from a configured database.
+export const site = cache(async () => (publicOnly ? catalog() : published()));
+
+export function unavailableService() {
+  if (publicOnly) {
+    return new Response("Hospital online services are temporarily unavailable.", {
+      status: 503,
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
+}
