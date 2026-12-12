@@ -1,213 +1,776 @@
 # Fatma Hospital Project Memory
 
-This file is the working source of truth for the current repository snapshot, its completed frontend work, known data limitations, and next-phase requirements. Application code and external hospital facts should be checked before launch.
+This file is the verified working reference for the complete repository at its current snapshot. It covers the project, routes, components, data, assets, interactions, known gaps, and recommended future work. Application behavior in `src/` is authoritative; some older roadmap/specification text differs from the implemented app.
 
-## 1. Project Overview & Verified Hospital Identity
+## 1. Project Summary
 
-- **Name:** Fatma Hospital (`Fatma-HMS`)
-- **Tagline:** A Complete Multispeciality Hospital with Trauma Centre
-- **Facility profile:** 150-Bed Multispeciality Hospital with Trauma Centre, ICU, NICU & HDU
-- **Accreditation copy in the application:** Seemanchal's First NABH (Entry Level) Pre-Accredited Hospital — “Another Step Towards Patient Safety & Quality Care.”
-- **Address:** NH-31, Line Bazar, Near Kaptan Pul, Purnea, Bihar - 854301
-- **Website:** [www.fatmahospitalpurnea.com](https://www.fatmahospitalpurnea.com)
-- **Instagram:** [@fatmahospitalpurnea](https://www.instagram.com/fatmahospitalpurnea/)
-- **Emergency:** `9297933313` (24/7)
-- **Secondary helpline:** `9065528676`
-- **Yuva Blood Centre:** `7061677031` (24/7 blood bank; PRBC, Whole Blood, FFP, Platelets)
-- **Ophthalmology / Sunday Eye Camp desk:** `7699487048` and `+91 98322 64304`
-- **OPD contact currently in code:** `9102137005`
-- **General OPD hours:** Mon – Sat: 9:00 AM – 8:00 PM | Sunday: Emergency & IPD Only
-- **OPD schedule note:** Call OPD desk to confirm individual doctor slots
-- **Email:** `fatmahospitalpurnea@gmail.com`
-- **Tech stack:** Next.js App Router, React, TypeScript, Tailwind CSS, and Lucide React. Inter and Plus Jakarta Sans are loaded with `next/font/google`.
-- **Rendering:** Root layout and route shells use server components; interactive sections, forms, navigation, and modals use client components.
-- **Design system:** White and light-slate surfaces, slate borders, medical teal (`#0F766E`), navy (`#0F172A`), and emergency red (`#DC2626`).
+- Repository: `SprintHB/Fatma-HMS`
+- Working directory: `D:\Sprint_project\Fatma-HMS`
+- Project name: `fatma-hospital`
+- Package version: `1.0.0`
+- Type: private, responsive Next.js healthcare website
+- Framework: Next.js `15.5.29` App Router
+- UI runtime: React `19.1.1`, React DOM `19.1.1`
+- Language: strict TypeScript `5.8.3`
+- Styling: Tailwind CSS `3.4.17`, PostCSS, custom CSS
+- Icons: Lucide React
+- Fonts: Inter and Plus Jakarta Sans loaded from Google through `next/font/google`
+- Rendering model: server-rendered route/layout shells plus client components for navigation, filters, carousels, forms, and modals
+- State: primarily React local state; no backend, database, CMS, authentication, or patient-record integration
+- Package manager metadata: `package-lock.json` is present
+- Worktree audit: the repository status was clean at the time of this memory update
 
-**Identity/data verification notes**
+Primary run and validation commands:
 
-- `hospitalData.ts` includes the 150-bed profile, postal address, website/Instagram, department helplines, WhatsApp link, and email.
-- Its OPD phone entry has a nearby TODO to confirm a digit. Confirm that number and the displayed OPD hours with hospital administration.
-- The source catalogs four Centres of Excellence and eight Specialities (12 combined entries). Homepage metrics are 12 Clinical Departments & Specialities, 12 Specialist Doctors, 150+ Hospital Beds & ICU/NICU, and 24/7 Trauma & Emergency.
-- Accreditation wording is present in the application, but certificate number and validity dates are not recorded in the source.
-- The 60-page PDF scan referenced for the latest details was not found in the repository/workspace. Values listed from that scan were supplied in the task request and were not independently checked against the PDF in this update.
+```bash
+npm install
+npm run dev
+npm run lint
+npm run typecheck
+npm run build
+npm run start
+```
 
-## 2. Current Routes & Frontend Architecture
+Package scripts:
 
-### Routes
+- `dev`: `next dev`
+- `build`: `next build`
+- `start`: `next start`
+- `lint`: `eslint .`
+- `typecheck`: `tsc --noEmit`
 
-- `/` — Homepage assembled in `src/app/page.tsx`.
-- `/about` — Server-rendered hospital overview with facility exterior, accreditation message, infrastructure highlights, and OPD booking CTA.
-- `/doctors` — Searchable and specialty-filterable directory for 12 clinicians, with appointment preselection.
-- `/contact` — Contact details, emergency/helpline/OPD actions, enquiry form, embedded map, and patient-service shortcuts.
-- `/specialities` — Light architectural page hero and tabbed service detail view for the eight entries in `SPECIALITIES`, with booking actions.
-- `/blogs` — Searchable, category-filtered health education article listing with doctor attribution.
-- `/blogs/[slug]` — Statically generated article pages with clinical takeaways, linked doctor review, related guides, and doctor-preselected OPD booking.
-- `/privacy` and `/terms` — Readable legal placeholders with shared page hero and layout; hospital/legal review is required before production.
-- Shared root layout sets fonts and metadata and provides the global `HmsModals` context.
+## 2. Hospital Identity and Source-of-Truth Data
 
-Other roadmap items remain proposals; all routes listed above are implemented in the current frontend.
+All main identity, phone, department, doctor, package, testimonial, FAQ, partner, and blog data is centralized in `src/data/hospitalData.ts`.
 
-### Shared layout: `src/components/layout/`
+Configured hospital details:
 
-- `BrandEmblem.tsx` — Shared Next Image renderer for the local Fatma logo.
-- `TopUtilityBar.tsx` — Desktop-only (`lg` and above) dark clinical navy strip with animated 24/7 emergency status, tabular phone/rating numbers, location, WhatsApp link, and reports action.
-- `Navbar.tsx` — Frosted sticky header with scroll shadow and active-route indicators; two-column department and speciality mega-menus with clinical summaries and an OPD/helpline action strip; and an expandable mobile slide-over with animated accordions and pinned emergency and appointment actions.
-- `Footer.tsx` — Light-slate enterprise surface, three elevated contact/action cards, responsive four-column information layout, animated mobile accordions, Quick Links including Health Blog, shared-config OPD schedule and Google Maps preview, staff-login action, legal route links, gradient-faded reflection band, and deep-teal bottom bar. Floating call/WhatsApp dock is hidden below `md`.
+- Name: Fatma Hospital
+- Short name: Fatma
+- Tagline: A Complete Multispeciality Hospital with Trauma Centre
+- Facility profile: 150-Bed Multispeciality Hospital with Trauma Centre, ICU, NICU & HDU
+- Accreditation copy: Seemanchal's First NABH (Entry Level) Pre-Accredited Hospital
+- Quality motto: Another Step Towards Patient Safety & Quality Care
+- Address: NH-31, Line Bazar, Near Kaptan Pul, Purnea, Bihar - 854301
+- Website: `https://www.fatmahospitalpurnea.com`
+- Instagram: `@fatmahospitalpurnea`
+- Instagram URL: `https://www.instagram.com/fatmahospitalpurnea/`
+- Email: `fatmahospitalpurnea@gmail.com`
 
-### Homepage: `src/components/home/`
+Phone and helpline configuration:
+
+- Main emergency/phone: `+919297933313` / displayed `9297933313`
+- Secondary helpline: `+919065528676` / `9065528676`
+- OPD desk: `+919102137005` / `9102137005`
+- Yuva Blood Centre: `+917061677031` / `7061677031`
+- Ophthalmology desk: `+917699487048` / `7699487048`
+- Ophthalmology alternate: `+919832264304` / `+91 98322 64304`
+- WhatsApp: `919297933313`
+- Emergency timing: Open 24/7
+- General OPD timing: Mon–Sat 9:00 AM–8:00 PM; Sunday Emergency & IPD only
+- Schedule note: Call OPD desk to confirm individual doctor slots
+
+Known verification issue:
+
+- `HOSPITAL_CONFIG.opdPhone` contains a nearby TODO: confirm the sixth digit, recorded as 3 versus 8.
+- Confirm the OPD number, exact OPD hours, bed count, accreditation certificate, doctors, appointments, helplines, insurance panels, prices, ratings, testimonials, and award/review wording with hospital administration before production.
+- The 60-page source PDF referenced in project discussions was not present in the workspace for independent verification.
+
+Configured homepage metrics:
+
+| Metric | Label |
+|---|---|
+| `12` | Clinical Departments & Specialities |
+| `12` | Specialist Doctors |
+| `150+` | Hospital Beds & ICU/NICU |
+| `24/7` | Trauma & Emergency |
+
+Configured rating presentation:
+
+- Rating: `4.8`
+- Review count: `1,200+`
+- Google review URL uses a Google Maps search for Fatma Hospital Purnea
+- Rating and review values should be checked against the live Google Business Profile before launch
+
+## 3. Current Routes
+
+| Route | Implementation | Purpose |
+|---|---|---|
+| `/` | `src/app/page.tsx` | Main homepage |
+| `/about` | `src/app/about/page.tsx` | Hospital overview, accreditation, infrastructure, and OPD CTA |
+| `/doctors` | `src/app/doctors/page.tsx` | Searchable/filterable 12-doctor directory |
+| `/specialities` | `src/app/specialities/page.tsx` plus layout | Eight interactive speciality detail panels |
+| `/contact` | `src/app/contact/page.tsx` | Hospital contacts, map, quick actions, and demo enquiry form |
+| `/blogs` | `src/app/blogs/page.tsx` | Searchable/category-filtered health article listing |
+| `/blogs/[slug]` | `src/app/blogs/[slug]/page.tsx` | Statically generated article detail route |
+| `/careers` | `src/app/careers/page.tsx` | Searchable roles, application modal, and talent pool |
+| `/privacy` | `src/app/privacy/page.tsx` | Explicitly marked draft privacy placeholder |
+| `/terms` | `src/app/terms/page.tsx` | Explicitly marked draft terms placeholder |
+
+`/specialities/layout.tsx` supplies a nested `HmsModals` provider around the specialities route. The root layout already supplies a provider, so the nested provider is redundant and should be reviewed if modal behavior or provider ownership is changed.
+
+## 4. Root Application Structure
+
+### `src/app/layout.tsx`
+
+- Imports global CSS.
+- Loads Inter and Plus Jakarta Sans.
+- Applies `lang="en"` and font CSS variables.
+- Adds default metadata: title `Fatma Hospital | Purnea, Bihar`, hospital description, and WebP favicon.
+- Wraps all routes in `HmsModals`.
+- Metadata base URL is `HOSPITAL_CONFIG.websiteUrl`.
+
+### `src/app/page.tsx`
 
 Homepage section order:
 
-1. Utility bar and navbar
-2. Hero and quick actions
-3. About and trust
-4. Centres of Excellence
-5. Hospital statistics
-6. Doctors directory
-7. Callback / second-opinion form
-8. Health packages
-9. Testimonials and Google rating
-10. Latest health blog articles
-11. FAQ
-12. Insurance and TPA partners
-13. Footer and floating actions
+1. `TopUtilityBar`
+2. `Navbar`
+3. `HeroSection`
+4. `AboutTrustSection`
+5. `CentresOfExcellence`
+6. `HospitalStatsBar`
+7. `DoctorsDirectory`
+8. `CallbackBanner`
+9. `HealthPackages`
+10. `TestimonialsAndTPA`
+11. `HealthBlogPreview`
+12. `InsuranceAndTPA`
+13. `Footer`
 
-Section behavior:
+`FaqSection` is imported and rendered only through commented-out code in the homepage file. It exists and is data-backed, but is not currently shown on `/`.
 
-- `HeroSection.tsx` — Accreditation callout, consultation image, appointment/story actions, and a 2×2 mobile / four-column larger-screen quick-action grid.
-- `AboutTrustSection.tsx` — Hospital overview, milestones, and compact care/trust cards.
-- `CentresOfExcellence.tsx` — Interactive care-centre tabs, descriptions, procedures, and consultation action.
-- `HospitalStatsBar.tsx` — Four data-driven metrics with animated counters.
-- `DoctorsDirectory.tsx` — Department filters; mobile snap carousel and shared carousel controls; desktop doctor grid; appointment launches with selected doctor.
-- `CallbackBanner.tsx` — Client-side phone validation, department/time selection, responsive form, and local confirmation state.
-- `HealthPackages.tsx` — Preventive care package cards and mobile carousel.
-- `TestimonialsAndTPA.tsx` — Google-rating/review summary and patient testimonial carousel.
-- `HealthBlogPreview.tsx` — Three latest doctor-authored education articles with a link to the complete blog.
-- `FaqSection.tsx` — Single-open accessible accordion.
-- `InsuranceAndTPA.tsx` — Filterable 12-panel cashless/TPA cards with online logos, fallback favicons and offline monograms, admission document checklist, call action, enquiry modal, and eligibility disclaimer.
-- `BlogsPageClient.tsx` — Search by title/topic and filter the six patient guides by their unique categories.
-- `BlogDetailClient.tsx` and `BlogArticleCard.tsx` — Editorial article content, key takeaways, doctor review/booking panel, related guides and shared listing/preview cards.
-- `blogPostUtils.ts` and `blogTypes.ts` — Server-side author resolution and the minimal listing-card data contract.
+## 5. Centralized Clinical Data
 
-### Other client/UI components
+### Departments
 
-- `src/components/doctors/DoctorsPageClient.tsx` — Search by doctor name or qualification, filter by title/specialty, reset and empty states, doctor cards, local portrait/monogram display, and preselected appointment action.
-- `src/components/contact/ContactPageClient.tsx` — Contact detail blocks, emergency/OPD/blood-centre/ophthalmology helplines, validated/consented enquiry form, local reference confirmation, Google Maps embed, and quick actions. Submission does not contact the hospital.
-- `src/components/about/AppointmentCta.tsx` — OPD booking CTA for the server-rendered About page.
-- `src/components/legal/LegalPageShell.tsx` — Shared server-rendered shell for the privacy and terms placeholder pages.
-- `src/components/ui/PageHero.tsx` — Shared light-slate architectural sub-header with teal radial glow, pill breadcrumbs, Plus Jakarta Sans title, contextual quick actions, and compact summary panels for About, Doctors, Specialities, Contact, Health Blog, Privacy, and Terms routes.
-- `src/components/ui/CarouselControls.tsx` — Accessible pagination dots and previous/next controls; honors reduced-motion preference.
-- `src/components/ui/MotionPrimitives.tsx` — Zero-dependency `Reveal` and `AnimatedCounter` using `IntersectionObserver`, with immediate fallbacks for reduced motion or unavailable observer.
-- `src/app/globals.css` — Shared form/button/section utilities, `.clinical-card` surface/elevation system, `.font-numeric` tabular-number utility, `.no-scrollbar`, `fadeIn` and `modalIn` animations, focus styles, and global reduced-motion overrides.
+`CENTRES_OF_EXCELLENCE` contains four entries:
 
-## 3. Shared HMS Modal Workflows & Demo Boundaries
+1. `general-surgery-urology`
+2. `obstetrics-gynaecology`
+3. `neurosurgery`
+4. `general-internal-medicine`
 
-`HmsModals.tsx` provides the shared modal context, dialog shell, keyboard dismissal/focus handling, and four forms:
+The four centres are:
 
-- **OPD appointment:** Uses the current 12 department entries and 12 clinicians; can be prefilled from doctor cards; collects date/time and contact details; creates a local `FH-OPD-XXXX` reference only.
-- **Online lab reports:** Accepts a UHID/mobile search and displays sample Pathology/Radiology reports with generated mock PDFs.
-- **Admission enquiry:** Collects patient/attendant contact and enquiry type, then shows local success state.
-- **Staff login:** Role, staff ID, and password UI ending in a local portal-preview state; authentication is not connected.
+- General & Laparoscopic Surgery & Urology
+- Obstetrics & Gynaecology
+- Neurosurgery
+- General & Internal Medicine
 
-The callback and contact forms also produce client-side confirmations only. No appointment, report, admission, callback, contact enquiry, or staff login submission is persisted or delivered to hospital systems. Do not enter real patient or staff data into the demo forms.
+`SPECIALITIES` contains eight entries:
 
-## 4. Clinical Data & Visual Assets
+1. `nephrology`
+2. `orthopaedics`
+3. `paediatrics`
+4. `dentistry-critical-care`
+5. `anaesthesiology-critical-care`
+6. `oral-maxillofacial-surgery`
+7. `emergency-general-medicine-rmo`
+8. `general-specialist-care`
 
-Centralized in `src/data/hospitalData.ts`:
+The combined `departments` array is four centres followed by eight specialities.
 
-- **Four Centres of Excellence:** General & Laparoscopic Surgery & Urology; Obstetrics & Gynaecology; Neurosurgery; General & Internal Medicine.
-- **Eight Specialities:** Nephrology; Orthopaedics & Trauma; Paediatrics & Neonatology; Dentistry & Critical Care (ICU); Anaesthesiology & Critical Care; Oral & Maxillofacial Surgery; Emergency & General Medicine (RMO); General & Specialist Care.
-- **12 active doctors in `DOCTORS`:** Dr. Md. Tanweer Alam, Dr. Nikhat Fatma, Dr. Manoj Gupta, Dr. Om Prakash Bharti, Dr. Shyam Kishor, Dr. Nishit Anand, Dr. Nikhil Arya, Dr. S. P. Jha, Dr. Sumit Kumar, Dr. Akhlaqur Rahman, Dr. Rajeev Kumar, and Dr. Amitabh Chakravarti. Dr. Pradeep Kumar is not part of the active roster.
-- Dr. Tanweer Alam: `MBBS, MS, FMAS`; General & Laparoscopic Surgery and Urology & 360° Stone Care (PCNL, RIRS, URSL, TURP, Laser CLT); daily OPD slot confirmation at `9297933313`.
-- Dr. Amitabh Chakravarti: `MBBS, MS (Ophth, Kol), DFM (UK), IPPC (Sydney), PGDGM, PGDHHM`; Sunday free eye check-up camp 10:00 AM–2:00 PM (`₹20` registration) and Ayushman Bharat free eye surgery.
-- Other profiles include titles, qualifications, department mappings, highlights, schedules, and optional roles/images. Most OPD slots still require confirmation.
-- Four homepage metrics are currently configured: 12 departments and specialities, 12 specialist doctors, 150+ hospital beds and ICU/NICU, and 24/7 trauma/emergency.
-- Data includes hospital milestones (including Dr. Nikhat Fatma's “Pranam Purnia” Healthcare Award), three health packages, four testimonials (including a Neha Singh 5-star Google review summary), six FAQs, and 12 supplied cashless panels. The exact wording/source for the Neha Singh review was not provided; the displayed line is a summary, not a verbatim quotation.
-- The 12 supplied cashless panels are Ayushman Bharat (PM-JAY), SBI General Insurance, MDIndia Health Insurance TPA, Medi Assist Insurance TPA Pvt. Ltd., Aditya Birla Capital Health Insurance, Reliance General Insurance, Raksha Health Insurance TPA, Family Health Plan Insurance TPA (FHPL), MedSave Health Insurance TPA, Niva Bupa Health Insurance, ManipalCigna Health Insurance, and Care Health Insurance. Check eligibility with the hospital.
-- `BLOG_POSTS` contains six educational articles about pregnancy changes, normal delivery preparation, pregnancy care, constipation/piles, hernia repair, and kidney/gallbladder stones. Each article has structured sections and key takeaways, uses a pre-existing local consultation or exterior photo, and links to an ID in the existing 12-doctor roster. The supplied short Tanweer ID did not exist in `DOCTORS`; the data uses the actual roster ID `dr-md-tanweer-alam` so author resolution and doctor-preselected booking work without changing the roster.
+Each department includes:
 
-Tracked local images under `public/images/`:
+- `id`
+- `name`
+- `shortName`
+- `description`
+- `procedures`
+- Lucide-compatible `icon`
+- `accent`
+- optional `image`
 
-- `fatma-logo.png`, `fatma-consultation.png`, `fatma-hospital-exterior.png`
-- `assets/doctor/doc1.jpeg` through `doc8.jpeg`
+### Doctor Roster
 
-The logo is shared by the header/footer; consultation and exterior imagery are used across hero, About, contact, and speciality views. Eight clinician records reference local JPEGs; the other four use initials/monogram fallbacks. A source TODO requests verification of the `doc4`–`doc8` portrait mapping. Interior photography for specific facilities has not been established by this asset inventory.
+`DOCTORS` is the strict 12-member active roster:
 
-## 5. Completed Work & Historical Changelog
+| ID | Name | Title |
+|---|---|---|
+| `dr-md-tanweer-alam` | Dr. Md. Tanweer Alam | General & Laparoscopic Surgery & Urology |
+| `dr-nikhat-fatma` | Dr. Nikhat Fatma | Obstetrics & Gynaecology |
+| `dr-manoj-gupta` | Dr. Manoj Gupta | Nephrology |
+| `dr-om-prakash-bharti` | Dr. Om Prakash Bharti | Neurosurgery |
+| `dr-shyam-kishor` | Dr. Shyam Kishor | General & Internal Medicine |
+| `dr-nishit-anand` | Dr. Nishit Anand | Paediatrics & Neonatology |
+| `dr-nikhil-arya` | Dr. Nikhil Arya | Paediatrics & Neonatology |
+| `dr-sp-jha` | Dr. S. P. Jha | Orthopaedics & Trauma |
+| `dr-sumit-kumar` | Dr. Sumit Kumar | Anaesthesiology & Critical Care |
+| `dr-akhlaqur-rahman` | Dr. Akhlaqur Rahman | Emergency & General Medicine (RMO) |
+| `dr-rajeev-kumar` | Dr. Rajeev Kumar | Emergency & General Medicine (RMO) |
+| `dr-amitabh-chakravarti` | Dr. Amitabh Chakravarti | Ophthalmology & General Specialist Care |
 
-### Recent committed route/data work
+Special profile details:
 
-- Added the dedicated doctors route and client directory with specialty filters, search by name/qualification, reset/empty states, responsive cards, and booking preselection.
-- Added the contact route with hospital contacts, enquiry UI, consent checkbox, map embed, and quick patient-service actions.
-- Added the speciality route and tabbed detail panel; updated navigation to link speciality entries by department ID.
-- Added `/about`, `/privacy`, and `/terms`; the About page presents the exterior image, accreditation message, infrastructure highlights, and an appointment action. The legal pages are explicit placeholders requiring approval.
-- Updated navbar/homepage About links, footer legal links, footer cross-page section links, and browser favicon metadata for route parity.
-- Reconciled the active `DOCTORS` roster and doctor-directory copy to 12 clinicians; Dr. Pradeep Kumar was removed from the active roster.
-- Added supplied doctor details for Dr. Tanweer Alam and Dr. Amitabh Chakravarti, the 150-bed profile, hospital website/social handle, blood-centre and ophthalmology helplines, 12 cashless panels, Neha Singh review summary, and “Pranam Purnia” award milestone.
-- Updated the metrics to 12 departments/specialities, 12 doctors, 150+ beds/ICU/NICU, and 24/7 trauma/emergency.
-- Unified general OPD hours and individual-slot confirmation copy between `HOSPITAL_CONFIG`, the contact page, and the footer.
-- Added eight local doctor portrait JPEGs and configured the local doctor image handling.
-- Updated README route, metric, local asset, OPD, and legal-placeholder documentation.
-- Expanded and revised the centralized clinical dataset to the current 12 department/service entries and 12 active clinician records.
+- Dr. Md. Tanweer Alam: `MBBS, MS, FMAS`, Director, Urology & 360° Stone Care (PCNL, RIRS, URSL, TURP, Laser CLT), and daily OPD with slot confirmation at `9297933313`.
+- Dr. Nikhat Fatma: `MBBS, DNB, DGO`, Managing Director, with 18,000+ successful surgeries and an award milestone.
+- Dr. Amitabh Chakravarti: `MBBS, MS (Ophth, Kol), DFM (UK), IPPC (Sydney), PGDGM, PGDHHM`; Sunday free eye camp 10:00 AM–2:00 PM with ₹20 registration and Ayushman Bharat free eye surgery messaging.
 
-### Earlier completed homepage, design, and interaction work
+Doctor records include qualifications, department mappings, highlights, schedules, optional Director/Managing Director roles, and portrait paths. All 12 `image` fields point to local PNG paths, so local doctor cards currently use approved/local assets rather than monogram fallbacks.
 
-- Built the homepage from reusable components and centralized hospital configuration/data.
-- Added four-metric stats bar, FAQ accordion, insurer/TPA section, brand emblem, carousel controls, and motion primitives.
-- Refined utility bar, sticky navigation, mega-menus, mobile drawer, footer contact ribbon, editorial columns, map preview, and desktop floating action dock.
-- Latest enterprise UI polish pass: added crisp antialiasing and display-heading tracking; reusable white clinical cards with consistent borders, elevation, hover physics, and tactile buttons; and tabular numerals for phone numbers, metrics, and OPD schedules.
-- Updated `Reveal` to use a 520ms architectural deceleration curve, 14px initial offset, and numeric stagger delays. Fade/modal keyframes, menu/drawer transitions, footer accordions, and carousel controls use consistent motion; reduced-motion support remains active for animation, transitions, scrolling, and counters.
-- Restyled the utility bar, active desktop/mobile navigation states, mega-menu icon badges and OPD strip, and all page heroes as light architectural sub-headers. `/specialities` now uses the shared page hero as well.
-- Applied the shared clinical-card treatment and equal-height layouts to doctor, care-centre, trust/milestone, health-package, testimonial, and insurance/TPA cards; refined local doctor portrait rings/hover zoom and mobile carousel track padding to avoid clipping.
-- Polished the footer contact ribbon, OPD schedule typography, mobile accordion motion, and subtle architectural reflection gradient. No clinical data, doctor/department counts, routes, or image paths were changed in this visual pass.
-- Validation after the visual pass: `npm run typecheck`, `npm run lint`, `npm run build`, and `git diff --check` all completed successfully. The built app prerenders `/`, `/about`, `/contact`, `/doctors`, `/privacy`, `/specialities`, and `/terms`; a 375px-wide browser check on `/specialities` reported no horizontal overflow.
-- Replaced the cashless/TPA raw name grid with typed `CASHLESS_PARTNERS` metadata for the 12 supplied panels, including categories, domains, support notes, original logo URLs, and fallback favicon URLs. `partners` remains available as a name-only list derived from the typed catalog for backwards compatibility.
-- Added filtered partner cards (`Government Scheme`, `Health Insurance`, `TPA Partner`) with primary-to-fallback logo loading and a short-code monogram if both remote images fail. `next.config.ts` now allows the HTTPS Wikimedia and Google favicon hosts while retaining the existing Unsplash image host.
-- Added a Cashless Admission & TPA Helpdesk strip with admission document checklist, click-to-call emergency desk, existing admission enquiry modal, and cashless eligibility/pre-authorization disclaimer.
-- Validation after the empanelment update: `npm run typecheck`, `npm run lint`, `npm run build`, and `git diff --check` all completed successfully. The production build prerenders all seven application routes; browser inspection showed all 12 partner cards, the expected 1/6/5 category counts, and filtering to five TPA partners.
-- Added the `/blogs` listing and statically generated `/blogs/[slug]` article routes for six structured patient-education posts, including metadata, search/category filters, local cover imagery, clinical takeaways, medical disclaimer, doctor review/appointment actions and related articles.
-- Added the homepage latest-three Health Blog preview above the FAQ and linked the blog from desktop/mobile navigation and the Footer Quick Links. The posts are summarized in README and documented with route and author-ID details here.
-- Blog implementation validation: `npm run typecheck`, `npm run lint`, `npm run build`, and `git diff --check` passed. Next.js statically generated all six article slugs; an unknown slug returned HTTP 404. Browser checks confirmed six listing cards, no horizontal overflow at 375px, and the doctor-specific appointment modal preselected the matching surgeon.
-- Added mobile snap carousels for doctors, packages, and testimonials; `.no-scrollbar`; top track padding to prevent badge/hover clipping; auto-centering department chips; compact About/TPA cards; and responsive hero quick actions.
-- Previously recorded mobile measurement: approximately 44% less scroll height at a 375px viewport (16,285px to 9,160px) with no horizontal overflow. This is historical project memory and was not re-measured during this audit.
-- Added observer-based reveal/counter behavior, fade/modal keyframes, animated accordions and transitions, and `prefers-reduced-motion` handling.
-- Updated the footer to a light-slate surface with three contact cards, responsive columns/accordions, contact and map content, a reflection band, and deep-teal copyright strip.
-- Replaced earlier generic identity/content with the Fatma Hospital Purnea identity, supplied accreditation wording, clinical offerings, clinician profiles, milestones, and local hospital brand/consultation/exterior images.
-- Added doctor portraits as local assets; existing historical notes describe prior stock imagery. Current 12-doctor cards use local image paths for eight records and monograms for four.
+Dr. Pradeep Kumar is not in the active roster and must not be assumed to be a current specialist without a separate approved update.
 
-### Git audit at this update
+### Careers
 
-- Worktree was clean: no staged, unstaged, or untracked changes reported by `git status --short`.
-- Recent history (newest first): merge commit `688b150`, speciality/navigation commit `a6bad26`, doctors/contact/data commit `eed0ec5`, requirements specification commit `d99f7e9`, homepage component/design-system commit `a826550`, and initial wireframe commit `326dfb2`.
-- The latest merge has the speciality/navigation and doctors/contact commits as its parents. No uncommitted team edits were present during this audit.
+`CAREER_OPENINGS` contains six openings:
 
-The preceding audit is a historical snapshot from before the latest UI polish pass. At the time this memory update was made, the route/data work and visual polish edits were still present as uncommitted worktree changes; no commit was created.
+1. Resident Medical Officer (RMO) – Emergency & IPD
+2. Staff Nurse – ICU / NICU
+3. OT & Surgical Scrub Nurse
+4. Medical Laboratory Technologist
+5. TPA & Cashless Billing Executive
+6. Front Office & OPD Patient Coordinator
 
-## 6. Pending Client Inputs & Production Readiness
+Each opening includes title, category, department, qualification, experience, shift type, location, summary, and three responsibilities.
 
-Confirm with the hospital before public launch:
+### Milestones
 
-- Exact doctor OPD days, times, consultation fees, and approved portrait/profile mappings; verify local doctor photo identities.
-- Confirm hospital address/contact details, especially the OPD phone digit flagged in source, and verify the configured general OPD hours and doctor-specific slots.
-- Cross-check the supplied 150-bed capacity, blood-centre and ophthalmology contacts, 12 cashless panels, Dr. Chakravarti's eye-camp details, Dr. Nikhat Fatma award, and Neha Singh review against the referenced PDF; the PDF was unavailable in the workspace during this update.
-- Official NABH certificate number, scope, and validity dates.
-- Verified insurer/TPA/government-scheme empanelment list and cashless eligibility language.
-- Approved hospital/service metrics, Google rating/review counts, testimonials, health-package prices/inclusions, FAQs, and clinical copy.
-- Facility interior images for ICU, NICU, dialysis, operating theatres, and other facilities if those are to be shown.
-- Approved DPDP Act privacy notice, consent wording, retention/security practices, and legal terms. The `/privacy` and `/terms` pages are placeholders; the contact form has a consent checkbox, but this is not a complete approved privacy/compliance implementation.
-- Production domain/hosting details, official social links, and authorized WhatsApp/SMS/email credentials and integrations.
+`hospitalMilestones` contains:
 
-## 7. Next Engineering Phase (Proposed, Not Implemented)
+- NABH Entry-Level Pre-Accreditation
+- 24/7 Trauma, ICU & Level-2 NICU
+- Community & National Day Celebrations
+- “Pranam Purnia” Healthcare Award for Dr. Nikhat Fatma
 
-All current forms and report lookup are frontend demonstrations. After client approval and backend/security design, a proposed Next.js API + Supabase phase may implement:
+### Health Packages
 
-- `/api/appointments` — persistent booking requests and real `FH-OPD-XXXX` queue/reference tokens.
-- `/api/enquiries` — callback, contact, and admission/IPD leads for reception follow-up.
-- `/api/reports` — authenticated UHID/mobile report lookup backed by approved patient systems.
+Three demo package cards are configured:
 
-Production work must add appropriate authentication/authorization, consent and privacy handling, input validation, secure data storage, operational notifications, and integration with hospital-approved HMS/LIS and messaging systems. The current mock flows are not substitutes for those controls.
+- Basic Health Checkup — 18 essential tests
+- Maternity & Women's Care — 24 tests + consultation, featured
+- Senior Citizen Package — 22 age-friendly tests
 
-## 8. Documentation Notes
+Price fields are commented out. Package names, inclusions, and pricing require hospital approval.
 
-- `docs/fatma_hospital_master_project_development_specification.md` provides useful roadmap context, but its feature counts and some architecture descriptions predate the current routes and data expansion. `README.md` is aligned to the current route set and data counts.
-- When documentation differs from this file, verify current behavior against `src/` and current hospital-approved facts; update other documentation only as a separate scoped task.
+### Testimonials
+
+Four entries include a Neha Singh 5-star Google review summary and three generic patient/family summaries. The Neha Singh entry is marked `isSummary: true`; it is not a verified verbatim quotation in this repository. Other testimonials and the Google rating/review totals require verification.
+
+### FAQs
+
+`hospitalFaqs` contains six data-backed answers covering OPD booking, emergency/ICU, lab reports, cashless insurance, OPD timings, and second-opinion/admission enquiries. The component exists, but `/` currently does not render it.
+
+### Cashless/TPA Partners
+
+`CASHLESS_PARTNERS` contains 12 typed entries:
+
+#### Government Scheme
+
+- Ayushman Bharat (PM-JAY)
+
+#### Health Insurance
+
+- SBI General Insurance
+- Aditya Birla Capital Health Insurance
+- Reliance General Insurance
+- Niva Bupa Health Insurance
+- ManipalCigna Health Insurance
+- Care Health Insurance
+
+#### TPA Partners
+
+- Medi Assist Insurance TPA Pvt. Ltd.
+- MDIndia Health Insurance TPA
+- Raksha Health Insurance TPA
+- Family Health Plan Insurance TPA Ltd. (FHPL)
+- MedSave Health Insurance TPA
+
+Each partner has ID, name, short code, category, domain, support note, and local logo path. `partners` remains available as a compatibility name-only array derived from the typed catalog.
+
+## 6. Blog Dataset and Routes
+
+`BlogPost` includes slug, title, category, summary, read time, publication date, active doctor author ID, local cover image, key takeaways, and structured sections.
+
+Six articles are configured:
+
+| Slug | Title | Category | Author |
+|---|---|---|---|
+| `7-major-body-changes-during-pregnancy` | 7 Major Body Changes During Pregnancy & When to Consult Your Gynaecologist | Obstetrics & Gynaecology | Dr. Nikhat Fatma |
+| `5-golden-rules-for-normal-delivery` | 5 Golden Rules for a Safe and Smooth Normal Delivery | Maternity Care | Dr. Nikhat Fatma |
+| `pregnancy-dos-and-donts-guide` | Pregnancy Care Guide: Essential Do’s and Don’ts for Expectant Mothers | Women's Health | Dr. Nikhat Fatma |
+| `constipation-and-piles-prevention` | Why Constipation Leads to Piles—Early Symptoms & Modern Laser Care | General & Laser Surgery | Dr. Md. Tanweer Alam |
+| `understanding-hernia-laparoscopic-repair` | Understanding Hernia: Common Causes & Benefits of Laparoscopic Surgery | Laparoscopic Surgery | Dr. Md. Tanweer Alam |
+| `kidney-and-gallbladder-stones-minimally-invasive-care` | Types of Stones & Modern Minimally Invasive Treatments (PCNL, RIRS & Laparoscopy) | Urology & Surgery | Dr. Md. Tanweer Alam |
+
+Blog behavior:
+
+- `/blogs` sorts by publication date descending.
+- Listing supports title/topic search and category filters.
+- `/blogs/[slug]` generates static parameters for all six posts.
+- Unknown blog slugs call `notFound()` and produce HTTP 404.
+- Article metadata includes title, description, Open Graph article metadata, and cover image.
+- Article pages show cover image, author, department, key takeaways, structured sections, medical disclaimer, related articles, and preselected OPD booking.
+- The author resolution uses active doctor IDs; no stale short Tanweer ID is accepted.
+- Content is general patient education and not personal medical advice.
+
+## 7. Shared Layout and Navigation Components
+
+### `TopUtilityBar.tsx`
+
+- Desktop-only dark navy utility strip.
+- Shows address, 24/7 emergency status/phone, Google rating, WhatsApp, and report action.
+- Report action opens the shared lab-report modal.
+
+### `Navbar.tsx`
+
+- Frosted sticky header with scroll-shadow behavior.
+- Active-route detection.
+- Desktop About, Centres of Excellence, Specialities, Doctors, Health Blog, and Careers-style navigation.
+- Centres mega-menu uses the first four departments.
+- Specialities mega-menu uses the remaining departments plus a diagnostics/laboratory item.
+- Mobile drawer with animated/open-close handling, expanded menu sections, emergency call, and OPD booking.
+- Locks body scroll and closes on Escape while open.
+
+### `BrandEmblem.tsx`
+
+- Shared Next.js `Image` logo component.
+- Uses `/images/fatma_hospital_logo.webp`.
+
+### `Footer.tsx`
+
+- Light-slate enterprise footer with hospital brand, trust pills, social/route actions, departments, quick links, contact cards, OPD schedule, map preview, and legal links.
+- Uses `/images/Fatma_Hospital.webp` as a lazy reflection/background image.
+- Floating desktop call and WhatsApp dock.
+- Social icon links currently route to `/contact` rather than distinct social URLs.
+- Includes careers, blog, privacy, terms, staff login, emergency, and contact actions.
+
+### `PageHero.tsx`
+
+- Shared responsive architectural sub-header for About, Doctors, Specialities, Contact, Blogs, Careers, Privacy, and Terms.
+- Includes eyebrow, title, subtitle, breadcrumb, contextual address/helpline actions, and variant-specific side panels.
+
+## 8. Homepage Components
+
+### `HeroSection.tsx`
+
+- Accreditation callout, main consultation image, appointment and story actions.
+- Quick action grid with Lab Reports, OPD, Blood Bank, and Emergency/Call content.
+- Quick-action modal and phone links use shared configuration.
+
+### `AboutTrustSection.tsx`
+
+- Hospital overview and exterior image.
+- Four trust cards/milestones for accreditation, patient safety, trauma, and 24/7 service.
+
+### `CentresOfExcellence.tsx`
+
+- Four-care-centre tab interface.
+- Description, procedures, local image, fallback icon, and consultation CTA.
+- Uses the first four departments.
+
+### `HospitalStatsBar.tsx`
+
+- Four animated metrics from `hospitalStats`.
+- Uses IntersectionObserver/counter behavior.
+
+### `DoctorsDirectory.tsx`
+
+- Department filters.
+- Desktop grid and mobile snap carousel.
+- Preselected OPD appointment from selected doctor.
+- Shared carousel controls.
+
+### `CallbackBanner.tsx`
+
+- Client-side second-opinion/callback form.
+- Validates basic phone/required fields.
+- Generates a local confirmation/reference state.
+- No backend delivery.
+
+### `HealthPackages.tsx`
+
+- Three package cards.
+- Mobile carousel behavior and desktop grid.
+- Package booking action opens the shared OPD appointment modal.
+- Prices are not configured.
+
+### `TestimonialsAndTPA.tsx`
+
+- Google rating summary and configured testimonials.
+- Carousel controls for testmonials.
+
+### `HealthBlogPreview.tsx`
+
+- Shows three newest articles.
+- Links to `/blogs`.
+
+### `FaqSection.tsx`
+
+- Accessible single-open FAQ accordion.
+- Exists and uses `hospitalFaqs`, but is commented out on `/`.
+
+### `InsuranceAndTPA.tsx`
+
+- 12 typed partner cards.
+- Filters: All, Government Scheme, Health Insurance, TPA Partner.
+- Local logo primary path plus remote fallback behavior.
+- Monogram fallback for failed logos.
+- Admission document/helpdesk strip and cashless eligibility disclaimer.
+- Opens the shared admission modal.
+
+## 9. Dedicated Page Components
+
+### About
+
+- `src/app/about/page.tsx`
+- Exterior hospital image.
+- Accreditation and quality copy.
+- Infrastructure list: trauma centre, ICU, Level-2 NICU, dialysis, modular operating theatre.
+- Teal OPD CTA.
+
+### Doctors
+
+- `DoctorsPageClient.tsx`
+- Search by name or qualification.
+- Specialty filter.
+- Reset and empty states.
+- 12 responsive cards.
+- Local portrait images or monogram fallback.
+- Preselects doctor in the shared OPD modal.
+
+### Specialities
+
+- `specialities/page.tsx`
+- Hash-aware eight-tab interface.
+- Active panel with image/banner, description, procedures, OPD action, and doctors link.
+- Tab selection scroll behavior respects reduced-motion preference.
+
+### Contact
+
+- `ContactPageClient.tsx`
+- Address, emergency, helpline, OPD, blood centre, ophthalmology, email, and timings.
+- Embedded Google Map.
+- Mobile validation, 10-digit phone requirement, consent checkbox, and local reference ID.
+- Demo-only: no contact message is sent.
+
+### Careers
+
+- `CareersPageClient.tsx`
+- Category filters and text search.
+- Six opening cards.
+- Per-opening application modal that generates `FH-HR-####`.
+- Talent pool modal that generates `FH-TP-####`.
+- After generation, applications/profile details can be sent through prefilled `mailto:` or WhatsApp links.
+- No application data is stored or submitted to a server.
+
+### Blogs
+
+- `BlogsPageClient.tsx`: search, category filter, cards, empty state.
+- `BlogArticleCard.tsx`: reusable listing/preview card.
+- `BlogDetailClient.tsx`: article detail, takeaways, sections, related posts, author card, and preselected OPD action.
+- `blogPostUtils.ts`: converts full posts to card records and resolves doctor authors.
+- `blogTypes.ts`: minimal card-post contract.
+
+### Legal
+
+- `LegalPageShell.tsx` supplies shared layout for privacy and terms placeholders.
+- Privacy and terms are not approved legal notices.
+
+## 10. Shared HMS Modal Workflows
+
+`src/components/modals/HmsModals.tsx` is a React context provider with:
+
+- Escape-to-close
+- Backdrop click close
+- Body scroll lock
+- Focus on first control
+- Focus trap
+- Closing delay/transition
+- Four modal workflows
+
+### OPD Appointment
+
+- Department and doctor selectors.
+- Doctor selection can be preselected from doctor cards or blog detail pages.
+- Preferred date and three time bands.
+- Patient name and mobile number.
+- Generates local `FH-OPD-####`.
+- Demo text states that no booking is sent.
+
+### Lab Reports
+
+- UHID or registered mobile search.
+- Shows two mock reports:
+  - Complete Blood Picture · Pathology
+  - Chest X-Ray · Radiology
+- Generates downloadable mock PDF Blob files in the browser.
+- Not connected to LIS/HMS or patient records.
+
+### Admission Enquiry
+
+- Patient/attendant name, contact number, and enquiry type.
+- Local success state.
+- No information is stored or delivered.
+
+### Staff Login
+
+- Role, staff ID, and password.
+- Local preview success state.
+- Authentication is not implemented.
+- Demo warning prohibits real credentials.
+
+No real patient or staff data should be entered into these demo workflows.
+
+## 11. UI, Motion, and Styling
+
+Global design values:
+
+- Pure white: `#FFFFFF`
+- Soft clinical slate: `#F8FAFC`
+- Navy: `#0F172A`
+- Primary teal: `#0F766E`
+- Teal hover/dark: `#115E59`
+- Emergency red: `#DC2626`
+- Standard borders: slate-200
+
+Key global CSS utilities:
+
+- `.font-display`
+- `.font-numeric`
+- `.clinical-card`
+- `.btn-primary`
+- `.btn-secondary`
+- `.form-label`
+- `.form-control`
+- `.section-wrap`
+- `.no-scrollbar`
+- `.eyebrow`
+- `.quick-action`
+- `.section-title`
+- `.animate-fadeIn`
+- `.animate-modalIn`
+
+Motion:
+
+- `Reveal` uses IntersectionObserver and initial offset/delay.
+- `AnimatedCounter` animates numeric hospital metrics.
+- Components include 200–520 ms transitions and reduced-motion fallbacks.
+- Global reduced-motion styles disable animation/transition and set smooth scrolling to auto.
+- `CarouselControls` supports previous/next and pagination dots.
+- Department/speciality chips auto-scroll into view when filtered or selected.
+
+## 12. Public Assets
+
+### Main brand and facility
+
+- `/images/fatma_hospital_logo.webp`
+- `/images/fatma_hospital_logo.png`
+- `/images/fatma_logo.webp`
+- `/images/fatma_logo.png`
+- `/images/fatma-consultation.png`
+- `/images/fatma_hospital_front.webp`
+- `/images/fatma_hospital_front.png`
+- `/images/Fatma_Hospital.webp`
+
+Used main image references:
+
+- About: `/images/fatma_hospital_front.webp`
+- Hero: `/images/fatma-consultation.png`
+- Root favicon: `/images/fatma_hospital_logo.webp`
+- Footer reflection: `/images/Fatma_Hospital.webp`
+
+### Doctor portraits
+
+All 12 are under `/images/assets/doctor/`:
+
+- `dr_md_tanweer_alam.png`
+- `dr_nikhat_fatma.png`
+- `dr_manoj_gupta.png`
+- `dr_om_prakash_bharti.png`
+- `dr_shayam_kishor.png`
+- `dr_nishit_anand.png`
+- `dr_nikhil_arya.png`
+- `dr_sp_jha.png`
+- `dr_sumit_kumar.png`
+- `dr_akhalaquar_rahman.png`
+- `dr_rajeev_kumar.png`
+- `dr_amitabh_chakravarti.png`
+
+### Department/speciality images
+
+All department/speciality WebP assets are under `/images/assets/centres-of-excellence/`, including surgery, obstetrics, neurosurgery, medicine, nephrology, orthopaedics, paediatrics, dentistry, anaesthesiology, maxillofacial surgery, emergency care, general specialist care, and supporting diagnostic/`our_spaciality` assets.
+
+### Cashless/TPA images
+
+12 local partner images are under `/images/assets/cashless&tpa_empanelment/`, one per configured partner.
+
+### Blog images
+
+Six PNG cover files are under `/images/blogs/`, matching all blog slugs.
+
+No dedicated interior ICU/NICU/dialysis/OT gallery asset set is implemented or confirmed in the repository.
+
+## 13. Configuration and Tooling
+
+### `next.config.ts`
+
+- React strict mode enabled.
+- `outputFileTracingRoot` set to `process.cwd()`.
+- Allows remote Unsplash images.
+- Optimizes Lucide package imports.
+- Next Image should support partner fallback components because local images are primarily used.
+
+### `tailwind.config.ts`
+
+- Scans `./src/**/*.{js,ts,jsx,tsx,mdx}`.
+- Custom brand colors: 50, 100, 600/700, 800.
+- Custom navy `#0F172A`.
+- Custom card shadow.
+
+### `tsconfig.json`
+
+- Target ES2017.
+- DOM, iterable DOM, and ESNext libs.
+- Strict mode.
+- No emit.
+- ES module resolution.
+- JSX preserved for Next.js.
+- Alias `@/*` maps to `./src/*`.
+- Includes Next generated types and all TypeScript/TSX.
+
+### `eslint.config.mjs`
+
+- ESLint 9 flat config.
+- Uses Next core-web-vitals and Next TypeScript compatibility.
+- Ignores `.next`, `node_modules`, and `next-env.d.ts`.
+
+### Other root files
+
+- `postcss.config.js`: PostCSS plugins for the Tailwind build.
+- `next-env.d.ts`: Next.js TypeScript declarations.
+- `global.d.ts`: declares CSS module imports for TypeScript.
+- `tsconfig.tsbuildinfo`: generated incremental build cache; not source.
+- `README.md`: current route and feature overview.
+- `docs/fatma_hospital_master_project_development_specification.md`: comprehensive future roadmap/specification from December 2026.
+
+## 14. Component Inventory
+
+### App routes
+
+- `src/app/layout.tsx`
+- `src/app/page.tsx`
+- `src/app/about/page.tsx`
+- `src/app/blogs/page.tsx`
+- `src/app/blogs/[slug]/page.tsx`
+- `src/app/careers/page.tsx`
+- `src/app/contact/page.tsx`
+- `src/app/doctors/page.tsx`
+- `src/app/privacy/page.tsx`
+- `src/app/terms/page.tsx`
+- `src/app/specialities/layout.tsx`
+- `src/app/specialities/page.tsx`
+
+### Layout
+
+- `BrandEmblem.tsx`
+- `Footer.tsx`
+- `Navbar.tsx`
+- `TopUtilityBar.tsx`
+
+### Home
+
+- `AboutTrustSection.tsx`
+- `CallbackBanner.tsx`
+- `CentresOfExcellence.tsx`
+- `DoctorsDirectory.tsx`
+- `FaqSection.tsx`
+- `HealthBlogPreview.tsx`
+- `HealthPackages.tsx`
+- `HeroSection.tsx`
+- `HospitalStatsBar.tsx`
+- `InsuranceAndTPA.tsx`
+- `TestimonialsAndTPA.tsx`
+
+### Feature pages
+
+- `components/about/AppointmentCta.tsx`
+- `components/blogs/BlogArticleCard.tsx`
+- `components/blogs/BlogDetailClient.tsx`
+- `components/blogs/BlogsPageClient.tsx`
+- `components/blogs/blogPostUtils.ts`
+- `components/blogs/blogTypes.ts`
+- `components/careers/CareersPageClient.tsx`
+- `components/contact/ContactPageClient.tsx`
+- `components/doctors/DoctorsPageClient.tsx`
+- `components/legal/LegalPageShell.tsx`
+
+### Shared UI and modals
+
+- `CarouselControls.tsx`
+- `DepartmentBanner.tsx`
+- `MotionPrimitives.tsx`
+- `PageHero.tsx`
+- `HmsModals.tsx`
+
+## 15. Known Issues and Production Blockers
+
+Critical blockers:
+
+1. All appointment, callback, admission, contact, report, staff login, application, and talent-pool actions are frontend demos.
+2. No authentication or role-based authorization exists.
+3. No database or approved API integration exists.
+4. Lab report lookup uses mock identifiers and mock PDFs.
+5. Staff login accepts and discards credentials and warns users not to enter real values.
+6. The `/privacy` and `/terms` pages are drafts, not approved legal notices.
+7. Real patient and health data must not be entered until backend/security controls exist.
+
+Data needing approval:
+
+- Exact bed count and accreditation certificate details.
+- OPD desk number and doctor schedules/fees.
+- 12 specialist portraits and profile mappings.
+- Blood bank and ophthalmology desk details.
+- Cashless/TPA empanelment and eligibility language.
+- Health package names, test lists, and prices.
+- Google rating/review count and testimonial source wording.
+- Dr. Chakravarti eye-camp and Dr. Nikhat Fatma award details.
+- Neha Singh review summary.
+- Approved content, disclaimers, and medical claims.
+
+Implementation gaps:
+
+- FAQ component exists but is commented out on the homepage.
+- Footer social icons do not point to distinct verified social URLs.
+- The `/specialities` layout adds a second modal provider below the root provider.
+- No `robots.txt`, `sitemap.xml`, structured JSON-LD, or metadata per hospital/doctor schema is implemented in the visible source.
+- No dedicated API routes, sitemap route, or backend CMS exists.
+- No careers backend or resume upload/storage exists.
+- No browser tests or unit test suite is present in the scripts.
+- The Next config only explicitly allows Unsplash remote image host; partner assets are local and partner fallback favicon loading should be verified in deployed environments.
+
+## 16. Recommended Production Phase
+
+Before public launch:
+
+- Obtain written approval for all hospital, clinician, package, partner, rating, testimonial, and legal content.
+- Replace demo forms with validated APIs and approved hospital/HMS/LIS integration.
+- Add authentication, authorization, encryption, consent, audit logging, rate limiting, CSRF/XSS protections, OTP or approved identity verification, and secure retention/deletion workflows.
+- Integrate SMS, WhatsApp, email, appointment confirmation/cancellation, and callback routing.
+- Add report authorization based on UHID/mobile/OTP or approved HMS credentials.
+- Replace staff preview with the hospital-approved HMS portal.
+- Publish approved privacy, terms, consent, medical disclaimer, cookie, retention, and grievance information.
+- Add sitemap, robots, canonical metadata, Open Graph metadata, and Hospital/MedicalClinic/Physician/FAQ JSON-LD.
+- Add 404, loading, and error states where useful.
+- Confirm all phone/WhatsApp links and number formatting.
+- Add interior facility photography and gallery content only after approval.
+- Decide whether the hidden FAQ should be removed, restored, or replaced.
+- Reconcile the specification document with the implemented routes and remove stale roadmap counts.
+
+Potential future API surface:
+
+- `/api/appointments`
+- `/api/enquiries`
+- `/api/reports`
+- `/api/careers/applications`
+- `/api/careers/talent-pool`
+- `/api/tpa/eligibility`
+
+These routes do not exist now.
+
+## 17. Documentation Guidance
+
+- `README.md` reflects the current route set and most current data counts.
+- `docs/fatma_hospital_master_project_development_specification.md` is a future architecture and requirements specification, not proof of implemented features.
+- This `memory.md` supersedes older repository notes but should be updated whenever routes, datasets, components, assets, legal content, or integrations change.
+- Check `src/` and hospital-approved source facts, not only documentation, when they disagree.
