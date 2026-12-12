@@ -1,6 +1,6 @@
 # Fatma Hospital Project Memory
 
-Working reference updated 2026-12-12. The public site, portals and CMS share a Next.js application. Data inventories below describe the shipped defaults. Published content can differ.
+Working reference for merge commit `3a0f202` on `main`, verified against GitHub on 2026-12-12. The public site, portals and CMS share a Next.js application. Data inventories describe the shipped defaults. Published content can differ.
 
 ## 1. Project Summary
 
@@ -41,14 +41,12 @@ Package scripts:
 - `npm run setup:admin` initializes the single `admin` account once per database and prints a generated password. Already run in this workspace. Repeating it does not reset credentials. Use **My password** to rotate the initial password. Never record credentials in project documentation.
 - After a production build, `node scripts/check-portals.mjs` starts a temporary server with a separate database and tests role management, record visibility, report access, publishing and account revocation.
 
-### Public website update on 2026-12-12
+### Merged public website and portal changes
 
 - Completed the UI/UX refinement across 16 public URLs, including the six blog articles and the gallery. The three authenticated portals are separate from this count.
 - Standardized padding, margins, section spacing, container alignment, typography, forms, cards and responsive layouts. Shared rules live in `src/app/globals.css`.
-- Expanded the homepage Centres of Excellence grid from 12 to 17 specialties. The five additions are Ophthalmology, Cardiology, Blood Bank, Dialysis and HDU (High Dependency Unit).
-- Aligned medical icons, balanced long labels, equalized card heights and centered the final row. Specialty links select the corresponding detail panel.
-- Verified the public pages at seven widths from 320px to 1440px in Chrome. The final grid passed checks at 15 widths from 320px to 1920px. All 68 specialty link checks passed across homepage cards, desktop navigation, mobile navigation and footer links (17 each).
-- The previous production build and TypeScript checks passed. Existing branding, routes, API boundaries and appointment workflows were preserved.
+- The homepage uses manual carousels for 17 specialty listings and 12 doctors. Specialty links use `/#centre-<id>` to select a detail panel. Section 8 records earlier responsive measurements.
+- The merged UI reads published CMS data through the site provider. The five new enquiry-only centres remain outside the doctor filters and appointment selectors.
 - The proposed header and top navbar redesign was discussed and cancelled. Retain the existing design.
 
 ## 2. Hospital Identity and Source-of-Truth Data
@@ -123,17 +121,11 @@ Configured rating presentation:
 | `/patient` | `src/app/patient/page.tsx` | Personal records and appointment requests |
 | `/staff` | `src/app/staff/page.tsx` | Assigned role determines available modules |
 
-### Post-pull verification on 2026-12-12
+### Merge verification on 2026-12-12
 
-After incorporating upstream commit `c657737`, TypeScript and the production build passed. ESLint reported two existing image warnings and no errors. All 19 page URLs (16 public pages and three dashboard demos) and 20 gallery images returned HTTP 200. Both portal redirects returned 307 to their intended destinations. An unknown blog slug returned 404.
-
-### Earlier local crawl on 2026-12-12
-
-At commit `3ebe98b`, the crawl seeded every App Router page and all six article slugs from `hospitalData.ts`, then followed internal HTML links on `http://localhost:3000`. All 12 fixed paths and six article pages returned HTTP 200. Both temporary redirects returned 307 to the expected pages. An unknown blog slug returned 404.
-
-The earlier crawl found a missing `/#faq` target. The homepage now includes FAQs by default. That crawl predates the portal and CMS implementation.
-
-The subsequent isolated production build and portal integration checks passed. A browser-only context error surfaced afterward. Following the provider fix, TypeScript passed and headless Edge loaded `/`, `/admin`, `/staff` and `/patient` without runtime errors. These browser checks covered the public page and sign-in screens.
+- TypeScript, ESLint, the isolated Next.js production build and `scripts/check-portals.mjs` passed on the merged code. Portal tests used temporary SQLite data. Live Supabase connectivity and migration remain unverified.
+- Headless Edge at a simulated 390 px mobile width opened the booking form after an early tap with JavaScript delayed, then navigated to Careers under network throttling. The same run checked Gallery, Specialities, Doctors, Blogs, all three sign-in screens and the on-demand contact map. No browser runtime errors were recorded.
+- Earlier HTTP checks confirmed both temporary redirects returned 307 and an unknown blog slug returned 404. The homepage now renders the previously missing FAQ target by default.
 
 ### Low-bandwidth navigation
 
@@ -210,7 +202,7 @@ The original four centres are:
 7. `emergency-general-medicine-rmo`
 8. `general-specialist-care`
 
-The `centreListings` array combines nine centres with eight specialities. The `departments` array still contains the original four centres and eight specialities for doctor filters and booking. The five additions use `enquiryOnly` and link to `/contact` pending verification of dedicated doctor assignments.
+`src/lib/catalog.ts` derives `centreListings` from nine centres and eight specialities after applying CMS overrides. The `departments` array filters out entries marked `enquiryOnly`, leaving 12 bookable departments. Ophthalmology, Cardiology, Blood Bank, Dialysis and HDU link to `/contact`. CMS validation rejects doctor assignments to enquiry-only entries.
 
 Each department includes:
 
@@ -294,7 +286,7 @@ Four entries include a Neha Singh 5-star Google review summary and three generic
 
 ### Cashless/TPA Partners
 
-`CASHLESS_PARTNERS` contains 12 typed entries:
+`CASHLESS_PARTNERS` contains 11 active entries by default.
 
 #### Government Scheme
 
@@ -315,7 +307,8 @@ Four entries include a Neha Singh 5-star Google review summary and three generic
 - MDIndia Health Insurance TPA
 - Raksha Health Insurance TPA
 - Family Health Plan Insurance TPA Ltd. (FHPL)
-- MedSave Health Insurance TPA
+
+MedSave Health Insurance TPA is commented out in the seed data. Its logo remains on disk.
 
 Each partner has ID, name, short code, category, domain, support note, and local logo path. `partners` remains available as a compatibility name-only array derived from the typed catalog.
 
@@ -470,7 +463,7 @@ The doctors baseline included the updated Centres of Excellence carousel. Both m
 
 ### `InsuranceAndTPA.tsx`
 
-- 12 typed partner cards.
+- 11 partner cards by default.
 - Filters: All, Government Scheme, Health Insurance, TPA Partner.
 - Local logo primary path plus remote fallback behavior.
 - Monogram fallback for failed logos.
@@ -664,13 +657,15 @@ All department/speciality WebP assets are under `/images/assets/centres-of-excel
 
 ### Cashless/TPA images
 
-12 local partner images are under `/images/assets/cashless&tpa_empanelment/`, one per configured partner.
+There are 12 local logos under `/images/assets/cashless&tpa_empanelment/`, including the inactive MedSave asset.
 
 ### Blog images
 
 Six PNG cover files are under `/images/blogs/`, matching all blog slugs.
 
-The gallery uses 20 WebP files in `public/images/hospital_gallery/`, including ICU and NICU images. Confirm image approvals before launch.
+`GALLERY_IMAGES` contains 21 entries, including 20 WebP files in `public/images/hospital_gallery/` and the campus image at `public/images/Fatma_Hospital.webp`. Eight entries are featured on the homepage.
+
+The homepage `Gallery` visibility setting controls both the featured section and an optional additional grid from `homepage.gallery`. The standalone `/gallery` browser and featured cards read `GALLERY_IMAGES` directly. Adding an image to the CMS grid does not add it to that catalog. Confirm photography approvals before launch.
 
 ## 13. Configuration and Tooling
 
@@ -788,7 +783,7 @@ The routes use `src/components/Portal.tsx`. The older dashboard components and s
 - `DepartmentBanner.tsx`
 - `MotionPrimitives.tsx`
 - `PageHero.tsx`
-- `HmsModals.tsx`
+- `HmsModals.tsx` manages dialog state and focus. It loads `ModalForms.tsx` on demand for appointments, reports, admission enquiries and staff access.
 
 ## 15. Known Issues and Production Blockers
 
