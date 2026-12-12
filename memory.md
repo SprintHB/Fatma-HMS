@@ -5,7 +5,7 @@ This file is the verified working reference for the complete repository at its c
 ## 1. Project Summary
 
 - Repository: `SprintHB/Fatma-HMS`
-- Working directory: `D:\Sprint_project\Fatma-HMS`
+- Working directory: `D:\Fatma-HMS`
 - Project name: `fatma-hospital`
 - Package version: `1.0.0`
 - Type: private, responsive Next.js healthcare website
@@ -106,6 +106,15 @@ Configured rating presentation:
 | `/careers` | `src/app/careers/page.tsx` | Searchable roles, application modal, and talent pool |
 | `/privacy` | `src/app/privacy/page.tsx` | Explicitly marked draft privacy placeholder |
 | `/terms` | `src/app/terms/page.tsx` | Explicitly marked draft terms placeholder |
+| `/admin` | `src/app/admin/page.tsx` | Administration and permission demo |
+| `/patient` | `src/app/patient/page.tsx` | Sample patient dashboard |
+| `/staff` | `src/app/staff/page.tsx` | Role-based staff workflow demo |
+
+### Local crawl on 2026-12-12
+
+At commit `3ebe98b`, the crawl seeded every App Router page and all six article slugs from `hospitalData.ts`, then followed internal HTML links on `http://localhost:3000`. All 12 fixed paths and six article pages returned HTTP 200. Both temporary redirects returned 307 to the expected pages. An unknown blog slug returned 404.
+
+The only unresolved internal fragment was the footer's `/#faq` link. The homepage omits the target section. The crawl checked server-rendered HTML and HTTP responses. It did not exercise browser interactions, submit forms, or check external destinations.
 
 `/specialities/layout.tsx` supplies a nested `HmsModals` provider around the specialities route. The root layout already supplies a provider, so the nested provider is redundant and should be reviewed if modal behavior or provider ownership is changed.
 
@@ -512,6 +521,14 @@ Blog behavior:
 
 No real patient or staff data should be entered into these demo workflows.
 
+### Dashboard demos
+
+All three dashboards load directly without signing in. Role selection and permission checks control the interface only. Changes stay in local React state and reset on reload. The staff login modal does not establish a session.
+
+- **Admin** covers Overview, Doctors & OPD, Roles & Staff, Leads & TPA, and Audit & NABH. The dashboard combines shared hospital data with sample bed counts, duty assignments, leads, staff, and audit entries. Permission grants support own, assigned, department, and all scopes.
+- **Patient** shows sample vitals, appointments, OPD progress, messages, calendar, timeline, prescriptions, reports, and cashless status. The report dialog downloads a demo text file. Follow-up requests are simulated.
+- **Staff** uses the initial admin roles plus test roles, including one without permissions. Permissions determine which panels appear for OPD queues, website leads, diagnostics, TPA cases, beds, and doctor rosters. Uploads track filenames locally. Admin edits do not propagate to the staff dashboard.
+
 ## 11. UI, Motion, and Styling
 
 Global design values:
@@ -606,6 +623,7 @@ No dedicated interior ICU/NICU/dialysis/OT gallery asset set is implemented or c
 ### `next.config.ts`
 
 - React strict mode enabled.
+- Temporary redirects map `/portal/admin` to `/admin` and `/portal/patient` to `/patient`.
 - `outputFileTracingRoot` set to `process.cwd()`.
 - Allows remote Unsplash images.
 - Optimizes Lucide package imports.
@@ -660,6 +678,15 @@ No dedicated interior ICU/NICU/dialysis/OT gallery asset set is implemented or c
 - `src/app/terms/page.tsx`
 - `src/app/specialities/layout.tsx`
 - `src/app/specialities/page.tsx`
+- `src/app/admin/page.tsx`
+- `src/app/patient/page.tsx`
+- `src/app/staff/page.tsx`
+
+### Dashboard components and fixtures
+
+- `src/components/portal/admin/` contains `AdminDashboard.tsx`, `AdminSections.tsx`, `adminDashboardData.ts`, and `permissions.ts`.
+- `src/components/portal/patient/` contains `PatientDashboard.tsx` and `patientDashboardData.ts`.
+- `src/components/staff/` contains `StaffDashboard.tsx`, `StaffPanels.tsx`, and `staffDemoData.ts`.
 
 ### Layout
 
@@ -730,7 +757,7 @@ Data needing approval:
 
 Implementation gaps:
 
-- FAQ component exists but is commented out on the homepage.
+- Restore the homepage FAQ section or remove the broken `/#faq` link from `src/components/layout/Footer.tsx`.
 - Footer social icons do not point to distinct verified social URLs.
 - The `/specialities` layout adds a second modal provider below the root provider.
 - No `robots.txt`, `sitemap.xml`, structured JSON-LD, or metadata per hospital/doctor schema is implemented in the visible source.
@@ -748,7 +775,7 @@ Before public launch:
 - Add authentication, authorization, encryption, consent, audit logging, rate limiting, CSRF/XSS protections, OTP or approved identity verification, and secure retention/deletion workflows.
 - Integrate SMS, WhatsApp, email, appointment confirmation/cancellation, and callback routing.
 - Add report authorization based on UHID/mobile/OTP or approved HMS credentials.
-- Replace staff preview with the hospital-approved HMS portal.
+- Require authenticated sessions and enforce permissions and record access on the server before connecting any dashboard to real data.
 - Publish approved privacy, terms, consent, medical disclaimer, cookie, retention, and grievance information.
 - Add sitemap, robots, canonical metadata, Open Graph metadata, and Hospital/MedicalClinic/Physician/FAQ JSON-LD.
 - Add 404, loading, and error states where useful.
@@ -770,7 +797,7 @@ These routes do not exist now.
 
 ## 17. Documentation Guidance
 
-- `README.md` reflects the current route set and most current data counts.
+- Use the route table above for dashboard paths and check `next.config.ts` for redirects.
 - `docs/fatma_hospital_master_project_development_specification.md` is a future architecture and requirements specification, not proof of implemented features.
 - This `memory.md` supersedes older repository notes but should be updated whenever routes, datasets, components, assets, legal content, or integrations change.
 - Check `src/` and hospital-approved source facts, not only documentation, when they disagree.
