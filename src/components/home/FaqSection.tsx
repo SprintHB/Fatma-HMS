@@ -8,7 +8,7 @@ export default function FaqSection() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
-    <section id="faq" className="bg-slate-50 py-10 md:py-20">
+    <section id="faq" className="bg-slate-50 section-space">
       <div className="section-wrap">
         <div className="mx-auto max-w-3xl text-center">
           <p className="eyebrow">Helpful information</p>

@@ -23,7 +23,7 @@ export default function DoctorsDirectory() {
   const trackRef = useRef<HTMLDivElement>(null);
 
   return (
-    <section id="doctors" className="bg-white py-10 md:py-20">
+    <section id="doctors" className="bg-white section-space">
       <div className="section-wrap">
         <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
           <div>

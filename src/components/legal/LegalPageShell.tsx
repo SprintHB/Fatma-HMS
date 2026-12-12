@@ -26,7 +26,7 @@ export default function LegalPageShell({
         breadcrumbLabel={title}
         variant="legal"
       />
-      <main className="section-wrap max-w-4xl space-y-8 py-10 md:py-16">
+      <main className="section-wrap max-w-4xl space-y-8 section-space">
         {children}
         <p className="border-t border-slate-200 pt-5 text-xs leading-5 text-slate-500">
           Placeholder content for review. This page must be replaced with

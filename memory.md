@@ -39,6 +39,16 @@ Package scripts:
 - `lint`: `eslint .`
 - `typecheck`: `tsc --noEmit`
 
+### Public website update on 2026-12-12
+
+- Completed the UI/UX refinement across 16 public URLs, including the six blog articles and the gallery. The three dashboard demos are separate from this count.
+- Standardized padding, margins, section spacing, container alignment, typography, forms, cards and responsive layouts. Shared rules live in `src/app/globals.css`.
+- Expanded the homepage Centres of Excellence grid from 12 to 17 specialties. The five additions are Ophthalmology, Cardiology, Blood Bank, Dialysis and HDU (High Dependency Unit).
+- Aligned medical icons, balanced long labels, equalized card heights and centered the final row. Specialty links select the corresponding detail panel.
+- Verified the public pages at seven widths from 320px to 1440px in Chrome. The final grid passed checks at 15 widths from 320px to 1920px. All 68 specialty link checks passed across homepage cards, desktop navigation, mobile navigation and footer links (17 each).
+- The previous production build and TypeScript checks passed. Existing branding, routes, API boundaries and appointment workflows were preserved.
+- The proposed header and top navbar redesign was discussed and cancelled. Retain the existing design.
+
 ## 2. Hospital Identity and Source-of-Truth Data
 
 All main identity, phone, department, doctor, package, testimonial, FAQ, partner, and blog data is centralized in `src/data/hospitalData.ts`.
@@ -98,6 +108,7 @@ Configured rating presentation:
 |---|---|---|
 | `/` | `src/app/page.tsx` | Main homepage |
 | `/about` | `src/app/about/page.tsx` | Hospital overview, accreditation, infrastructure, and OPD CTA |
+| `/gallery` | `src/app/gallery/page.tsx` | Filterable hospital gallery and image viewer |
 | `/doctors` | `src/app/doctors/page.tsx` | Searchable/filterable 12-doctor directory |
 | `/specialities` | `src/app/specialities/page.tsx` plus layout | Eight interactive speciality detail panels |
 | `/contact` | `src/app/contact/page.tsx` | Hospital contacts, map, quick actions, and demo enquiry form |
@@ -110,7 +121,11 @@ Configured rating presentation:
 | `/patient` | `src/app/patient/page.tsx` | Sample patient dashboard |
 | `/staff` | `src/app/staff/page.tsx` | Role-based staff workflow demo |
 
-### Local crawl on 2026-12-12
+### Post-pull verification on 2026-12-12
+
+After incorporating upstream commit `c657737`, TypeScript and the production build passed. ESLint reported two existing image warnings and no errors. All 19 page URLs (16 public pages and three dashboard demos) and 20 gallery images returned HTTP 200. Both portal redirects returned 307 to their intended destinations. An unknown blog slug returned 404.
+
+### Earlier local crawl on 2026-12-12
 
 At commit `3ebe98b`, the crawl seeded every App Router page and all six article slugs from `hospitalData.ts`, then followed internal HTML links on `http://localhost:3000`. All 12 fixed paths and six article pages returned HTTP 200. Both temporary redirects returned 307 to the expected pages. An unknown blog slug returned 404.
 
@@ -142,10 +157,11 @@ Homepage section order:
 7. `DoctorsDirectory`
 8. `CallbackBanner`
 9. `HealthPackages`
-10. `TestimonialsAndTPA`
-11. `HealthBlogPreview`
-12. `InsuranceAndTPA`
-13. `Footer`
+10. `HospitalGallery`
+11. `TestimonialsAndTPA`
+12. `HealthBlogPreview`
+13. `InsuranceAndTPA`
+14. `Footer`
 
 `FaqSection` is imported and rendered only through commented-out code in the homepage file. It exists and is data-backed, but is not currently shown on `/`.
 
@@ -153,14 +169,19 @@ Homepage section order:
 
 ### Departments
 
-`CENTRES_OF_EXCELLENCE` contains four entries:
+`CENTRES_OF_EXCELLENCE` contains nine entries:
 
 1. `general-surgery-urology`
 2. `obstetrics-gynaecology`
 3. `neurosurgery`
 4. `general-internal-medicine`
+5. `ophthalmology`
+6. `cardiology`
+7. `blood-bank`
+8. `dialysis`
+9. `hdu`
 
-The four centres are:
+The original four centres are:
 
 - General & Laparoscopic Surgery & Urology
 - Obstetrics & Gynaecology
@@ -178,7 +199,7 @@ The four centres are:
 7. `emergency-general-medicine-rmo`
 8. `general-specialist-care`
 
-The combined `departments` array is four centres followed by eight specialities.
+The `centreListings` array combines nine centres with eight specialities. The `departments` array still contains the original four centres and eight specialities for doctor filters and booking. The five additions use `enquiryOnly` and link to `/contact` pending verification of dedicated doctor assignments.
 
 Each department includes:
 
@@ -326,8 +347,8 @@ Blog behavior:
 - Frosted sticky header with scroll-shadow behavior.
 - Active-route detection.
 - Desktop About, Centres of Excellence, Specialities, Doctors, Health Blog, and Careers-style navigation.
-- Centres mega-menu uses the first four departments.
-- Specialities mega-menu uses the remaining departments plus a diagnostics/laboratory item.
+- Centres mega-menu lists all nine centres.
+- Specialities mega-menu uses the eight specialities plus a diagnostics/laboratory item.
 - Mobile drawer with animated/open-close handling, expanded menu sections, emergency call, and OPD booking.
 - Locks body scroll and closes on Escape while open.
 
@@ -364,9 +385,8 @@ Blog behavior:
 
 ### `CentresOfExcellence.tsx`
 
-- Four-care-centre tab interface.
-- Description, procedures, local image, fallback icon, and consultation CTA.
-- Uses the first four departments.
+- A responsive grid of 17 cards uses shared icons from `src/components/ui/departmentIcons.ts`.
+- Each `/#centre-<id>` link opens the matching panel with an image or medical icon and the appropriate enquiry or consultation action.
 
 ### `HospitalStatsBar.tsx`
 
@@ -616,7 +636,7 @@ All department/speciality WebP assets are under `/images/assets/centres-of-excel
 
 Six PNG cover files are under `/images/blogs/`, matching all blog slugs.
 
-No dedicated interior ICU/NICU/dialysis/OT gallery asset set is implemented or confirmed in the repository.
+The gallery uses 20 WebP files in `public/images/hospital_gallery/`, including ICU and NICU images. Confirm image approvals before launch.
 
 ## 13. Configuration and Tooling
 
@@ -673,6 +693,7 @@ No dedicated interior ICU/NICU/dialysis/OT gallery asset set is implemented or c
 - `src/app/blogs/[slug]/page.tsx`
 - `src/app/careers/page.tsx`
 - `src/app/contact/page.tsx`
+- `src/app/gallery/page.tsx`
 - `src/app/doctors/page.tsx`
 - `src/app/privacy/page.tsx`
 - `src/app/terms/page.tsx`
@@ -708,8 +729,11 @@ No dedicated interior ICU/NICU/dialysis/OT gallery asset set is implemented or c
 - `HospitalStatsBar.tsx`
 - `InsuranceAndTPA.tsx`
 - `TestimonialsAndTPA.tsx`
+- `HospitalGallery.tsx`
 
 ### Feature pages
+
+- `src/components/gallery/` contains `GalleryBrowser.tsx`, `GalleryImageCard.tsx` and `GalleryLightbox.tsx`.
 
 - `components/about/AppointmentCta.tsx`
 - `components/blogs/BlogArticleCard.tsx`
@@ -744,6 +768,7 @@ Critical blockers:
 
 Data needing approval:
 
+- Verify dedicated doctor assignments for the five new services before enabling appointment selection for them.
 - Exact bed count and accreditation certificate details.
 - OPD desk number and doctor schedules/fees.
 - 12 specialist portraits and profile mappings.
@@ -756,6 +781,9 @@ Data needing approval:
 - Approved content, disclaimers, and medical claims.
 
 Implementation gaps:
+
+- Complete cross-browser and physical-device testing. The responsive checks used simulated Chrome viewports.
+- Review the two existing ESLint image warnings in `InsuranceAndTPA.tsx` and `Footer.tsx`.
 
 - Restore the homepage FAQ section or remove the broken `/#faq` link from `src/components/layout/Footer.tsx`.
 - Footer social icons do not point to distinct verified social URLs.
@@ -780,7 +808,7 @@ Before public launch:
 - Add sitemap, robots, canonical metadata, Open Graph metadata, and Hospital/MedicalClinic/Physician/FAQ JSON-LD.
 - Add 404, loading, and error states where useful.
 - Confirm all phone/WhatsApp links and number formatting.
-- Add interior facility photography and gallery content only after approval.
+- Confirm approval for existing and future gallery photography.
 - Decide whether the hidden FAQ should be removed, restored, or replaced.
 - Reconcile the specification document with the implemented routes and remove stale roadmap counts.
 

@@ -43,7 +43,7 @@ export default function BlogDetailClient({
 
   return (
     <main className="bg-white">
-      <div className="section-wrap max-w-7xl py-7 sm:py-9">
+      <div className="section-wrap section-compact">
         <nav aria-label="Breadcrumb">
           <ol className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-500">
             <li><Link href="/" className="transition-colors hover:text-teal-800">Home</Link></li>

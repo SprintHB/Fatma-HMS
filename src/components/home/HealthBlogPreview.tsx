@@ -11,7 +11,7 @@ export default function HealthBlogPreview() {
     .map(toBlogCardPost);
 
   return (
-    <section className="bg-white py-10 md:py-16" aria-labelledby="health-blog-heading">
+    <section className="bg-white section-space" aria-labelledby="health-blog-heading">
       <div className="section-wrap">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>

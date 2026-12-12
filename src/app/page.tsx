@@ -12,6 +12,7 @@ import TestimonialsAndTPA from "@/components/home/TestimonialsAndTPA";
 import HealthBlogPreview from "@/components/home/HealthBlogPreview";
 //import FaqSection from "@/components/home/FaqSection";
 import InsuranceAndTPA from "@/components/home/InsuranceAndTPA";
+import HospitalGallery from "@/components/home/HospitalGallery";
 
 export default function HomePage() {
   return (
@@ -26,6 +27,7 @@ export default function HomePage() {
         <DoctorsDirectory />
         <CallbackBanner />
         <HealthPackages />
+        <HospitalGallery />
         <TestimonialsAndTPA />
         <HealthBlogPreview />
         {/* <FaqSection /> */}

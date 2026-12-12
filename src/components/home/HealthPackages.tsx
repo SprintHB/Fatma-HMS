@@ -10,7 +10,7 @@ export default function HealthPackages() {
   const { openModal } = useHmsModals();
   const trackRef = useRef<HTMLDivElement>(null);
   return (
-    <section id="health-packages" className="bg-slate-50 py-10 md:py-20">
+    <section id="health-packages" className="bg-slate-50 section-space">
       <div className="section-wrap">
         <div className="mx-auto max-w-2xl text-center">
           <p className="eyebrow">Prevention is powerful</p>

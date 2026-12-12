@@ -124,7 +124,7 @@ function ModalShell({ children, onClose, isOpen }: { children: ReactNode; onClos
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-heading"
-        className={`relative max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl transition-all duration-200 ease-out sm:p-8 ${isOpen ? "animate-modalIn scale-100 opacity-100" : "scale-95 opacity-0"}`}
+        className={`dialog-panel relative w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl transition-[opacity,transform] duration-200 ease-out ${isOpen ? "animate-modalIn scale-100 opacity-100" : "scale-95 opacity-0"}`}
       >
         <button
           type="button"
@@ -184,9 +184,9 @@ function AppointmentForm({ initialDoctor, onClose }: { initialDoctor: string; on
         <h2 id="modal-heading" className="text-2xl font-bold text-slate-900">Your appointment request is in</h2>
         <p className="mt-3 text-sm leading-6 text-slate-600">Our team will call to confirm your preferred time.</p>
         <div className="my-6 rounded-xl bg-slate-50 p-4 text-left text-sm">
-          <p><span className="text-slate-500">Reference token</span><strong className="float-right text-brand-700">{token}</strong></p>
-          <p className="mt-3"><span className="text-slate-500">Doctor</span><strong className="float-right">{selected?.name}</strong></p>
-          <p className="mt-3"><span className="text-slate-500">Hospital</span><strong className="float-right">{HOSPITAL_CONFIG.name}</strong></p>
+          <p className="flex flex-wrap justify-between gap-x-3"><span className="text-slate-500">Reference token</span><strong className="text-brand-700">{token}</strong></p>
+          <p className="mt-3 flex flex-wrap justify-between gap-x-3"><span className="text-slate-500">Doctor</span><strong>{selected?.name}</strong></p>
+          <p className="mt-3 flex flex-wrap justify-between gap-x-3"><span className="text-slate-500">Hospital</span><strong>{HOSPITAL_CONFIG.name}</strong></p>
         </div>
         <button type="button" className="btn-primary w-full" onClick={onClose}>Done</button>
       </div>

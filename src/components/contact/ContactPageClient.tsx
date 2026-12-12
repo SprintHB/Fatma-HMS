@@ -22,8 +22,7 @@ import { useHmsModals } from "@/components/modals/HmsModals";
 import PageHero from "@/components/ui/PageHero";
 import { Reveal } from "@/components/ui/MotionPrimitives";
 
-const inputClass =
-  "mt-2 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#0F766E] focus:ring-2 focus:ring-teal-100";
+const inputClass = "form-control";
 
 export default function ContactPageClient() {
   const { openModal } = useHmsModals();
@@ -63,7 +62,7 @@ export default function ContactPageClient() {
       />
 
       <main>
-        <section className="mx-auto max-w-7xl px-5 py-12 sm:px-6 lg:py-16">
+        <section className="section-wrap section-space">
           <Reveal>
             <div className="mx-auto max-w-2xl text-center">
               <p className="text-xs font-semibold uppercase tracking-widest text-[#0F766E]">WE&apos;RE HERE TO HELP</p>
@@ -183,7 +182,7 @@ export default function ContactPageClient() {
                       </label>
                     </div>
                     <label className="flex items-start gap-3 text-sm leading-6 text-slate-600">
-                      <input name="consent" type="checkbox" required className="mt-1 h-4 w-4 rounded border-slate-300 text-[#0F766E] focus:ring-[#0F766E]" />
+                      <input name="consent" type="checkbox" required className="mt-1 h-4 w-4 shrink-0 rounded border-slate-300 text-[#0F766E] focus:ring-[#0F766E]" />
                       <span>I consent to Fatma Hospital contacting me regarding this enquiry.</span>
                     </label>
                     {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-[#DC2626]">{error}</p>}
@@ -198,8 +197,8 @@ export default function ContactPageClient() {
           </div>
         </section>
 
-        <section className="border-t border-slate-200 bg-[#F8FAFC] py-12">
-          <div className="mx-auto max-w-7xl px-5 sm:px-6">
+        <section className="border-t border-slate-200 bg-[#F8FAFC] section-space">
+          <div className="section-wrap">
             <div className="relative h-[340px] overflow-hidden rounded-2xl border border-slate-200 bg-white sm:h-[420px]">
               <iframe
                 title="Fatma Hospital location map"
@@ -220,8 +219,8 @@ export default function ContactPageClient() {
           </div>
         </section>
 
-        <section id="reports" className="bg-white py-10 md:py-12">
-          <div className="mx-auto grid max-w-7xl grid-cols-1 gap-4 px-5 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
+        <section id="reports" className="bg-white section-compact">
+          <div className="section-wrap grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <QuickAction icon={<Ambulance size={20} />} title="Admission Enquiry" onClick={() => openModal("admission")} />
             <QuickAction icon={<CalendarDays size={20} />} title="Book an Appointment" onClick={() => openModal("appointment")} />
             <Link href="/#health-packages" className="quick-action">

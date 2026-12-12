@@ -63,7 +63,10 @@ export type Department = {
   shortName: string;
   description: string;
   procedures: string[];
-  icon: "heart" | "baby" | "bone" | "scissors" | "activity" | "stethoscope";
+  enquiryOnly?: boolean;
+  icon: "heart" | "baby" | "bone" | "scissors" | "activity" | "stethoscope"
+    | "eye" | "cardiac" | "blood" | "dialysis" | "monitoring"
+    | "brain" | "smile" | "syringe" | "face" | "ambulance" | "medical";
   accent: string;
   image?: string;
 };
@@ -192,7 +195,7 @@ export const CAREER_OPENINGS: CareerOpening[] = [
   },
 ];
 
-export const CENTRES_OF_EXCELLENCE: Department[] = [
+const centreDepartments: Department[] = [
   {
     id: "general-surgery-urology",
     name: "General & Laparoscopic Surgery & Urology",
@@ -240,7 +243,7 @@ export const CENTRES_OF_EXCELLENCE: Department[] = [
       "Brain clot evacuation",
       "Epilepsy & seizure treatment",
     ],
-    icon: "activity",
+    icon: "brain",
     accent: "violet",
     image: "/images/assets/centres-of-excellence/neurosurgery_1.webp",
   },
@@ -260,6 +263,60 @@ export const CENTRES_OF_EXCELLENCE: Department[] = [
     icon: "stethoscope",
     accent: "sky",
     image: "/images/assets/centres-of-excellence/general_and_internal_medicine_1.webp",
+  },
+];
+
+export const CENTRES_OF_EXCELLENCE: Department[] = [
+  ...centreDepartments,
+  {
+    id: "ophthalmology",
+    name: "Ophthalmology",
+    shortName: "Eye care",
+    description: "Contact the ophthalmology desk for eye care enquiries and information about the Sunday eye camp.",
+    procedures: ["Eye camp dates and timings", "Registration enquiries", "Directions to the eye care desk"],
+    icon: "eye",
+    enquiryOnly: true,
+    accent: "teal",
+  },
+  {
+    id: "cardiology",
+    name: "Cardiology",
+    shortName: "Heart care",
+    description: "For heart care enquiries, contact the hospital to confirm consultation times and plan your visit.",
+    procedures: ["Consultation availability", "Appointment enquiries", "Reports to bring to your visit"],
+    icon: "cardiac",
+    enquiryOnly: true,
+    accent: "teal",
+  },
+  {
+    id: "blood-bank",
+    name: "Blood Bank",
+    shortName: "Blood services",
+    description: "Contact the blood bank to confirm current availability and ask about the request process.",
+    procedures: ["Whole blood and packed red blood cells", "Fresh frozen plasma", "Platelets"],
+    icon: "blood",
+    enquiryOnly: true,
+    accent: "teal",
+  },
+  {
+    id: "dialysis",
+    name: "Dialysis",
+    shortName: "Dialysis support",
+    description: "Contact the hospital about dialysis sessions and what to bring for your visit.",
+    procedures: ["Session availability", "Registration and scheduling", "Records required for your visit"],
+    icon: "dialysis",
+    enquiryOnly: true,
+    accent: "teal",
+  },
+  {
+    id: "hdu",
+    name: "HDU (High Dependency Unit)",
+    shortName: "HDU",
+    description: "Patients and families can contact the hospital for information about the High Dependency Unit.",
+    procedures: ["Admission enquiries", "Visiting hours", "Guidance for family members"],
+    icon: "monitoring",
+    enquiryOnly: true,
+    accent: "teal",
   },
 ];
 
@@ -324,7 +381,7 @@ export const SPECIALITIES: Department[] = [
       "Burns & poisoning management",
       "Comprehensive dental services",
     ],
-    icon: "activity",
+    icon: "smile",
     accent: "violet",
     image: "/images/assets/centres-of-excellence/dentistry_and_critical_care.webp",
   },
@@ -334,7 +391,7 @@ export const SPECIALITIES: Department[] = [
     shortName: "Anaesthesia & ICU",
     description: "Perioperative anaesthesia and round-the-clock critical-care support.",
     procedures: ["Perioperative anaesthesia", "ICU critical care", "Airway management"],
-    icon: "activity",
+    icon: "syringe",
     accent: "violet",
     image: "/images/assets/centres-of-excellence/Anesthesiology.webp",
   },
@@ -344,7 +401,7 @@ export const SPECIALITIES: Department[] = [
     shortName: "Maxillofacial",
     description: "Specialist care for facial trauma and oral and maxillofacial reconstruction.",
     procedures: ["Facial trauma care", "Maxillofacial reconstruction", "Oral surgery"],
-    icon: "activity",
+    icon: "face",
     accent: "amber",
     image: "/images/assets/centres-of-excellence/oral_and_maxillofacial_surgery.webp",
   },
@@ -354,7 +411,7 @@ export const SPECIALITIES: Department[] = [
     shortName: "Emergency & RMO",
     description: "Resident medical officer coverage for emergency, ward and general medicine care.",
     procedures: ["24/7 emergency care", "Ward care", "General medical assessment"],
-    icon: "stethoscope",
+    icon: "ambulance",
     accent: "sky",
     image: "/images/assets/centres-of-excellence/emergency_and_general_medicine-1.webp",
   },
@@ -364,19 +421,200 @@ export const SPECIALITIES: Department[] = [
     shortName: "Visiting consultant",
     description: "Visiting specialist consultation and general clinical care.",
     procedures: ["Clinical consultation", "Specialist review", "Care coordination"],
-    icon: "stethoscope",
+    icon: "medical",
     accent: "teal",
     image: "/images/assets/centres-of-excellence/general_and_specialist_care.webp",
   },
 ];
 
-export const departments: Department[] = [...CENTRES_OF_EXCELLENCE, ...SPECIALITIES];
+// Doctor filters and bookings use only departments with existing clinical assignments.
+export const departments: Department[] = [...centreDepartments, ...SPECIALITIES];
+export const centreListings = [...CENTRES_OF_EXCELLENCE, ...SPECIALITIES];
+export const centreHref = (id: string) => `/#centre-${id}`;
+
+export type GalleryCategory =
+  | "All"
+  | "Critical Care & Wards"
+  | "Diagnostics & Imaging"
+  | "Reception & Campus";
+
+export type GalleryImage = {
+  id: string;
+  src: string;
+  title: string;
+  category: Exclude<GalleryCategory, "All">;
+  caption: string;
+  featured?: boolean;
+  imagePosition?: string;
+};
+
+export const GALLERY_IMAGES: GalleryImage[] = [
+  {
+    id: "fatma-hospital-campus",
+    src: "/images/Fatma_Hospital.webp",
+    title: "Fatma Hospital Campus & Emergency Entrance",
+    category: "Reception & Campus",
+    caption: "The Fatma Hospital campus and emergency entrance in Purnea.",
+    featured: true,
+  },
+  {
+    id: "hospital-reception-team",
+    src: "/images/hospital_gallery/hospital-reception-team.webp",
+    title: "Main Reception & Helpdesk",
+    category: "Reception & Campus",
+    caption: "Our main reception team is ready to guide patients and visitors.",
+    imagePosition: "object-[center_20%]",
+  },
+  {
+    id: "ct-scan-room",
+    src: "/images/hospital_gallery/ct-scan-room.webp",
+    title: "CT Scan & Imaging Suite",
+    category: "Diagnostics & Imaging",
+    caption: "Advanced CT imaging facilities supporting timely diagnosis.",
+    featured: true,
+  },
+  {
+    id: "hospital-icu-1",
+    src: "/images/hospital_gallery/hospital-icu-1.webp",
+    title: "Intensive Care Unit (ICU)",
+    category: "Critical Care & Wards",
+    caption: "A dedicated intensive care environment with continuous clinical support.",
+    featured: true,
+  },
+  {
+    id: "diagnostic-laboratory",
+    src: "/images/hospital_gallery/diagnostic-laboratory.webp",
+    title: "Diagnostic Laboratory",
+    category: "Diagnostics & Imaging",
+    caption: "An in-house laboratory for essential diagnostic testing.",
+    featured: true,
+  },
+  {
+    id: "hospital-nicu-1",
+    src: "/images/hospital_gallery/hospital-nicu-1.webp",
+    title: "Level-2 NICU",
+    category: "Critical Care & Wards",
+    caption: "Specialist neonatal care in a closely monitored setting.",
+    featured: true,
+  },
+  {
+    id: "hospital-waiting-area",
+    src: "/images/hospital_gallery/hospital-waiting-area.webp",
+    title: "Patient Waiting Area",
+    category: "Reception & Campus",
+    caption: "A comfortable waiting area for patients and accompanying family.",
+    featured: true,
+  },
+  {
+    id: "hospital-patient-room",
+    src: "/images/hospital_gallery/hospital-patient-room.webp",
+    title: "Private Patient Room",
+    category: "Critical Care & Wards",
+    caption: "A private room with thoughtful comforts for recovery.",
+    featured: true,
+  },
+  {
+    id: "hospital-pharmacy",
+    src: "/images/hospital_gallery/hospital-pharmacy.webp",
+    title: "24/7 In-House Pharmacy",
+    category: "Reception & Campus",
+    caption: "Convenient access to prescribed medicines within the hospital.",
+    featured: true,
+    imagePosition: "object-[center_20%]",
+  },
+  {
+    id: "hospital-reception-1",
+    src: "/images/hospital_gallery/hospital-reception-1.webp",
+    title: "Hospital Canteen & Dining Area",
+    category: "Reception & Campus",
+    caption: "Hygienic dining and refreshments for patients' families, attendants, and staff.",
+  },
+  {
+    id: "general-ward",
+    src: "/images/hospital_gallery/general-ward.webp",
+    title: "General Ward",
+    category: "Critical Care & Wards",
+    caption: "A bright ward designed to support attentive inpatient care.",
+  },
+  {
+    id: "eye-examination-room",
+    src: "/images/hospital_gallery/eye-examination-room.webp",
+    title: "Eye Examination Room",
+    category: "Diagnostics & Imaging",
+    caption: "A dedicated room for comprehensive eye examinations.",
+  },
+  {
+    id: "hospital-nicu-2",
+    src: "/images/hospital_gallery/hospital-nicu-2.webp",
+    title: "Neonatal Care Unit",
+    category: "Critical Care & Wards",
+    caption: "A calm, specialized space for newborn care.",
+  },
+  {
+    id: "consultation-registration-area",
+    src: "/images/hospital_gallery/consultation-registration-area.webp",
+    title: "Consultation & Registration",
+    category: "Reception & Campus",
+    caption: "A welcoming, streamlined area for patient registration and consultations.",
+  },
+  {
+    id: "hospital-corridor",
+    src: "/images/hospital_gallery/hospital-corridor.webp",
+    title: "Hospital Corridor",
+    category: "Critical Care & Wards",
+    caption: "Clear, accessible pathways connecting hospital departments.",
+  },
+  {
+    id: "hospital-reception-2",
+    src: "/images/hospital_gallery/hospital-reception-2.webp",
+    title: "Canteen Counter & Cafeteria",
+    category: "Reception & Campus",
+    caption: "The in-house cafeteria counter serves fresh tea, snacks, and meals.",
+  },
+  {
+    id: "hospital-general-ward",
+    src: "/images/hospital_gallery/hospital-general-ward.webp",
+    title: "Inpatient Care Ward",
+    category: "Critical Care & Wards",
+    caption: "Comfortable shared care spaces for patients and their families.",
+  },
+  {
+    id: "radiology-workstation",
+    src: "/images/hospital_gallery/radiology-workstation.webp",
+    title: "Radiology Workstation",
+    category: "Diagnostics & Imaging",
+    caption: "A dedicated workstation for reviewing diagnostic imaging.",
+  },
+  {
+    id: "hospital-staff-area",
+    src: "/images/hospital_gallery/hospital-staff-area.webp",
+    title: "Clinical Staff Area",
+    category: "Critical Care & Wards",
+    caption: "A dedicated workspace supporting coordinated clinical care.",
+    imagePosition: "object-[center_20%]",
+  },
+  {
+    id: "oxygen-supply-area",
+    src: "/images/hospital_gallery/oxygen-supply-area.webp",
+    title: "Central Oxygen Supply",
+    category: "Critical Care & Wards",
+    caption: "Central oxygen infrastructure supporting critical care services.",
+  },
+  {
+    id: "xray-room",
+    src: "/images/hospital_gallery/xray-room.webp",
+    title: "X-Ray Imaging Room",
+    category: "Diagnostics & Imaging",
+    caption: "A dedicated room for diagnostic X-ray examinations.",
+  },
+];
 
 export const navigation = [
   {
     label: "About Us",
     links: [
       { label: "Our Hospital", href: "/about" },
+      { label: "Gallery", href: "/gallery" },
       { label: "Careers", href: "/careers" },
       { label: "Patient Experience", href: "/#testimonials" },
       { label: "Quality & Safety", href: "/about#quality" },
@@ -384,7 +622,7 @@ export const navigation = [
   },
   {
     label: "Centres of Excellence",
-    links: CENTRES_OF_EXCELLENCE.map((department) => ({ label: department.name, href: "/#centres" })),
+    links: CENTRES_OF_EXCELLENCE.map((department) => ({ label: department.name, href: centreHref(department.id) })),
   },
   {
     label: "Specialities",

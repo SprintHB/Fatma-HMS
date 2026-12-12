@@ -27,7 +27,7 @@ export default function BlogsPageClient({ posts }: { posts: BlogCardPost[] }) {
   }, [activeCategory, posts, query]);
 
   return (
-    <section className="bg-white py-8 md:py-12">
+    <section className="bg-white section-compact">
       <div className="section-wrap">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
@@ -44,7 +44,7 @@ export default function BlogsPageClient({ posts }: { posts: BlogCardPost[] }) {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search title or topic"
-              className="h-11 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-teal-700 focus:ring-2 focus:ring-teal-100"
+              className="search-control"
             />
           </label>
         </div>
