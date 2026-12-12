@@ -32,14 +32,30 @@ export const metadata: Metadata = {
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const { HOSPITAL_CONFIG, departments, DOCTORS, navigation } = await site();
+  const {
+    HOSPITAL_CONFIG,
+    departments,
+    DOCTORS,
+    navigation,
+    centreListings,
+    CENTRES_OF_EXCELLENCE,
+    SPECIALITIES,
+  } = await site();
   return (
     <html lang="en">
       <body
         className={`${inter.variable} ${jakarta.variable} font-sans antialiased`}
       >
         <SiteProvider
-          value={{ HOSPITAL_CONFIG, departments, DOCTORS, navigation }}
+          value={{
+            HOSPITAL_CONFIG,
+            departments,
+            DOCTORS,
+            navigation,
+            centreListings,
+            CENTRES_OF_EXCELLENCE,
+            SPECIALITIES,
+          }}
         >
           <HmsModals>{children}</HmsModals>
         </SiteProvider>

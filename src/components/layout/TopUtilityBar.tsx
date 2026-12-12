@@ -9,7 +9,7 @@ export default function TopUtilityBar() {
   const { openModal } = useHmsModals();
   return (
     <div className="hidden border-b border-white/10 bg-[#0B1D3A] text-xs text-slate-300 lg:block">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 py-2">
+      <div className="section-wrap flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-2">
         <div className="flex min-w-0 flex-wrap items-center gap-4">
           <a
             href={`tel:${HOSPITAL_CONFIG.emergencyPhone}`}

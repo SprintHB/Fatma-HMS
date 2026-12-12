@@ -106,7 +106,7 @@ function ApplyModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="apply-modal-heading"
-        className="relative max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-7"
+        className="dialog-panel relative w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl"
       >
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
           <div>
@@ -282,7 +282,7 @@ function TalentPoolModal({ onClose }: { onClose: () => void }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="talent-pool-heading"
-        className="relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-7"
+        className="dialog-panel relative w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl"
       >
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
           <div>
@@ -426,7 +426,7 @@ export default function CareersPageClient() {
 
   return (
     <main className="bg-white">
-      <section className="section-wrap py-8 md:py-12" aria-labelledby="why-work-heading">
+      <section className="section-wrap section-compact" aria-labelledby="why-work-heading">
         <div className="max-w-2xl">
           <p className="eyebrow">Why work with us</p>
           <h2 id="why-work-heading" className="section-title">A purposeful place to build your career</h2>
@@ -444,7 +444,7 @@ export default function CareersPageClient() {
         </div>
       </section>
 
-      <section className="border-y border-slate-200 bg-[#F8FAFC] py-8 md:py-12" aria-labelledby="openings-heading">
+      <section className="border-y border-slate-200 bg-[#F8FAFC] section-compact" aria-labelledby="openings-heading">
         <div className="section-wrap">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
@@ -482,7 +482,7 @@ export default function CareersPageClient() {
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search role, department or qualification..."
-                className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#0F766E] focus:ring-2 focus:ring-teal-100"
+                className="search-control"
               />
             </label>
           </div>
@@ -552,7 +552,7 @@ export default function CareersPageClient() {
         </div>
       </section>
 
-      <section className="section-wrap py-8 md:py-12" aria-labelledby="hr-guidelines-heading">
+      <section className="section-wrap section-compact" aria-labelledby="hr-guidelines-heading">
         <div className="clinical-card grid gap-5 p-5 md:grid-cols-[1fr_auto] md:items-center sm:p-6">
           <div>
             <p className="text-xs font-bold uppercase tracking-[.14em] text-teal-700">Walk-In &amp; HR Desk Guidelines</p>

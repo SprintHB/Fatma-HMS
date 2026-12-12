@@ -66,7 +66,7 @@ export default function DoctorsPageClient() {
       />
 
       <main className="bg-white">
-        <section className="section-wrap py-8 md:py-12" aria-labelledby="doctor-filter-heading">
+        <section className="section-wrap section-compact" aria-labelledby="doctor-filter-heading">
           <div className="mb-5">
             <div className="flex items-center justify-between gap-3">
               <h2 id="doctor-filter-heading" className="text-sm font-bold text-[#0F172A]">
@@ -109,7 +109,7 @@ export default function DoctorsPageClient() {
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="Search by doctor name or qualification..."
-                  className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#0F766E] focus:ring-2 focus:ring-teal-100"
+                  className="search-control"
                 />
               </label>
             </div>

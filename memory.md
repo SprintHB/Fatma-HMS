@@ -41,6 +41,16 @@ Package scripts:
 - `npm run setup:admin` initializes the single `admin` account once per database and prints a generated password. Already run in this workspace. Repeating it does not reset credentials. Use **My password** to rotate the initial password. Never record credentials in project documentation.
 - After a production build, `node scripts/check-portals.mjs` starts a temporary server with a separate database and tests role management, record visibility, report access, publishing and account revocation.
 
+### Public website update on 2026-12-12
+
+- Completed the UI/UX refinement across 16 public URLs, including the six blog articles and the gallery. The three authenticated portals are separate from this count.
+- Standardized padding, margins, section spacing, container alignment, typography, forms, cards and responsive layouts. Shared rules live in `src/app/globals.css`.
+- Expanded the homepage Centres of Excellence grid from 12 to 17 specialties. The five additions are Ophthalmology, Cardiology, Blood Bank, Dialysis and HDU (High Dependency Unit).
+- Aligned medical icons, balanced long labels, equalized card heights and centered the final row. Specialty links select the corresponding detail panel.
+- Verified the public pages at seven widths from 320px to 1440px in Chrome. The final grid passed checks at 15 widths from 320px to 1920px. All 68 specialty link checks passed across homepage cards, desktop navigation, mobile navigation and footer links (17 each).
+- The previous production build and TypeScript checks passed. Existing branding, routes, API boundaries and appointment workflows were preserved.
+- The proposed header and top navbar redesign was discussed and cancelled. Retain the existing design.
+
 ## 2. Hospital Identity and Source-of-Truth Data
 
 `src/data/hospitalData.ts` supplies seed data. `src/lib/catalog.ts` defines editable sections. The server merges eligible published revisions over these defaults. Editing a seed value will not override an already published section.
@@ -100,6 +110,7 @@ Configured rating presentation:
 |---|---|---|
 | `/` | `src/app/page.tsx` | Main homepage |
 | `/about` | `src/app/about/page.tsx` | Hospital overview, accreditation, infrastructure, and OPD CTA |
+| `/gallery` | `src/app/gallery/page.tsx` | Filterable hospital gallery and image viewer |
 | `/doctors` | `src/app/doctors/page.tsx` | Searchable/filterable 12-doctor directory |
 | `/specialities` | `src/app/specialities/page.tsx` plus layout | Eight interactive speciality detail panels |
 | `/contact` | `src/app/contact/page.tsx` | Contact information, map and enquiry submission |
@@ -112,7 +123,11 @@ Configured rating presentation:
 | `/patient` | `src/app/patient/page.tsx` | Personal records and appointment requests |
 | `/staff` | `src/app/staff/page.tsx` | Assigned role determines available modules |
 
-### Verification history on 2026-12-12
+### Post-pull verification on 2026-12-12
+
+After incorporating upstream commit `c657737`, TypeScript and the production build passed. ESLint reported two existing image warnings and no errors. All 19 page URLs (16 public pages and three dashboard demos) and 20 gallery images returned HTTP 200. Both portal redirects returned 307 to their intended destinations. An unknown blog slug returned 404.
+
+### Earlier local crawl on 2026-12-12
 
 At commit `3ebe98b`, the crawl seeded every App Router page and all six article slugs from `hospitalData.ts`, then followed internal HTML links on `http://localhost:3000`. All 12 fixed paths and six article pages returned HTTP 200. Both temporary redirects returned 307 to the expected pages. An unknown blog slug returned 404.
 
@@ -151,12 +166,13 @@ Homepage section order:
 7. `DoctorsDirectory`
 8. `CallbackBanner`
 9. `HealthPackages`
-10. `TestimonialsAndTPA`
-11. `HealthBlogPreview`
-12. `FaqSection`
-13. `InsuranceAndTPA`
-14. Gallery when enabled and populated
-15. `Footer`
+10. `HospitalGallery`
+11. `TestimonialsAndTPA`
+12. `HealthBlogPreview`
+13. `FaqSection`
+14. `InsuranceAndTPA`
+15. Additional CMS gallery when populated
+16. `Footer`
 
 The homepage uses `homepage.sections` for visibility. The JSX fixes the display order.
 
@@ -164,14 +180,19 @@ The homepage uses `homepage.sections` for visibility. The JSX fixes the display 
 
 ### Departments
 
-`CENTRES_OF_EXCELLENCE` contains four entries:
+`CENTRES_OF_EXCELLENCE` contains nine entries:
 
 1. `general-surgery-urology`
 2. `obstetrics-gynaecology`
 3. `neurosurgery`
 4. `general-internal-medicine`
+5. `ophthalmology`
+6. `cardiology`
+7. `blood-bank`
+8. `dialysis`
+9. `hdu`
 
-The four centres are:
+The original four centres are:
 
 - General & Laparoscopic Surgery & Urology
 - Obstetrics & Gynaecology
@@ -189,7 +210,7 @@ The four centres are:
 7. `emergency-general-medicine-rmo`
 8. `general-specialist-care`
 
-The combined `departments` array is four centres followed by eight specialities.
+The `centreListings` array combines nine centres with eight specialities. The `departments` array still contains the original four centres and eight specialities for doctor filters and booking. The five additions use `enquiryOnly` and link to `/contact` pending verification of dedicated doctor assignments.
 
 Each department includes:
 
@@ -337,8 +358,8 @@ Blog behavior:
 - Frosted sticky header with scroll-shadow behavior.
 - Active-route detection.
 - Desktop About, Centres of Excellence, Specialities, Doctors, Health Blog, and Careers-style navigation.
-- Centres mega-menu uses the first four departments.
-- Specialities mega-menu uses the remaining departments plus a diagnostics/laboratory item.
+- Centres mega-menu lists all nine centres.
+- Specialities mega-menu uses the eight specialities plus a diagnostics/laboratory item.
 - Mobile drawer with animated/open-close handling, expanded menu sections, emergency call, and OPD booking.
 - Locks body scroll and closes on Escape while open.
 
@@ -373,11 +394,28 @@ Blog behavior:
 - Hospital overview and exterior image.
 - Four trust cards/milestones for accreditation, patient safety, trauma, and 24/7 service.
 
+### Homepage carousel measurements
+
+Both tables below use local production builds in headless Chrome at device scale factor 1. Heights are rounded CSS pixels for the full `#centres` and `#doctors` sections, including padding, headings, controls and content, after fonts and images loaded.
+
 ### `CentresOfExcellence.tsx`
 
-- Four-care-centre tab interface.
-- Description, procedures, local image, fallback icon, and consultation CTA.
-- Uses the first four departments.
+- A manual single-row carousel replaced the original 17-card grid. It shows two cards below 640px, three from 640px, five from 1024px and six from 1376px. It preserves the order and icons from `src/components/ui/departmentIcons.ts`.
+- Buttons page through the row without changing the chosen service. Touch scrolling, arrow keys, Home, End and the “Explore All 17 Specialties” dialog support navigation. Direct links reveal the selected card. There is no autoplay.
+- The compact panel maintains a 16:9 image area. The descriptions share one grid cell to reserve the height of the longest entry while displaying only the selected content.
+- Production checks covered all 17 selections at seven widths, 16 responsive widths and all 17 footer fragments in Chrome. TypeScript and the build passed. ESLint reported the two existing image warnings.
+- Each `/#centre-<id>` link opens the matching panel with an image or medical icon and the appropriate enquiry or consultation action.
+
+The 119 selection checks covered 320, 390, 640, 768, 1024, 1280 and 1440px. Titles, decoded images and enquiry actions matched each service. Section height stayed stable across selections with no page overflow. Card visibility passed at 16 widths from 320 to 1920px, including each breakpoint. Both arrows worked at four widths. Simulated swipe, keyboard controls, the specialty list and appointment dialog also passed without submitting a form.
+
+The baseline was commit `69e4820`. Both measurements used General & Laparoscopic Surgery & Urology. The old tablet and phone grids had six and nine rows respectively.
+
+| Viewport | Visible cards | Before | After | Saved | Reduction |
+|---|---:|---:|---:|---:|---:|
+| 1440 × 900 | 6 | 1,271 px | 709 px | 562 px | 44.2% |
+| 1280 × 800 | 5 | 1,271 px | 709 px | 562 px | 44.2% |
+| 768 × 1024 | 3 | 1,799 px | 780 px | 1,019 px | 56.6% |
+| 390 × 844 | 2 | 2,546 px | 992 px | 1,554 px | 61.0% |
 
 ### `HospitalStatsBar.tsx`
 
@@ -386,10 +424,21 @@ Blog behavior:
 
 ### `DoctorsDirectory.tsx`
 
-- Department filters.
-- Desktop grid and mobile snap carousel.
-- Preselected OPD appointment from selected doctor.
-- Shared carousel controls.
+- The homepage replaced its desktop and tablet grids and earlier phone scroller with a single manual carousel. It shows four cards from 1376px, three from 1024px, two from 640px and one with a next-card preview below 640px when multiple matches exist. No autoplay or looping.
+- All 12 doctors retain their original order, photographs, names, titles, qualifications, highlights and schedules. Top-aligned 4:3 Next.js portraits, equal card heights, aligned appointment buttons and the Director and Managing Director badges use the shared doctor data.
+- A specialty dropdown replaces the horizontal filter pills. Changing the specialty resets to the first match. A live range counts fully visible doctors. Previous and next buttons, touch scrolling, Left, Right, Home and End support navigation. View All Doctors opens the unchanged searchable `/doctors` directory.
+- The homepage section reserves space for the fixed contact buttons where necessary. No shared controls, other sections, routes or booking logic changed in this pass.
+- Chrome checks at 22 widths from 320px to 1920px verified the card count, equal heights, button alignment and no page overflow. Tested all specialty options, reset behavior, navigation limits and keyboard controls at four widths. Verified simulated swipe and the directory link. All 12 portraits, profile details and appointment doctor/department selections passed at both 390px and 1440px without form submission.
+- TypeScript and the production build passed. ESLint reported only the existing image warnings in `InsuranceAndTPA.tsx` and `Footer.tsx`. Browser emulation does not cover physical-device or cross-browser testing.
+
+The doctors baseline included the updated Centres of Excellence carousel. Both measurements used All specialists with the first doctor in view. The tablet layout previously had six rows. The phone layout already used a single row, limiting the reduction while retaining full profile details and booking controls.
+
+| CSS viewport | Visible cards after | Before | After | Height saved | Reduction |
+|---|---|---:|---:|---:|---:|
+| 1440 × 900 | 4 | 3,070 px | 832 px | 2,238 px | 72.9% |
+| 1280 × 800 | 3 | 3,070 px | 854 px | 2,216 px | 72.2% |
+| 768 × 1024 | 2 | 4,112 px | 783 px | 3,329 px | 81.0% |
+| 390 × 844 | 1 + preview | 948 px | 833 px | 115 px | 12.1% |
 
 ### `CallbackBanner.tsx`
 
@@ -607,6 +656,12 @@ All 12 are under `/images/assets/doctor/`:
 
 All department/speciality WebP assets are under `/images/assets/centres-of-excellence/`, including surgery, obstetrics, neurosurgery, medicine, nephrology, orthopaedics, paediatrics, dentistry, anaesthesiology, maxillofacial surgery, emergency care, general specialist care, and supporting diagnostic/`our_spaciality` assets.
 
+### Specialty banner update on 2026-12-12
+
+- Converted the five supplied illustrations to 1600 × 900 WebP files (16:9, 529,268 bytes combined). Ophthalmology, Cardiology, Blood Bank, Dialysis and HDU use `ophthalmology.webp`, `cardiology.webp`, `blood-bank.webp`, `dialysis.webp` and `hdu.webp` respectively. The original 12 specialty assets are unchanged.
+- The homepage reads descriptive `imageAlt` values from `hospitalData.ts`. The existing `DepartmentBanner` renders all 17 images with Next.js Image and `object-contain`. The new images are illustrative and do not establish staff identities or facility details. All five new services remain enquiry-only.
+- All 51 production preview checks passed in Chrome at 1440px, 390px and 320px. Each selection loaded the expected optimized asset with alt text, a matching panel and no horizontal overflow. Mobile widths were simulated. TypeScript and the production build passed. ESLint reported only the two existing image warnings.
+
 ### Cashless/TPA images
 
 12 local partner images are under `/images/assets/cashless&tpa_empanelment/`, one per configured partner.
@@ -615,7 +670,7 @@ All department/speciality WebP assets are under `/images/assets/centres-of-excel
 
 Six PNG cover files are under `/images/blogs/`, matching all blog slugs.
 
-No dedicated interior ICU/NICU/dialysis/OT gallery asset set is implemented or confirmed in the repository.
+The gallery uses 20 WebP files in `public/images/hospital_gallery/`, including ICU and NICU images. Confirm image approvals before launch.
 
 ## 13. Configuration and Tooling
 
@@ -672,6 +727,7 @@ No dedicated interior ICU/NICU/dialysis/OT gallery asset set is implemented or c
 - `src/app/blogs/[slug]/page.tsx`
 - `src/app/careers/page.tsx`
 - `src/app/contact/page.tsx`
+- `src/app/gallery/page.tsx`
 - `src/app/doctors/page.tsx`
 - `src/app/privacy/page.tsx`
 - `src/app/terms/page.tsx`
@@ -709,8 +765,11 @@ The routes use `src/components/Portal.tsx`. The older dashboard components and s
 - `HospitalStatsBar.tsx`
 - `InsuranceAndTPA.tsx`
 - `TestimonialsAndTPA.tsx`
+- `HospitalGallery.tsx`
 
 ### Feature pages
+
+- `src/components/gallery/` contains `GalleryBrowser.tsx`, `GalleryImageCard.tsx` and `GalleryLightbox.tsx`.
 
 - `components/about/AppointmentCta.tsx`
 - `components/blogs/BlogArticleCard.tsx`
@@ -742,6 +801,7 @@ Critical blockers:
 
 Data needing approval:
 
+- Verify dedicated doctor assignments for the five new services before enabling appointment selection for them.
 - Exact bed count and accreditation certificate details.
 - OPD desk number and doctor schedules/fees.
 - 12 specialist portraits and profile mappings.
@@ -756,6 +816,7 @@ Data needing approval:
 Implementation gaps:
 
 - Hiding FAQs in the CMS can leave the footer link without a target.
+- Complete cross-browser and physical-device testing. The responsive checks used simulated Chrome viewports.
 - Footer social icons do not point to distinct verified social URLs.
 - No `robots.txt`, `sitemap.xml`, structured JSON-LD, or metadata per hospital/doctor schema is implemented in the visible source.
 - No careers backend or resume upload/storage exists.
@@ -774,7 +835,7 @@ Before public launch:
 - Add sitemap, robots, canonical metadata, Open Graph metadata, and Hospital/MedicalClinic/Physician/FAQ JSON-LD.
 - Add 404, loading, and error states where useful.
 - Confirm all phone/WhatsApp links and number formatting.
-- Add interior facility photography and gallery content only after approval.
+- Confirm approval for existing and future gallery photography.
 - Recheck homepage anchors whenever CMS section visibility changes.
 - Reconcile the specification document with the implemented routes and remove stale roadmap counts.
 
@@ -790,6 +851,8 @@ Possible future dedicated endpoints beyond the current portal, enquiry, media an
 These routes do not exist now.
 
 ## 17. Documentation Guidance
+
+- Store temporary verification screenshots outside the repository or in the Git-ignored `.verification-screenshots/` directory. Record measurements and test outcomes here.
 
 - Use the route table above for dashboard paths and check `next.config.ts` for redirects.
 - `docs/fatma_hospital_master_project_development_specification.md` is a future architecture and requirements specification, not proof of implemented features.

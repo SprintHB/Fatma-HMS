@@ -17,14 +17,14 @@ export default function HeroSection() {
   const { openModal } = useHmsModals();
 
   return (
-    <section className="relative overflow-hidden bg-slate-50 pb-10 pt-5 md:pb-12 md:pt-10 lg:pb-24 lg:pt-16">
+    <section className="relative overflow-hidden bg-slate-50 pb-10 pt-6 md:py-12 lg:py-16">
       <div className="section-wrap">
         <div className="grid items-center gap-5 lg:grid-cols-[1.02fr_.98fr] lg:gap-12">
-          <div className="relative z-10 py-0 lg:py-8">
+          <div className="relative z-10 min-w-0">
             <div style={{ animationDelay: "0ms" }} className="motion-safe:animate-fadeIn mb-4 inline-flex items-center gap-2 rounded-full border border-teal-100 bg-white px-3.5 py-2 text-xs font-bold tracking-wide text-brand-700 shadow-sm">
-              <ShieldCheck size={16} aria-hidden="true" /> {HOSPITAL_CONFIG.accreditationHeadline}
+              <ShieldCheck className="shrink-0" size={16} aria-hidden="true" /> {HOSPITAL_CONFIG.accreditationHeadline}
             </div>
-            <h1 style={{ animationDelay: "80ms" }} className="motion-safe:animate-fadeIn font-display max-w-2xl text-[2.25rem] font-extrabold leading-[1.08] tracking-[-.045em] text-slate-900 sm:text-5xl lg:text-[3.55rem]">
+            <h1 style={{ animationDelay: "80ms" }} className="motion-safe:animate-fadeIn font-display max-w-2xl text-[clamp(2rem,5vw,3.55rem)] font-extrabold leading-[1.08] tracking-[-.045em] text-slate-900 sm:text-[clamp(2.75rem,4.5vw,3.55rem)]">
               {homepage.heading}<span className="text-brand-700">{homepage.accent}</span>
             </h1>
             <p style={{ animationDelay: "160ms" }} className="motion-safe:animate-fadeIn mt-4 max-w-xl text-base leading-7 text-slate-600 sm:mt-6 sm:text-lg sm:leading-8">
@@ -53,13 +53,13 @@ export default function HeroSection() {
                 quality={68} sizes="(max-width: 1023px) 100vw, (max-width: 1280px) 50vw, 620px"
                 className="object-cover object-center"
               />
-              <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-slate-900/[0.02] via-transparent to-slate-900/30" />
+              <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-slate-900/[0.02] via-transparent to-slate-900/70" />
               <div className="absolute inset-x-0 bottom-0 p-4 text-white sm:p-8">
                 <p className="text-xs font-bold uppercase tracking-[.18em] text-teal-100">Care that puts you first</p>
                 <p className="mt-1 max-w-sm text-base font-bold leading-snug sm:mt-2 sm:text-2xl">A team by your side, every step of the way.</p>
               </div>
-              <div className="absolute right-4 top-4 flex items-center gap-2 rounded-xl bg-white px-3 py-2.5 shadow-md sm:right-6 sm:top-6 sm:px-4">
-                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-teal-50 text-brand-700"><HeartPulse size={19} /></span>
+              <div className="absolute right-3 top-3 flex items-center gap-2 rounded-xl bg-white px-2 py-1.5 sm:py-2.5 shadow-md sm:right-6 sm:top-6 sm:px-4">
+                <span className="hidden h-9 w-9 items-center justify-center rounded-lg bg-teal-50 text-brand-700 sm:flex"><HeartPulse size={19} /></span>
                 <span><strong className="block text-sm text-slate-900">24/7</strong><span className="text-[11px] text-slate-500">Emergency care</span></span>
               </div>
             </div>
@@ -67,13 +67,13 @@ export default function HeroSection() {
           </div>
         </div>
 
-        <div className="relative z-10 mt-6 grid grid-cols-2 gap-2.5 sm:mt-12 sm:gap-4 lg:-mt-3 lg:grid-cols-4">
+        <div className="relative z-10 mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {quickActions.map(({ title, description, icon: Icon, action, href }) => {
-            const content = <><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-brand-700 transition group-hover:translate-x-1 group-hover:bg-brand-700 group-hover:text-white sm:h-12 sm:w-12 sm:rounded-xl"><Icon size={19} className="sm:h-[22px] sm:w-[22px]" /></span><span className="min-w-0 flex-1"><strong className="block text-xs font-bold text-slate-900 sm:text-sm">{title}</strong><span className="mt-0.5 block text-[10px] leading-4 text-slate-500 sm:mt-1 sm:text-xs">{description}</span></span><ArrowRight className="hidden shrink-0 text-slate-400 transition group-hover:translate-x-1 group-hover:text-brand-700 sm:block" size={17} /></>;
+            const content = <><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-brand-700 transition group-hover:translate-x-1 group-hover:bg-brand-700 group-hover:text-white sm:h-12 sm:w-12 sm:rounded-xl"><Icon size={19} className="sm:h-[22px] sm:w-[22px]" /></span><span className="min-w-0 flex-1"><strong className="block text-xs font-bold text-slate-900 sm:text-sm">{title}</strong><span className="mt-0.5 block text-[11px] leading-4 text-slate-500 sm:mt-1 sm:text-xs">{description}</span></span><ArrowRight className="hidden shrink-0 text-slate-400 transition group-hover:translate-x-1 group-hover:text-brand-700 sm:block" size={17} /></>;
             return href ? (
-              <a key={title} href={href} className="group flex min-h-[72px] items-center gap-2.5 rounded-xl border border-slate-200 bg-white p-3 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-teal-600/40 hover:bg-slate-50 hover:shadow-md sm:min-h-[88px] sm:gap-3 sm:rounded-2xl sm:p-5">{content}</a>
+              <a key={title} href={href} className="group quick-action">{content}</a>
             ) : (
-              <a key={title} href={`#open-${action}`} onClick={(event) => { event.preventDefault(); if (action) openModal(action); }} className="group flex min-h-[72px] w-full items-center gap-2.5 rounded-xl border border-slate-200 bg-white p-3 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-teal-600/40 hover:bg-slate-50 hover:shadow-md sm:min-h-[88px] sm:gap-3 sm:rounded-2xl sm:p-5">{content}</a>
+              <a key={title} href={`#open-${action}`} onClick={(event) => { event.preventDefault(); if (action) openModal(action); }} className="group quick-action">{content}</a>
             );
           })}
         </div>

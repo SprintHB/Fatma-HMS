@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Activity, ArrowRight, Baby, Bone, Heart, Scissors, Stethoscope } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useSite } from "@/lib/site-context";
 import { useHmsModals } from "@/components/modals/HmsModals";
 import PageHero from "@/components/ui/PageHero";
 import DepartmentBanner from "@/components/ui/DepartmentBanner";
-
-const iconMap = { heart: Heart, baby: Baby, bone: Bone, scissors: Scissors, activity: Activity, stethoscope: Stethoscope };
+import { departmentIcons as iconMap } from "@/components/ui/departmentIcons";
 
 export default function SpecialitiesPage() {
   const { SPECIALITIES, hospitalImages } = useSite();
@@ -17,10 +16,15 @@ export default function SpecialitiesPage() {
   const ActiveIcon = iconMap[active.icon];
 
   useEffect(() => {
-    const requestedId = window.location.hash.slice(1);
-    if (SPECIALITIES.some((department) => department.id === requestedId)) {
-      setActiveId(requestedId);
+    function selectFromHash() {
+      const requestedId = window.location.hash.slice(1);
+      if (SPECIALITIES.some(({ id }) => id === requestedId)) {
+        setActiveId(requestedId);
+      }
     }
+    selectFromHash();
+    window.addEventListener("hashchange", selectFromHash);
+    return () => window.removeEventListener("hashchange", selectFromHash);
   }, [SPECIALITIES]);
 
   return (
@@ -32,7 +36,7 @@ export default function SpecialitiesPage() {
       breadcrumbLabel="Specialities"
       variant="specialities"
     />
-    <section id="specialities" className="bg-slate-50 py-10 md:py-20">
+    <section id="specialities" className="bg-slate-50 section-space">
       <div className="section-wrap">
         <div className="mx-auto max-w-2xl text-center">
           <p className="eyebrow">Specialist care, connected</p>
@@ -52,6 +56,7 @@ export default function SpecialitiesPage() {
                 key={department.id}
                 onClick={(event) => {
                   setActiveId(department.id);
+                  window.history.replaceState(window.history.state, "", `#${department.id}`);
                   const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
                   event.currentTarget.scrollIntoView({ behavior, block: "nearest" });
                 }}

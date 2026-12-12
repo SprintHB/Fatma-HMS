@@ -10,3 +10,4 @@ coverage
 
 .hms/
 .next-test/
+/.verification-screenshots/

@@ -1,37 +1,28 @@
 "use client";
-import Image from "next/image";
 
+import Image from "next/image";
 import Link from "next/link";
 import {
-  Ambulance,
   ArrowRight,
-  Baby,
   BadgeCheck,
   BedDouble,
-  Bone,
-  Brain,
-  BriefcaseMedical,
   ChevronRight,
   Clock,
   ExternalLink,
   Facebook,
-  HeartPulse,
   Instagram,
   Linkedin,
   MapPin,
   MessageCircle,
   Phone,
-  ScanFace,
-  Scissors,
   ShieldCheck,
-  Smile,
-  Stethoscope,
-  Syringe,
   Youtube,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import BrandEmblem from "@/components/layout/BrandEmblem";
+import { departmentIcons } from "@/components/ui/departmentIcons";
 import { useSite } from "@/lib/site-context";
+import { centreHref } from "@/data/hospitalData";
 import { useHmsModals } from "@/components/modals/HmsModals";
 
 const socialLinks = [
@@ -48,25 +39,10 @@ const trustPills = [
   { label: "Cashless Insurance & TPA", icon: ShieldCheck },
 ] satisfies { label: string; icon: LucideIcon }[];
 
-const departmentIcons: Record<string, LucideIcon> = {
-  "general-surgery-urology": Scissors,
-  "obstetrics-gynaecology": Baby,
-  neurosurgery: Brain,
-  "general-internal-medicine": Stethoscope,
-  nephrology: HeartPulse,
-  orthopaedics: Bone,
-  paediatrics: Baby,
-  "dentistry-critical-care": Smile,
-  "anaesthesiology-critical-care": Syringe,
-  "oral-maxillofacial-surgery": ScanFace,
-  "emergency-general-medicine-rmo": Ambulance,
-  "general-specialist-care": BriefcaseMedical,
-};
-
 
 
 export default function Footer() {
-  const { departments, HOSPITAL_CONFIG } = useSite();
+  const { centreListings, HOSPITAL_CONFIG } = useSite();
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(HOSPITAL_CONFIG.address)}`;
   const { openModal } = useHmsModals();
 
@@ -101,7 +77,7 @@ export default function Footer() {
               {trustPills.map(({ label, icon: Icon }) => (
                 <span
                   key={label}
-                  className="flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/95 px-3 py-1.5 text-[11px] font-medium text-slate-700 shadow-2xs"
+                  className="flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/95 px-3 py-1.5 text-[11px] font-medium text-slate-700 shadow-sm"
                 >
                   <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-teal-700 text-white">
                     <Icon size={12} aria-hidden="true" />
@@ -127,14 +103,14 @@ export default function Footer() {
           <div>
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">Centres of Excellence</h2>
             <ul className="mt-4 space-y-2">
-              {departments.map((department) => {
-                const DepartmentIcon = departmentIcons[department.id] ?? Stethoscope;
+              {centreListings.map((department) => {
+                const DepartmentIcon = departmentIcons[department.icon];
                 return (
                   <li key={department.id}>
-                    <Link prefetch={false} href="/#centres" className="inline-flex items-start gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700">
+                    <a href={centreHref(department.id)} className="inline-flex items-start gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700">
                       <DepartmentIcon size={14} className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-600" aria-hidden="true" />
                       <span>{department.name}</span>
-                    </Link>
+                    </a>
                   </li>
                 );
               })}
@@ -145,6 +121,7 @@ export default function Footer() {
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">Quick Links</h2>
             <ul className="mt-4 space-y-2">
               <li><Link prefetch={false} href="/doctors" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />Doctors Directory</Link></li>
+              <li><Link prefetch={false} href="/gallery" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />Gallery</Link></li>
               <li><Link prefetch={false} href="/careers" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />Careers</Link></li>
               <li><Link prefetch={false} href="/blogs" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />Health Blog</Link></li>
               <li><Link prefetch={false} href="/#health-packages" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />Health Packages</Link></li>
@@ -179,7 +156,7 @@ export default function Footer() {
               <p className="mt-2 text-xs font-bold leading-5 text-slate-800">{HOSPITAL_CONFIG.opdTimings}</p>
               <p className="mt-1 text-xs leading-5 text-slate-600">{HOSPITAL_CONFIG.opdScheduleNote}</p>
             </div>
-            <a href={mapsUrl} target="_blank" rel="noopener noreferrer" aria-label="Open Fatma Hospital location in Google Maps" className="group relative mt-4 flex h-28 overflow-hidden rounded-xl border border-slate-200/90 bg-white/95 shadow-2xs">
+            <a href={mapsUrl} target="_blank" rel="noopener noreferrer" aria-label="Open Fatma Hospital location in Google Maps" className="group relative mt-4 flex h-28 overflow-hidden rounded-xl border border-slate-200/90 bg-white/95 shadow-sm">
               <span aria-hidden="true" className="absolute inset-0 opacity-60" style={{ backgroundImage: "linear-gradient(#e2e8f0 1px, transparent 1px), linear-gradient(90deg, #e2e8f0 1px, transparent 1px)", backgroundSize: "24px 24px" }} />
               <span className="absolute left-1/2 top-[25%] flex h-9 w-9 -translate-x-1/2 items-center justify-center rounded-full border border-teal-100 bg-teal-50 text-teal-700 shadow-sm transition group-hover:-translate-y-1">
                 <MapPin size={17} aria-hidden="true" />

@@ -48,7 +48,10 @@ export function catalog(overrides: Partial<typeof defaults> = {}) {
   const data = { ...defaults, ...overrides };
   return {
     ...data,
-    departments: [...data.CENTRES_OF_EXCELLENCE, ...data.SPECIALITIES],
+    centreListings: [...data.CENTRES_OF_EXCELLENCE, ...data.SPECIALITIES],
+    departments: [...data.CENTRES_OF_EXCELLENCE, ...data.SPECIALITIES].filter(
+      (d) => !d.enquiryOnly,
+    ),
   };
 }
 export type Catalog = ReturnType<typeof catalog>;

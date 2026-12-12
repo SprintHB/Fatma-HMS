@@ -26,7 +26,7 @@ export default function CallbackBanner() {
   }
 
   return (
-    <section className="bg-brand-700 py-10 md:py-20">
+    <section className="bg-brand-700 section-space">
       <div className="section-wrap">
         <div className="grid gap-6 lg:grid-cols-[.8fr_1.2fr] lg:items-center lg:gap-12">
           <div className="text-white">

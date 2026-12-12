@@ -78,17 +78,17 @@ export function AppointmentForm({
           Our team will call to confirm your preferred time.
         </p>
         <div className="my-6 rounded-xl bg-slate-50 p-4 text-left text-sm">
-          <p>
+          <p className="flex flex-wrap justify-between gap-x-3">
             <span className="text-slate-500">Reference token</span>
-            <strong className="float-right text-brand-700">{token}</strong>
+            <strong className="text-brand-700">{token}</strong>
           </p>
-          <p className="mt-3">
+          <p className="mt-3 flex flex-wrap justify-between gap-x-3">
             <span className="text-slate-500">Doctor</span>
-            <strong className="float-right">{selected?.name}</strong>
+            <strong>{selected?.name}</strong>
           </p>
-          <p className="mt-3">
+          <p className="mt-3 flex flex-wrap justify-between gap-x-3">
             <span className="text-slate-500">Hospital</span>
-            <strong className="float-right">{HOSPITAL_CONFIG.name}</strong>
+            <strong>{HOSPITAL_CONFIG.name}</strong>
           </p>
         </div>
         <button type="button" className="btn-primary w-full" onClick={onClose}>

@@ -82,7 +82,7 @@ export default function InsuranceAndTPA() {
     : CASHLESS_PARTNERS.filter((partner) => partner.category === activeCategory);
 
   return (
-    <section id="insurance" className="border-t border-slate-200 bg-white py-8 md:py-14">
+    <section id="insurance" className="border-t border-slate-200 bg-white section-compact">
       <div className="section-wrap">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>

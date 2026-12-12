@@ -9,7 +9,7 @@ export default function TestimonialsAndTPA() {
   const { HOSPITAL_CONFIG, testimonials } = useSite();
   const trackRef = useRef<HTMLDivElement>(null);
   return (
-    <section id="testimonials" className="bg-white py-10 md:py-20">
+    <section id="testimonials" className="bg-white section-space">
       <div className="section-wrap">
         <div className="mx-auto max-w-2xl text-center">
           <p className="eyebrow">Kind words from our community</p>

@@ -174,7 +174,7 @@ function ModalShell({
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-heading"
-        className={`relative max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl transition-all duration-200 ease-out sm:p-8 ${isOpen ? "animate-modalIn scale-100 opacity-100" : "scale-95 opacity-0"}`}
+        className={`dialog-panel relative w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl transition-[opacity,transform] duration-200 ease-out ${isOpen ? "animate-modalIn scale-100 opacity-100" : "scale-95 opacity-0"}`}
       >
         <button
           type="button"

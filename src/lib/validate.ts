@@ -95,7 +95,7 @@ export function validate(section: Section, value: unknown, data: Catalog) {
   );
   check(
     next.DOCTORS.every((d) =>
-      departments.some((dep) => dep.id === d.departmentId),
+      departments.some((dep) => !dep.enquiryOnly && dep.id === d.departmentId),
     ),
     "A doctor references a missing department.",
   );
@@ -105,9 +105,25 @@ export function validate(section: Section, value: unknown, data: Catalog) {
   );
   check(
     departments.every((d) =>
-      ["heart", "baby", "bone", "scissors", "activity", "stethoscope"].includes(
-        d.icon,
-      ),
+      [
+        "heart",
+        "baby",
+        "bone",
+        "scissors",
+        "activity",
+        "stethoscope",
+        "eye",
+        "cardiac",
+        "blood",
+        "dialysis",
+        "monitoring",
+        "brain",
+        "smile",
+        "syringe",
+        "face",
+        "ambulance",
+        "medical",
+      ].includes(d.icon),
     ),
     "Unknown department icon.",
   );

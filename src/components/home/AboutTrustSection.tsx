@@ -13,7 +13,7 @@ export default async function AboutTrustSection() {
     { icon: HeartHandshake, title: "24/7 Trauma & Accidental Care", description: "ICU, Level-2 NICU and 24-hour dialysis support for critical care needs." },
   ];
   return (
-    <section id="about" className="bg-white py-10 md:py-20">
+    <section id="about" className="bg-white section-space">
       <div className="section-wrap">
         <div className="grid gap-8 lg:grid-cols-[.9fr_1.1fr] lg:items-center lg:gap-20">
           <div className="relative">

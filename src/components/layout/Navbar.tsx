@@ -4,37 +4,21 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Activity,
   ArrowRight,
-  Baby,
-  Bone,
   CalendarDays,
   ChevronDown,
   FileText,
   FlaskConical,
-  Heart,
   Menu,
   Phone,
-  Scissors,
-  Stethoscope,
   X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import BrandEmblem from "@/components/layout/BrandEmblem";
-import { type Department } from "@/data/hospitalData";
 import { useSite } from "@/lib/site-context";
+import { centreHref } from "@/data/hospitalData";
 import { useHmsModals } from "@/components/modals/HmsModals";
-
-const departmentIcons: Record<Department["icon"], LucideIcon> = {
-  heart: Heart,
-  baby: Baby,
-  bone: Bone,
-  scissors: Scissors,
-  activity: Activity,
-  stethoscope: Stethoscope,
-};
-
-
+import { departmentIcons } from "@/components/ui/departmentIcons";
 
 
 
@@ -51,6 +35,14 @@ type NavbarMenu = {
   links: readonly { label: string; href: string }[];
 };
 
+// Native fragment navigation fires hashchange when switching services on the same page.
+function SpecialtyLink({ href, ...props }: React.ComponentPropsWithoutRef<"a"> & { href: string }) {
+  if (href.startsWith("/#centre-") || href.startsWith("/specialities#")) {
+    return <a href={href} {...props} />;
+  }
+  return <Link href={href} {...props} />;
+}
+
 function MegaMenu({
   items,
   onBook,
@@ -60,11 +52,11 @@ function MegaMenu({
 }) {
   const { HOSPITAL_CONFIG } = useSite();
   return (
-    <div className="invisible absolute left-1/2 top-full z-[70] w-[560px] max-w-[calc(100vw-2rem)] -translate-x-1/2 scale-95 pt-3 opacity-0 transition-all duration-200 ease-out group-hover:visible group-hover:scale-100 group-hover:opacity-100 group-focus-within:visible group-focus-within:scale-100 group-focus-within:opacity-100">
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xl">
+    <div className="invisible absolute left-1/2 top-full z-[70] w-[600px] max-w-[calc(100vw-2rem)] -translate-x-1/2 scale-95 pt-3 opacity-0 transition-all duration-200 ease-out group-hover:visible group-hover:scale-100 group-hover:opacity-100 group-focus-within:visible group-focus-within:scale-100 group-focus-within:opacity-100">
+      <div className="max-h-[calc(100dvh-10rem)] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-5 shadow-xl">
         <div className="grid grid-cols-2 gap-3">
           {items.map(({ id, title, subtitle, href, icon: Icon }) => (
-            <Link
+            <SpecialtyLink
               key={id}
               href={href}
               className="group/item flex min-w-0 items-center gap-3 rounded-xl p-2.5 transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-700"
@@ -73,10 +65,10 @@ function MegaMenu({
                 <Icon size={19} aria-hidden="true" />
               </span>
               <span className="min-w-0">
-                <span className="block truncate text-[13px] font-semibold text-slate-900 group-hover/item:text-teal-700">{title}</span>
+                <span className="block text-[13px] font-semibold text-slate-900 group-hover/item:text-teal-700">{title}</span>
                 <span className="mt-0.5 block truncate text-[11px] leading-4 text-slate-500">{subtitle}</span>
               </span>
-            </Link>
+            </SpecialtyLink>
           ))}
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50 px-4 py-3">
@@ -110,16 +102,17 @@ function AboutMenu({ item }: { item: NavbarMenu }) {
 }
 
 export default function Navbar() {
-  const { departments, HOSPITAL_CONFIG, navigation } = useSite();
-  const centreMenu = departments.slice(0, 4).map((department) => ({
+  const { CENTRES_OF_EXCELLENCE, HOSPITAL_CONFIG, navigation, SPECIALITIES } = useSite();
+  const centreMenu = CENTRES_OF_EXCELLENCE.map((department) => ({
     id: department.id,
     title: department.name,
     subtitle: department.description,
-    href: "/#centres",
+    href: centreHref(department.id),
     icon: departmentIcons[department.icon],
   }));
+
   const specialityMenu = [
-    ...departments.slice(4).map((department) => ({
+    ...SPECIALITIES.map((department) => ({
       id: department.id,
       title: department.name,
       subtitle: department.description,
@@ -192,8 +185,8 @@ export default function Navbar() {
   };
 
   return (
-    <header className={`sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur-md transition-shadow duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${isScrolled ? "shadow-[0_4px_20px_-8px_rgba(15,23,42,0.1)]" : "shadow-none"}`}>
-      <div className="mx-auto flex h-[76px] max-w-7xl items-center justify-between gap-4 px-5 sm:px-6">
+    <header className={`sticky top-0 z-50 border-b border-slate-200/80 bg-white xl:bg-white/90 xl:backdrop-blur-md transition-shadow duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${isScrolled ? "shadow-[0_4px_20px_-8px_rgba(15,23,42,0.1)]" : "shadow-none"}`}>
+      <div className="section-wrap flex h-16 items-center justify-between gap-4 sm:h-[76px]">
         <Link
           href="/"
           aria-label="Fatma Hospital home"
@@ -207,7 +200,7 @@ export default function Navbar() {
           {navigation.map((item) => {
             const menuItems = item.label === "Centres of Excellence" ? centreMenu : specialityMenu;
             const isActive =
-              (item.label === "About Us" && (pathname === "/about" || pathname === "/careers")) ||
+              (item.label === "About Us" && (pathname === "/about" || pathname === "/careers" || pathname === "/gallery")) ||
               (item.label === "Centres of Excellence" && pathname === "/") ||
               (item.label === "Specialities" && pathname === "/specialities");
             return (
@@ -295,7 +288,7 @@ export default function Navbar() {
                         {item.links.map((link) => {
                           const isActive = isMobileLinkActive(link.href);
                           return (
-                            <Link
+                            <SpecialtyLink
                               onClick={closeMenu}
                               key={link.label}
                               href={link.href}
@@ -303,7 +296,7 @@ export default function Navbar() {
                               className={`block rounded-lg px-3 py-2.5 text-sm transition-colors ${isActive ? "bg-teal-50 text-teal-800" : "text-slate-600 hover:bg-slate-50 hover:text-teal-700"}`}
                             >
                               {link.label}
-                            </Link>
+                            </SpecialtyLink>
                           );
                         })}
                       </div>

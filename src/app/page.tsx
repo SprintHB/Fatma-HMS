@@ -23,6 +23,7 @@ import TestimonialsAndTPA from "@/components/home/TestimonialsAndTPA";
 import HealthBlogPreview from "@/components/home/HealthBlogPreview";
 import FaqSection from "@/components/home/FaqSection";
 import InsuranceAndTPA from "@/components/home/InsuranceAndTPA";
+import HospitalGallery from "@/components/home/HospitalGallery";
 
 export default async function HomePage() {
   const {
@@ -56,6 +57,7 @@ export default async function HomePage() {
           {sections.includes("DoctorsDirectory") && <DoctorsDirectory />}
           {sections.includes("CallbackBanner") && <CallbackBanner />}
           {sections.includes("HealthPackages") && <HealthPackages />}
+          {sections.includes("Gallery") && <HospitalGallery />}
           {sections.includes("TestimonialsAndTPA") && <TestimonialsAndTPA />}
           {sections.includes("HealthBlogPreview") && <HealthBlogPreview />}
           {sections.includes("FaqSection") && <FaqSection />}
