@@ -383,10 +383,28 @@ Blog behavior:
 - Hospital overview and exterior image.
 - Four trust cards/milestones for accreditation, patient safety, trauma, and 24/7 service.
 
+### Homepage carousel measurements
+
+Both tables below use local production builds in headless Chrome at device scale factor 1. Heights are rounded CSS pixels for the full `#centres` and `#doctors` sections, including padding, headings, controls and content, after fonts and images loaded.
+
 ### `CentresOfExcellence.tsx`
 
-- A responsive grid of 17 cards uses shared icons from `src/components/ui/departmentIcons.ts`.
+- A manual single-row carousel replaced the original 17-card grid. It shows two cards below 640px, three from 640px, five from 1024px and six from 1376px. It preserves the order and icons from `src/components/ui/departmentIcons.ts`.
+- Buttons page through the row without changing the chosen service. Touch scrolling, arrow keys, Home, End and the “Explore All 17 Specialties” dialog support navigation. Direct links reveal the selected card. There is no autoplay.
+- The compact panel maintains a 16:9 image area. The descriptions share one grid cell to reserve the height of the longest entry while displaying only the selected content.
+- Production checks covered all 17 selections at seven widths, 16 responsive widths and all 17 footer fragments in Chrome. TypeScript and the build passed. ESLint reported the two existing image warnings.
 - Each `/#centre-<id>` link opens the matching panel with an image or medical icon and the appropriate enquiry or consultation action.
+
+The 119 selection checks covered 320, 390, 640, 768, 1024, 1280 and 1440px. Titles, decoded images and enquiry actions matched each service. Section height stayed stable across selections with no page overflow. Card visibility passed at 16 widths from 320 to 1920px, including each breakpoint. Both arrows worked at four widths. Simulated swipe, keyboard controls, the specialty list and appointment dialog also passed without submitting a form.
+
+The baseline was commit `69e4820`. Both measurements used General & Laparoscopic Surgery & Urology. The old tablet and phone grids had six and nine rows respectively.
+
+| Viewport | Visible cards | Before | After | Saved | Reduction |
+|---|---:|---:|---:|---:|---:|
+| 1440 × 900 | 6 | 1,271 px | 709 px | 562 px | 44.2% |
+| 1280 × 800 | 5 | 1,271 px | 709 px | 562 px | 44.2% |
+| 768 × 1024 | 3 | 1,799 px | 780 px | 1,019 px | 56.6% |
+| 390 × 844 | 2 | 2,546 px | 992 px | 1,554 px | 61.0% |
 
 ### `HospitalStatsBar.tsx`
 
@@ -395,10 +413,21 @@ Blog behavior:
 
 ### `DoctorsDirectory.tsx`
 
-- Department filters.
-- Desktop grid and mobile snap carousel.
-- Preselected OPD appointment from selected doctor.
-- Shared carousel controls.
+- The homepage replaced its desktop and tablet grids and earlier phone scroller with a single manual carousel. It shows four cards from 1376px, three from 1024px, two from 640px and one with a next-card preview below 640px when multiple matches exist. No autoplay or looping.
+- All 12 doctors retain their original order, photographs, names, titles, qualifications, highlights and schedules. Top-aligned 4:3 Next.js portraits, equal card heights, aligned appointment buttons and the Director and Managing Director badges use the shared doctor data.
+- A specialty dropdown replaces the horizontal filter pills. Changing the specialty resets to the first match. A live range counts fully visible doctors. Previous and next buttons, touch scrolling, Left, Right, Home and End support navigation. View All Doctors opens the unchanged searchable `/doctors` directory.
+- The homepage section reserves space for the fixed contact buttons where necessary. No shared controls, other sections, routes or booking logic changed in this pass.
+- Chrome checks at 22 widths from 320px to 1920px verified the card count, equal heights, button alignment and no page overflow. Tested all specialty options, reset behavior, navigation limits and keyboard controls at four widths. Verified simulated swipe and the directory link. All 12 portraits, profile details and appointment doctor/department selections passed at both 390px and 1440px without form submission.
+- TypeScript and the production build passed. ESLint reported only the existing image warnings in `InsuranceAndTPA.tsx` and `Footer.tsx`. Browser emulation does not cover physical-device or cross-browser testing.
+
+The doctors baseline included the updated Centres of Excellence carousel. Both measurements used All specialists with the first doctor in view. The tablet layout previously had six rows. The phone layout already used a single row, limiting the reduction while retaining full profile details and booking controls.
+
+| CSS viewport | Visible cards after | Before | After | Height saved | Reduction |
+|---|---|---:|---:|---:|---:|
+| 1440 × 900 | 4 | 3,070 px | 832 px | 2,238 px | 72.9% |
+| 1280 × 800 | 3 | 3,070 px | 854 px | 2,216 px | 72.2% |
+| 768 × 1024 | 2 | 4,112 px | 783 px | 3,329 px | 81.0% |
+| 390 × 844 | 1 + preview | 948 px | 833 px | 115 px | 12.1% |
 
 ### `CallbackBanner.tsx`
 
@@ -830,6 +859,8 @@ Potential future API surface:
 These routes do not exist now.
 
 ## 17. Documentation Guidance
+
+- Store temporary verification screenshots outside the repository or in the Git-ignored `.verification-screenshots/` directory. Record measurements and test outcomes here.
 
 - Use the route table above for dashboard paths and check `next.config.ts` for redirects.
 - `docs/fatma_hospital_master_project_development_specification.md` is a future architecture and requirements specification, not proof of implemented features.
