@@ -4,7 +4,7 @@ import Navbar from "@/components/layout/Navbar";
 import TopUtilityBar from "@/components/layout/TopUtilityBar";
 import BlogsPageClient from "@/components/blogs/BlogsPageClient";
 import PageHero from "@/components/ui/PageHero";
-import { BLOG_POSTS } from "@/data/hospitalData";
+import { site } from "@/lib/store";
 import { toBlogCardPost } from "@/components/blogs/blogPostUtils";
 
 export const metadata: Metadata = {
@@ -13,11 +13,12 @@ export const metadata: Metadata = {
     "Doctor-reviewed health education from Fatma Hospital, Purnia, covering pregnancy, maternity, surgery and urology.",
 };
 
-export default function BlogsPage() {
+export default async function BlogsPage() {
+  const { BLOG_POSTS, DOCTORS } = (await site());
   const listingPosts = BLOG_POSTS
     .slice()
     .sort((first, second) => second.publishedAt.localeCompare(first.publishedAt))
-    .map(toBlogCardPost);
+    .map(post => toBlogCardPost(post, DOCTORS));
 
   return (
     <>

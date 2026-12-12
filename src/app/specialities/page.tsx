@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Activity, ArrowRight, Baby, Bone, Heart, Scissors, Stethoscope } from "lucide-react";
-import { SPECIALITIES, hospitalImages } from "@/data/hospitalData";
+import { useSite } from "@/lib/site-context";
 import { useHmsModals } from "@/components/modals/HmsModals";
 import PageHero from "@/components/ui/PageHero";
 import DepartmentBanner from "@/components/ui/DepartmentBanner";
@@ -10,6 +10,7 @@ import DepartmentBanner from "@/components/ui/DepartmentBanner";
 const iconMap = { heart: Heart, baby: Baby, bone: Bone, scissors: Scissors, activity: Activity, stethoscope: Stethoscope };
 
 export default function SpecialitiesPage() {
+  const { SPECIALITIES, hospitalImages } = useSite();
   const [activeId, setActiveId] = useState(SPECIALITIES[0].id);
   const { openModal } = useHmsModals();
   const active = SPECIALITIES.find((department) => department.id === activeId) ?? SPECIALITIES[0];
@@ -20,7 +21,7 @@ export default function SpecialitiesPage() {
     if (SPECIALITIES.some((department) => department.id === requestedId)) {
       setActiveId(requestedId);
     }
-  }, []);
+  }, [SPECIALITIES]);
 
   return (
     <>

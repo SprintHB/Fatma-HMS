@@ -1,26 +1,48 @@
+import { site } from "@/lib/store";
+import { SiteProvider } from "@/lib/site-context";
+export const dynamic = "force-dynamic";
 import type { Metadata } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import HmsModals from "@/components/modals/HmsModals";
 import { HOSPITAL_CONFIG } from "@/data/hospitalData";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
-const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta", display: "swap" });
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-jakarta",
+  preload: false,
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(HOSPITAL_CONFIG.websiteUrl),
   title: "Fatma Hospital | Purnea, Bihar",
-  description: "A complete multispeciality hospital with trauma centre in Line Bazar, Purnea, Bihar.",
+  description:
+    "A complete multispeciality hospital with trauma centre in Line Bazar, Purnea, Bihar.",
   icons: {
     icon: "/images/fatma_hospital_logo.webp",
   },
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
+  const { HOSPITAL_CONFIG, departments, DOCTORS, navigation } = await site();
   return (
     <html lang="en">
-      <body className={`${inter.variable} ${jakarta.variable} font-sans antialiased`}>
-        <HmsModals>{children}</HmsModals>
+      <body
+        className={`${inter.variable} ${jakarta.variable} font-sans antialiased`}
+      >
+        <SiteProvider
+          value={{ HOSPITAL_CONFIG, departments, DOCTORS, navigation }}
+        >
+          <HmsModals>{children}</HmsModals>
+        </SiteProvider>
       </body>
     </html>
   );

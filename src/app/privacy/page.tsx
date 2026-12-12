@@ -1,3 +1,4 @@
+import { site } from "@/lib/store";
 import type { Metadata } from "next";
 import LegalPageShell from "@/components/legal/LegalPageShell";
 
@@ -6,12 +7,13 @@ export const metadata: Metadata = {
   description: "Privacy information for the Fatma Hospital website.",
 };
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
   return (
     <LegalPageShell
       title="Privacy Policy"
       subtitle="Learn how information is intended to be handled when you use the Fatma Hospital website."
     >
+      {(await site()).legal.privacy ? <p className="whitespace-pre-wrap">{(await site()).legal.privacy}</p> : <>
       <section>
         <h2 className="text-xl font-bold text-slate-900">Draft status</h2>
         <p className="mt-3 text-sm leading-7 text-slate-600">
@@ -39,6 +41,7 @@ export default function PrivacyPage() {
           the hospital.
         </p>
       </section>
+      </>}
     </LegalPageShell>
   );
 }

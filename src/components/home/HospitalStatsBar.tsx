@@ -1,5 +1,5 @@
 import { BedDouble, CalendarDays, Stethoscope, UsersRound } from "lucide-react";
-import { hospitalStats } from "@/data/hospitalData";
+import { site } from "@/lib/store";
 import { AnimatedCounter, Reveal } from "@/components/ui/MotionPrimitives";
 
 const statIcons = {
@@ -9,7 +9,8 @@ const statIcons = {
   patients: UsersRound,
 };
 
-export default function HospitalStatsBar() {
+export default async function HospitalStatsBar() {
+  const { hospitalStats } = (await site());
   const revealDelays = [0, 75, 150, 225] as const;
 
   return (

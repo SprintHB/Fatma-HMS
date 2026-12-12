@@ -2,11 +2,12 @@
 
 import { useRef } from "react";
 import { Check, HeartPulse } from "lucide-react";
-import { healthPackages } from "@/data/hospitalData";
+import { useSite } from "@/lib/site-context";
 import { useHmsModals } from "@/components/modals/HmsModals";
 import CarouselControls from "@/components/ui/CarouselControls";
 
 export default function HealthPackages() {
+  const { healthPackages } = useSite();
   const { openModal } = useHmsModals();
   const trackRef = useRef<HTMLDivElement>(null);
   return (

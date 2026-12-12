@@ -5,7 +5,7 @@ import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import PageHero from "@/components/ui/PageHero";
 import AppointmentCta from "@/components/about/AppointmentCta";
-import { HOSPITAL_CONFIG } from "@/data/hospitalData";
+import { site } from "@/lib/store";
 
 export const metadata: Metadata = {
   title: "About Fatma Hospital | Purnea, Bihar",
@@ -21,7 +21,8 @@ const infrastructure = [
   "Modular Operating Theatre",
 ];
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const { HOSPITAL_CONFIG } = (await site());
   return (
     <>
       <TopUtilityBar />

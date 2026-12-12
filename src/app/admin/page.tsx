@@ -1,10 +1,5 @@
-import AdminDashboard from "@/components/portal/admin/AdminDashboard";
-
-export const metadata = {
-  title: "Admin Dashboard | Fatma Hospital",
-  description: "A permission-driven administration dashboard demo for Fatma Hospital.",
-};
-
-export default function AdminDashboardPage() {
-  return <AdminDashboard />;
+import Portal from "@/components/Portal";
+export const metadata = { title: "Admin portal | Fatma Hospital", robots: {index:false,follow:false} };
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string,string>> }) {
+  return <Portal area="admin" query={await searchParams} />;
 }

@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { BLOG_POSTS } from "@/data/hospitalData";
+import { site } from "@/lib/store";
 import BlogArticleCard from "@/components/blogs/BlogArticleCard";
 import { toBlogCardPost } from "@/components/blogs/blogPostUtils";
 
-export default function HealthBlogPreview() {
+export default async function HealthBlogPreview() {
+  const { BLOG_POSTS, DOCTORS } = (await site());
   const latestPosts = [...BLOG_POSTS]
     .sort((first, second) => second.publishedAt.localeCompare(first.publishedAt))
     .slice(0, 3)
-    .map(toBlogCardPost);
+    .map(post => toBlogCardPost(post, DOCTORS));
 
   return (
     <section className="bg-white py-10 md:py-16" aria-labelledby="health-blog-heading">

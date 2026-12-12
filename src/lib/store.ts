@@ -1,0 +1,221 @@
+import "server-only";
+import { db, rows, transaction } from "./database";
+export { db, rows, transaction };
+import {
+  randomBytes,
+  scryptSync,
+  timingSafeEqual,
+  createHash,
+} from "node:crypto";
+import { cookies } from "next/headers";
+import { cache } from "react";
+import { catalog, sections, type Section } from "./catalog";
+import {
+  initialRoles,
+  PERMISSION_DEFINITIONS,
+  type DataScope,
+} from "@/components/portal/admin/permissions";
+
+export const modules = {
+  opd: [
+    "OPD queue",
+    "opd.queue.read",
+    "opd.queue.write",
+    ["Waiting", "In consultation", "Complete"],
+  ],
+  appointments: [
+    "Appointments",
+    "appointments.book",
+    "appointments.book",
+    ["Requested", "Confirmed", "Completed", "Cancelled"],
+  ],
+  notes: [
+    "Clinical notes",
+    "clinical_notes.read_assigned",
+    "clinical_notes.write",
+    ["Recorded"],
+  ],
+  reports: [
+    "Lab reports",
+    "lab_reports.read_patient",
+    "lab_reports.upload",
+    ["Available"],
+  ],
+  beds: ["Beds", "beds.read", "beds.allocate", ["Allocated", "Released"]],
+  tpa: [
+    "Insurance & TPA",
+    "tpa_claims.read",
+    "tpa_claims.verify",
+    ["Pending", "Verified"],
+  ],
+  leads: [
+    "Website leads",
+    "leads.read",
+    "leads.update_status",
+    ["New", "Contacted", "Closed"],
+  ],
+} as const;
+export type Kind = keyof typeof modules;
+export const kinds = Object.keys(modules) as Kind[];
+export const grants = [
+  ...PERMISSION_DEFINITIONS.filter(
+    (p) =>
+      ![
+        "roles.create",
+        "roles.assign_permissions",
+        "users.assign_role",
+        "doctors.manage",
+      ].includes(p.code),
+  ),
+  ...sections.map((section) => ({
+    code: "cms." + section,
+    label: "Edit " + section,
+    module: "CMS",
+  })),
+  { code: "cms.publish", label: "Publish editable sections", module: "CMS" },
+  { code: "cms.media", label: "Manage public media", module: "CMS" },
+];
+export type Role = { id: string; name: string; grants: string };
+export type User = {
+  id: string;
+  name: string;
+  role: string;
+  dept: string;
+  enabled: number;
+};
+export type Actor = User & {
+  permissions: Record<string, DataScope>;
+  roleName: string;
+};
+export type Entry = {
+  id: string;
+  kind: Kind;
+  patient: string;
+  dept: string;
+  owner: string;
+  assigned: string;
+  detail: string;
+  status: string;
+  at: number;
+  attachment: number;
+};
+export type Revision = {
+  id: number;
+  section: Section;
+  content: string;
+  author: string;
+  at: number;
+  live: number | null;
+};
+let seeded: Promise<void> | undefined;
+export function seedRoles() {
+  return (seeded ??= transaction(async () => {
+    if (
+      (
+        await db
+          .prepare(
+            "INSERT INTO hms.settings VALUES('roles-seeded') ON CONFLICT DO NOTHING",
+          )
+          .run()
+      ).changes &&
+      !(await db.prepare("SELECT 1 FROM hms.roles LIMIT 1").get())
+    ) {
+      for (const role of initialRoles.slice(1)) {
+        const permissions = Object.fromEntries(
+          role.permissions.map((p) => [p.permission, p.dataScope]),
+        );
+        if (permissions["doctors.read"]) permissions["doctors.read"] = "all";
+        if (role.id === "role-hospital-admin")
+          permissions["cms.DOCTORS"] = "all";
+        await db
+          .prepare("INSERT INTO hms.roles VALUES(?,?,?)")
+          .run(role.id, role.name, JSON.stringify(permissions));
+      }
+      await db.prepare("INSERT INTO hms.roles VALUES(?,?,?)").run(
+        "lab",
+        "Lab Technician",
+        JSON.stringify({
+          "lab_reports.read_patient": "department",
+          "lab_reports.upload": "department",
+        }),
+      );
+    }
+  }).catch((error) => {
+    seeded = undefined;
+    throw error;
+  }));
+}
+export function random() {
+  return randomBytes(32).toString("hex");
+}
+export function digest(value: string) {
+  return createHash("sha256").update(value).digest("hex");
+}
+export function password(value: string, salt = random()) {
+  return salt + ":" + scryptSync(value, salt, 64).toString("hex");
+}
+export function matches(value: string, hash: string) {
+  return timingSafeEqual(
+    Buffer.from(password(value, hash.split(":")[0])),
+    Buffer.from(hash),
+  );
+}
+export const cookieName = "fh_session";
+export async function actor(token: string) {
+  const row = (
+    await rows<User & { grants: string; roleName: string }>(
+      `SELECT u.id,u.name,u.role,u.dept,u.enabled,r.grants,r.name "roleName"
+ FROM hms.sessions s JOIN hms.users u ON u.id=s.uid LEFT JOIN hms.roles r ON r.id=u.role
+ WHERE s.token=? AND s.expires>? AND u.enabled=1`,
+      digest(token),
+      Date.now(),
+    )
+  )[0];
+  if (!row || (!row.grants && !["root", "patient"].includes(row.role))) return;
+  return {
+    ...row,
+    permissions: JSON.parse(row.grants || "{}"),
+    roleName:
+      row.roleName ||
+      (row.role === "root" ? "System Administrator" : "Patient"),
+  } as Actor;
+}
+export async function current() {
+  return await actor((await cookies()).get(cookieName)?.value || "");
+}
+export function can(
+  a: Actor,
+  code: string,
+  e?: Pick<Entry, "owner" | "assigned" | "dept">,
+) {
+  if (a.role === "root") return true;
+  const scope = a.permissions[code];
+  if (!scope) return false;
+  if (!e || scope === "all") return true;
+  if (scope === "department") return !!a.dept && a.dept === e.dept;
+  return scope === "assigned" ? e.assigned === a.id : e.owner === a.id;
+}
+export function visible(a: Actor, e: Entry) {
+  return a.role === "patient"
+    ? e.patient === a.id && !["notes", "leads"].includes(e.kind)
+    : can(a, modules[e.kind][1], e);
+}
+export async function audit(
+  a: Pick<Actor, "id">,
+  action: string,
+  subject: string,
+) {
+  await db
+    .prepare("INSERT INTO hms.audit VALUES(?,?,?,?)")
+    .run(a.id, action, subject, Date.now());
+}
+export async function published(now = Date.now()) {
+  const data = await rows<Revision>(
+    "SELECT section,content FROM (SELECT section,content,row_number() OVER (PARTITION BY section ORDER BY live DESC,id DESC) AS pos FROM hms.revisions WHERE live<=?) latest WHERE pos=1",
+    now,
+  );
+  return catalog(
+    Object.fromEntries(data.map((r) => [r.section, JSON.parse(r.content)])),
+  );
+}
+export const site = cache(() => published());

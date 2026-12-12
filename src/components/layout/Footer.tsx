@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 
 import Link from "next/link";
 import {
@@ -30,7 +31,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import BrandEmblem from "@/components/layout/BrandEmblem";
-import { departments, HOSPITAL_CONFIG } from "@/data/hospitalData";
+import { useSite } from "@/lib/site-context";
 import { useHmsModals } from "@/components/modals/HmsModals";
 
 const socialLinks = [
@@ -62,9 +63,11 @@ const departmentIcons: Record<string, LucideIcon> = {
   "general-specialist-care": BriefcaseMedical,
 };
 
-const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(HOSPITAL_CONFIG.address)}`;
+
 
 export default function Footer() {
+  const { departments, HOSPITAL_CONFIG } = useSite();
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(HOSPITAL_CONFIG.address)}`;
   const { openModal } = useHmsModals();
 
   return (
@@ -74,7 +77,7 @@ export default function Footer() {
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 bottom-12 z-0 h-64 overflow-hidden sm:h-72 lg:h-80"
         >
-          <img
+          <Image fill sizes="100vw" quality={55}
             src="/images/Fatma_Hospital.webp"
             alt=""
             loading="lazy"
@@ -85,7 +88,7 @@ export default function Footer() {
 
         <div className="section-wrap relative z-10 grid grid-cols-1 gap-8 pt-8 pb-48 sm:grid-cols-2 sm:gap-10 sm:pb-56 lg:grid-cols-[1.2fr_1fr_1fr_1.2fr] lg:gap-8 lg:pb-64">
           <div>
-            <Link href="/" aria-label="Fatma Hospital home" className="inline-flex items-center gap-3">
+            <Link prefetch={false} href="/" aria-label="Fatma Hospital home" className="inline-flex items-center gap-3">
               <BrandEmblem />
               <span className="border-l border-slate-300 pl-3 text-[11px] font-semibold uppercase tracking-wider text-teal-700">
                 MULTI-SPECIALITY &amp; HMS
@@ -128,7 +131,7 @@ export default function Footer() {
                 const DepartmentIcon = departmentIcons[department.id] ?? Stethoscope;
                 return (
                   <li key={department.id}>
-                    <Link href="/#centres" className="inline-flex items-start gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700">
+                    <Link prefetch={false} href="/#centres" className="inline-flex items-start gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700">
                       <DepartmentIcon size={14} className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-600" aria-hidden="true" />
                       <span>{department.name}</span>
                     </Link>
@@ -141,13 +144,13 @@ export default function Footer() {
           <div>
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">Quick Links</h2>
             <ul className="mt-4 space-y-2">
-              <li><Link href="/doctors" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />Doctors Directory</Link></li>
-              <li><Link href="/careers" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />Careers</Link></li>
-              <li><Link href="/blogs" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />Health Blog</Link></li>
-              <li><Link href="/#health-packages" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />Health Packages</Link></li>
+              <li><Link prefetch={false} href="/doctors" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />Doctors Directory</Link></li>
+              <li><Link prefetch={false} href="/careers" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />Careers</Link></li>
+              <li><Link prefetch={false} href="/blogs" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />Health Blog</Link></li>
+              <li><Link prefetch={false} href="/#health-packages" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />Health Packages</Link></li>
               <li><button type="button" onClick={() => openModal("admission")} className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />Admission Enquiry</button></li>
-              <li><Link href="/#testimonials" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />Patient Testimonials</Link></li>
-              <li><Link href="/#faq" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />FAQs</Link></li>
+              <li><Link prefetch={false} href="/#testimonials" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />Patient Testimonials</Link></li>
+              <li><Link prefetch={false} href="/#faq" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />FAQs</Link></li>
             </ul>
             <button
               type="button"

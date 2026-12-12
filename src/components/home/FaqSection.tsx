@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { hospitalFaqs } from "@/data/hospitalData";
+import { useSite } from "@/lib/site-context";
 
 export default function FaqSection() {
+  const { hospitalFaqs } = useSite();
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (

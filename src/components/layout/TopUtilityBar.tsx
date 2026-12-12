@@ -1,10 +1,11 @@
 "use client";
 
 import { Clock3, MapPin, MessageCircle, Star } from "lucide-react";
-import { HOSPITAL_CONFIG } from "@/data/hospitalData";
+import { useSite } from "@/lib/site-context";
 import { useHmsModals } from "@/components/modals/HmsModals";
 
 export default function TopUtilityBar() {
+  const { HOSPITAL_CONFIG } = useSite();
   const { openModal } = useHmsModals();
   return (
     <div className="hidden border-b border-white/10 bg-[#0B1D3A] text-xs text-slate-300 lg:block">

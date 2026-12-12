@@ -5,17 +5,16 @@ import Navbar from "@/components/layout/Navbar";
 import TopUtilityBar from "@/components/layout/TopUtilityBar";
 import BlogDetailClient from "@/components/blogs/BlogDetailClient";
 import { toBlogCardPost } from "@/components/blogs/blogPostUtils";
-import { BLOG_POSTS, DOCTORS, departments } from "@/data/hospitalData";
+import { site } from "@/lib/store";
 
 type BlogArticlePageProps = {
   params: Promise<{ slug: string }>;
 };
 
-export function generateStaticParams() {
-  return BLOG_POSTS.map((post) => ({ slug: post.slug }));
-}
+
 
 export async function generateMetadata({ params }: BlogArticlePageProps): Promise<Metadata> {
+  const { BLOG_POSTS } = (await site());
   const { slug } = await params;
   const post = BLOG_POSTS.find((item) => item.slug === slug);
   if (!post) notFound();
@@ -34,6 +33,7 @@ export async function generateMetadata({ params }: BlogArticlePageProps): Promis
 }
 
 export default async function BlogArticlePage({ params }: BlogArticlePageProps) {
+  const { BLOG_POSTS, DOCTORS, departments } = (await site());
   const { slug } = await params;
   const post = BLOG_POSTS.find((item) => item.slug === slug);
   if (!post) notFound();
@@ -48,7 +48,7 @@ export default async function BlogArticlePage({ params }: BlogArticlePageProps) 
       .sort((first, second) => second.publishedAt.localeCompare(first.publishedAt)),
   ]
     .slice(0, 2)
-    .map(toBlogCardPost);
+    .map(post => toBlogCardPost(post, DOCTORS));
 
   return (
     <>

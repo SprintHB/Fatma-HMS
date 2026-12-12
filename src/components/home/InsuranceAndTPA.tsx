@@ -1,8 +1,10 @@
 "use client";
+import Image from "next/image";
 
 import { useState } from "react";
 import { ClipboardCheck, Phone, ShieldCheck } from "lucide-react";
-import { CASHLESS_PARTNERS, HOSPITAL_CONFIG, type CashlessPartner, type CashlessPartnerCategory } from "@/data/hospitalData";
+import { type CashlessPartner, type CashlessPartnerCategory } from "@/data/hospitalData";
+import { useSite } from "@/lib/site-context";
 import { useHmsModals } from "@/components/modals/HmsModals";
 
 const filters: { label: string; category: CashlessPartnerCategory | "all"; badge: string }[] = [
@@ -34,7 +36,7 @@ function PartnerCard({ partner }: { partner: CashlessPartner }) {
       {/* Left Logo Stage */}
       <div className="w-[46%] shrink-0 bg-white border-r border-slate-100 px-3.5 py-2.5 flex items-center justify-center" aria-label={`${partner.name} logo`}>
         {!logoError ? (
-          <img
+          <Image width={155} height={64} sizes="155px"
             src={partner.logo}
             alt={partner.name}
             loading="lazy"
@@ -71,6 +73,7 @@ function PartnerCard({ partner }: { partner: CashlessPartner }) {
 }
 
 export default function InsuranceAndTPA() {
+  const { CASHLESS_PARTNERS, HOSPITAL_CONFIG } = useSite();
   const [activeCategory, setActiveCategory] = useState<CashlessPartnerCategory | "all">("all");
   const { openModal } = useHmsModals();
 

@@ -1,0 +1,21 @@
+import { rows } from "@/lib/store";
+export async function GET(
+  _: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const { id } = await params;
+  const image = (
+    await rows<{ mime: string; body: Uint8Array }>(
+      "SELECT mime,body FROM hms.media WHERE id=?",
+      id,
+    )
+  )[0];
+  if (!image) return new Response(null, { status: 404 });
+  return new Response(new Uint8Array(image.body), {
+    headers: {
+      "Content-Type": image.mime,
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "public,max-age=86400",
+    },
+  });
+}

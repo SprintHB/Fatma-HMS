@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { ArrowRight, CalendarDays, Clock3 } from "lucide-react";
-import { departments, DOCTORS } from "@/data/hospitalData";
+import { useSite } from "@/lib/site-context";
 import { useHmsModals } from "@/components/modals/HmsModals";
 import CarouselControls from "@/components/ui/CarouselControls";
 
@@ -17,8 +17,9 @@ function DoctorMonogram({ name }: { name: string }) {
 }
 
 export default function DoctorsDirectory() {
+  const { departments, DOCTORS } = useSite();
   const [activeDepartment, setActiveDepartment] = useState("all");
-  const filteredDoctors = useMemo(() => activeDepartment === "all" ? DOCTORS : DOCTORS.filter((doctor) => doctor.departmentId === activeDepartment), [activeDepartment]);
+  const filteredDoctors = useMemo(() => activeDepartment === "all" ? DOCTORS : DOCTORS.filter((doctor) => doctor.departmentId === activeDepartment), [activeDepartment, DOCTORS]);
   const { openModal } = useHmsModals();
   const trackRef = useRef<HTMLDivElement>(null);
 

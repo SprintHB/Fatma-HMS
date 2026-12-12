@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useState } from "react";
 import { ArrowRight, CalendarDays, Clock3, MapPin, Phone } from "lucide-react";
-import { HOSPITAL_CONFIG } from "@/data/hospitalData";
+import { useSite } from "@/lib/site-context";
 import { useHmsModals } from "@/components/modals/HmsModals";
 
 type PageHeroProps = {
@@ -22,6 +22,7 @@ export default function PageHero({
   breadcrumbLabel,
   variant,
 }: PageHeroProps) {
+  const { HOSPITAL_CONFIG } = useSite();
   const { openModal } = useHmsModals();
   const [specialitiesImageFailed, setSpecialitiesImageFailed] = useState(false);
 

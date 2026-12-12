@@ -13,11 +13,8 @@ import {
   UsersRound,
   X,
 } from "lucide-react";
-import {
-  CAREER_OPENINGS,
-  HOSPITAL_CONFIG,
-  type CareerOpening,
-} from "@/data/hospitalData";
+import { type CareerOpening } from "@/data/hospitalData";
+import { useSite } from "@/lib/site-context";
 import { Reveal } from "@/components/ui/MotionPrimitives";
 
 const categories = [
@@ -44,6 +41,7 @@ function ApplyModal({
   opening: CareerOpening;
   onClose: () => void;
 }) {
+  const { HOSPITAL_CONFIG } = useSite();
   const nameInputRef = useRef<HTMLInputElement>(null);
   const [details, setDetails] = useState<ApplicationDetails>({
     fullName: "",
@@ -94,7 +92,7 @@ function ApplyModal({
       `Resume / Drive Link / Brief Note: ${details.resume}`,
     ].join("\n");
     return `mailto:${HOSPITAL_CONFIG.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  }, [details, opening.title, reference]);
+  }, [HOSPITAL_CONFIG.email, details, opening.title, reference]);
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" role="presentation">
@@ -199,6 +197,7 @@ const professionalTracks = [
 ] as const;
 
 function TalentPoolModal({ onClose }: { onClose: () => void }) {
+  const { HOSPITAL_CONFIG } = useSite();
   const nameInputRef = useRef<HTMLInputElement>(null);
   const [details, setDetails] = useState<TalentPoolDetails>({
     fullName: "",
@@ -252,7 +251,7 @@ function TalentPoolModal({ onClose }: { onClose: () => void }) {
       `Clinical / Experience Summary: ${details.summary || "Not provided"}`,
     ].join("\n");
     return `mailto:${HOSPITAL_CONFIG.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  }, [details, trackingId]);
+  }, [HOSPITAL_CONFIG.email, details, trackingId]);
 
   const whatsappUrl = useMemo(() => {
     if (!trackingId) return "";
@@ -269,7 +268,7 @@ function TalentPoolModal({ onClose }: { onClose: () => void }) {
       `Summary: ${details.summary || "Not provided"}`,
     ].join("\n");
     return `https://wa.me/${HOSPITAL_CONFIG.whatsapp}?text=${encodeURIComponent(message)}`;
-  }, [details, trackingId]);
+  }, [HOSPITAL_CONFIG.whatsapp, details, trackingId]);
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" role="presentation">
@@ -391,6 +390,7 @@ function TalentPoolModal({ onClose }: { onClose: () => void }) {
 }
 
 export default function CareersPageClient() {
+  const { CAREER_OPENINGS, HOSPITAL_CONFIG } = useSite();
   const [activeCategory, setActiveCategory] = useState<(typeof categories)[number]>("All Openings");
   const [search, setSearch] = useState("");
   const [selectedOpening, setSelectedOpening] = useState<CareerOpening | null>(null);
@@ -416,7 +416,7 @@ export default function CareersPageClient() {
         opening.qualification.toLowerCase().includes(query);
       return categoryMatches && searchMatches;
     });
-  }, [activeCategory, search]);
+  }, [CAREER_OPENINGS, activeCategory, search]);
 
   const whyWorkCards = [
     { title: "150-Bed Multispeciality Exposure", text: "Grow across emergency, critical care, surgery and specialist inpatient services.", icon: Building2 },

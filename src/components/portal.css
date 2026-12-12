@@ -1,0 +1,24 @@
+.workspace .panel {
+  @apply min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm;
+}
+.workspace summary {
+  @apply cursor-pointer font-bold text-teal-900;
+}
+.workspace label {
+  @apply min-w-0 text-sm font-semibold text-slate-700;
+}
+.workspace :is(input:not([type="checkbox"]), textarea, select) {
+  @apply mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal text-slate-900 focus:outline-teal-600;
+}
+.workspace textarea {
+  min-height: 6rem;
+}
+.workspace button {
+  @apply rounded-lg bg-teal-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-700;
+}
+.workspace button.danger {
+  @apply bg-rose-800;
+}
+.workspace button.secondary {
+  @apply bg-slate-100 text-slate-800 hover:bg-slate-200;
+}

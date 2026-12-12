@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import { CalendarDays, Clock3, RotateCcw, Search, Stethoscope } from "lucide-react";
-import { DOCTORS } from "@/data/hospitalData";
+import { useSite } from "@/lib/site-context";
 import { useHmsModals } from "@/components/modals/HmsModals";
 import { Reveal } from "@/components/ui/MotionPrimitives";
 import PageHero from "@/components/ui/PageHero";
@@ -27,13 +27,14 @@ function DoctorMonogram({ name }: { name: string }) {
 }
 
 export default function DoctorsPageClient() {
+  const { DOCTORS } = useSite();
   const { openModal } = useHmsModals();
   const [activeSpecialty, setActiveSpecialty] = useState("All Specialties");
   const [search, setSearch] = useState("");
 
   const specialties = useMemo(
     () => Array.from(new Set(DOCTORS.map((doctor) => doctor.title))),
-    [],
+    [DOCTORS],
   );
 
   const filteredDoctors = useMemo(() => {
@@ -47,7 +48,7 @@ export default function DoctorsPageClient() {
         doctor.qualification.toLowerCase().includes(normalizedSearch);
       return matchesSpecialty && matchesSearch;
     });
-  }, [activeSpecialty, search]);
+  }, [DOCTORS, activeSpecialty, search]);
 
   const resetFilters = () => {
     setActiveSpecialty("All Specialties");

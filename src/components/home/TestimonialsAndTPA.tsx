@@ -2,10 +2,11 @@
 
 import { useRef } from "react";
 import { Quote, Star } from "lucide-react";
-import { HOSPITAL_CONFIG, testimonials } from "@/data/hospitalData";
+import { useSite } from "@/lib/site-context";
 import CarouselControls from "@/components/ui/CarouselControls";
 
 export default function TestimonialsAndTPA() {
+  const { HOSPITAL_CONFIG, testimonials } = useSite();
   const trackRef = useRef<HTMLDivElement>(null);
   return (
     <section id="testimonials" className="bg-white py-10 md:py-20">

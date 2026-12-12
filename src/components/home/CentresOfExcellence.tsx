@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import { Activity, ArrowRight, Baby, Bone, Heart, Scissors, Stethoscope } from "lucide-react";
-import { departments, hospitalImages } from "@/data/hospitalData";
+import { useSite } from "@/lib/site-context";
 import { useHmsModals } from "@/components/modals/HmsModals";
 import DepartmentBanner from "@/components/ui/DepartmentBanner";
 
 const iconMap = { heart: Heart, baby: Baby, bone: Bone, scissors: Scissors, activity: Activity, stethoscope: Stethoscope };
 
 export default function CentresOfExcellence() {
+  const { departments, hospitalImages } = useSite();
   const [activeId, setActiveId] = useState(departments[0].id);
   const { openModal } = useHmsModals();
   const active = departments.find((department) => department.id === activeId) ?? departments[0];

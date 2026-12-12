@@ -1,18 +1,20 @@
 import type { Metadata } from "next";
 import LegalPageShell from "@/components/legal/LegalPageShell";
-import { HOSPITAL_CONFIG } from "@/data/hospitalData";
+import { site } from "@/lib/store";
 
 export const metadata: Metadata = {
   title: "Terms of Service | Fatma Hospital",
   description: "Terms information for use of the Fatma Hospital website.",
 };
 
-export default function TermsPage() {
+export default async function TermsPage() {
+  const { HOSPITAL_CONFIG } = (await site());
   return (
     <LegalPageShell
       title="Terms of Service"
       subtitle="Information about using the Fatma Hospital website and its online services."
     >
+      {(await site()).legal.terms ? <p className="whitespace-pre-wrap">{(await site()).legal.terms}</p> : <>
       <section>
         <h2 className="text-xl font-bold text-slate-900">Draft status</h2>
         <p className="mt-3 text-sm leading-7 text-slate-600">
@@ -38,6 +40,7 @@ export default function TermsPage() {
           For emergencies, call {HOSPITAL_CONFIG.emergencyDisplay}.
         </p>
       </section>
+      </>}
     </LegalPageShell>
   );
 }

@@ -1,18 +1,21 @@
-import HmsModals from "@/components/modals/HmsModals";
+import { SiteProvider } from "@/lib/site-context";
+import { site } from "@/lib/store";
 import TopUtilityBar from "@/components/layout/TopUtilityBar";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
-import SpecialitiesPage from "./page";
 
-export default function SpecialitiesLayout() {
+export default async function SpecialitiesLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const { SPECIALITIES, hospitalImages } = await site();
   return (
-    <HmsModals>
+    <SiteProvider value={{ SPECIALITIES, hospitalImages }}>
       <TopUtilityBar />
       <Navbar />
-      <main>
-        <SpecialitiesPage />
-      </main>
+      <main>{children}</main>
       <Footer />
-    </HmsModals>
+    </SiteProvider>
   );
 }

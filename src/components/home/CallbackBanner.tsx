@@ -1,14 +1,16 @@
 "use client";
+import { enquire } from "@/lib/enquiry";
 
 import { FormEvent, useState } from "react";
 import { CheckCircle2, PhoneCall } from "lucide-react";
-import { departments } from "@/data/hospitalData";
+import { useSite } from "@/lib/site-context";
 
 export default function CallbackBanner() {
+  const { departments } = useSite();
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     const phone = String(formData.get("phone") ?? "").trim();
@@ -17,8 +19,10 @@ export default function CallbackBanner() {
       return;
     }
     setError("");
+    const form=event.currentTarget;
+    if(!await enquire("Callback",formData))return setError("Unable to send request.");
     setSubmitted(true);
-    event.currentTarget.reset();
+    form.reset();
   }
 
   return (
@@ -45,7 +49,7 @@ export default function CallbackBanner() {
               <div className="sm:col-span-2">
                 {error && <p id="callback-error" role="alert" className="mb-2 text-sm text-red-600">{error}</p>}
                 <button className="btn-primary w-full sm:w-auto" type="submit">Request a callback <span aria-hidden="true">→</span></button>
-                <p className="mt-2 text-xs text-slate-500">Demo form only; your details are not sent or stored.</p>
+                <p className="mt-2 text-xs text-slate-500">Requests go to the hospital enquiries inbox. Do not include clinical details.</p>
               </div>
             </form>
           )}

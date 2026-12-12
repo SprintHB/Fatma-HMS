@@ -1,0 +1,83 @@
+import assert from "node:assert/strict";
+import {spawn,execFileSync} from "node:child_process";
+import {mkdtempSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {createRequire} from "node:module";
+import {DatabaseSync} from "node:sqlite";
+import {randomBytes} from "node:crypto";
+import {createServer} from "node:net";
+import {once} from "node:events";
+const require=createRequire(import.meta.url);
+const env={...process.env,HMS_DATABASE:"sqlite",HMS_DIR:mkdtempSync(join(tmpdir(),"fatma-test-"))};
+const setup=execFileSync(process.execPath,["scripts/setup-admin.mjs"],{env,encoding:"utf8"});
+const password=setup.match(/password (\S+)/)[1];
+const pass=randomBytes(18).toString("hex");
+const socket=createServer().listen(0,"127.0.0.1");
+await once(socket,"listening");
+const port=socket.address().port;
+socket.close();
+const origin="http://127.0.0.1:"+port;
+const server=spawn(process.execPath,[require.resolve("next/dist/bin/next"),"start","-H","127.0.0.1","-p",String(port)],{env,stdio:"inherit"});
+async function post(fields,cookie="",expected="Saved"){
+ const body=new FormData();
+ for(const [key,value] of Object.entries(fields))body.set(key,value);
+ const res=await fetch(origin+"/api/portal",{headers:{origin,cookie},method:"POST",body,redirect:"manual"});
+ assert.equal(res.status,303,fields.action);
+ const message=new URL(res.headers.get("location")).searchParams.get("message")||"";
+ assert.ok(message.startsWith(expected),fields.action+": "+message);
+ return res.headers.get("set-cookie")?.split(";")[0];
+}
+async function page(path,cookie=""){
+ const res=await fetch(origin+path,{headers:{cookie}});
+ assert.equal(res.status,200,path);
+ return (await res.text()).split("<script>self.__next_f")[0];
+}
+try{
+ for(let i=0;i<80;i++){
+  try{await fetch(origin+"/admin");break}catch{await new Promise(r=>setTimeout(r,200))}
+ }
+ const db=new DatabaseSync(join(env.HMS_DIR,"hospital.sqlite"));
+ const admin=await post({area:"admin",action:"login",id:"admin",password},"","");
+ assert.ok(admin);
+ for(const tab of ["accounts","roles","cms","audit","media","overview","doctors","reports"])assert.match(await page("/admin?tab="+tab,admin),/Sign out/);
+ const role={action:"role",name:"Test staff","opd.queue.read":"department","opd.queue.write":"department","cms.homepage":"all"};
+ await post(role,admin);
+ const id=db.prepare("select id from roles where name='Test staff'").get().id;
+ const dept="nephrology";
+ for(const who of ["staff1","patient1","patient2"])await post({action:"account",id:who,role:who==="staff1"?id:"patient",name:who,dept,password:pass,enabled:"on"},admin);
+ await post({action:"deleteRole",id},admin,"Reassign");
+ const login=(area,id)=>post({action:"login",area,id,password:pass},"","");
+ const staff=await login("staff","staff1"),p1=await login("patient","patient1"),p2=await login("patient","patient2");
+ assert.doesNotMatch(await page("/admin",staff),/Save role/);
+ await post({action:"role",name:"Denied"},staff,"Access denied");
+ const entry={action:"create",kind:"opd",patient:"patient1",dept,detail:"OPD-NEPH"};
+ await post(entry,admin);
+ await post({...entry,detail:"OPD-SURGERY",dept:"general-surgery-urology"},admin);
+ const queue=await page("/staff?tab=opd",staff);
+ assert.match(queue,/OPD-NEPH/);assert.doesNotMatch(queue,/OPD-SURGERY/);
+ const row=db.prepare("SELECT id FROM records WHERE detail='OPD-NEPH'").get();
+ await post({action:"update",id:row.id,kind:"opd",status:"Complete"},staff);
+ assert.match(await page("/patient?tab=opd",p1),/Complete/);
+ assert.doesNotMatch(await page("/patient?tab=opd",p2),/OPD-NEPH/);
+ await post({...entry,kind:"reports",detail:"PDF test",file:new Blob(["%PDF-1.4 test"])},admin);
+ const report=db.prepare("SELECT id FROM records WHERE kind='reports'").get();
+ for(const [cookie,status] of [[p1,200],[p2,404],[staff,404]])assert.equal((await fetch(origin+"/api/report/"+report.id,{headers:{cookie}})).status,status);
+ const cms={section:"homepage",content:JSON.stringify({heading:"PreviewOnlyHeading",accent:"Test",sections:["HeroSection"],gallery:[]})};
+ await post({...cms,action:"draft"},staff);
+ assert.doesNotMatch(await page("/"),/PreviewOnlyHeading/);
+ await post({...cms,action:"publish"},staff,"Access denied");
+ await post({...cms,action:"publish"},admin);
+ assert.match(await page("/"),/PreviewOnlyHeading/);
+ await post({action:"role",id,name:role.name},admin);
+ assert.doesNotMatch(await page("/staff?tab=opd",staff),/OPD-NEPH/);
+ await post({action:"account",editing:"yes",id:"staff1",role:"lab",name:"staff1",dept},admin);
+ assert.doesNotMatch(await page("/staff",staff),/Sign out/);
+ await post({action:"deleteRole",id},admin);
+ assert.equal(db.prepare("select * from roles where id=?").get(id),undefined);
+ db.close();
+ console.log("Portal checks passed");
+}finally{
+ if(server.exitCode===null){server.kill();await once(server,"exit")}
+ rmSync(env.HMS_DIR,{recursive:true,force:true,maxRetries:3});
+}

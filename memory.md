@@ -1,6 +1,6 @@
 # Fatma Hospital Project Memory
 
-This file is the verified working reference for the complete repository at its current snapshot. It covers the project, routes, components, data, assets, interactions, known gaps, and recommended future work. Application behavior in `src/` is authoritative; some older roadmap/specification text differs from the implemented app.
+Working reference updated 2026-12-12. The public site, portals and CMS share a Next.js application. Data inventories below describe the shipped defaults. Published content can differ.
 
 ## 1. Project Summary
 
@@ -16,9 +16,9 @@ This file is the verified working reference for the complete repository at its c
 - Icons: Lucide React
 - Fonts: Inter and Plus Jakarta Sans loaded from Google through `next/font/google`
 - Rendering model: server-rendered route/layout shells plus client components for navigation, filters, carousels, forms, and modals
-- State: primarily React local state; no backend, database, CMS, authentication, or patient-record integration
+- SQLite remains the local default. Supabase PostgreSQL is available through the server-only database adapter. No live Supabase migration has been run.
 - Package manager metadata: `package-lock.json` is present
-- Worktree audit: the repository status was clean at the time of this memory update
+- Use Node.js 24 as tested locally. The built-in `node:sqlite` module can emit an experimental warning.
 
 Primary run and validation commands:
 
@@ -37,11 +37,13 @@ Package scripts:
 - `build`: `next build`
 - `start`: `next start`
 - `lint`: `eslint .`
-- `typecheck`: `tsc --noEmit`
+- `typecheck` runs `tsc --noEmit`.
+- `npm run setup:admin` initializes the single `admin` account once per database and prints a generated password. Already run in this workspace. Repeating it does not reset credentials. Use **My password** to rotate the initial password. Never record credentials in project documentation.
+- After a production build, `node scripts/check-portals.mjs` starts a temporary server with a separate database and tests role management, record visibility, report access, publishing and account revocation.
 
 ## 2. Hospital Identity and Source-of-Truth Data
 
-All main identity, phone, department, doctor, package, testimonial, FAQ, partner, and blog data is centralized in `src/data/hospitalData.ts`.
+`src/data/hospitalData.ts` supplies seed data. `src/lib/catalog.ts` defines editable sections. The server merges eligible published revisions over these defaults. Editing a seed value will not override an already published section.
 
 Configured hospital details:
 
@@ -100,23 +102,29 @@ Configured rating presentation:
 | `/about` | `src/app/about/page.tsx` | Hospital overview, accreditation, infrastructure, and OPD CTA |
 | `/doctors` | `src/app/doctors/page.tsx` | Searchable/filterable 12-doctor directory |
 | `/specialities` | `src/app/specialities/page.tsx` plus layout | Eight interactive speciality detail panels |
-| `/contact` | `src/app/contact/page.tsx` | Hospital contacts, map, quick actions, and demo enquiry form |
+| `/contact` | `src/app/contact/page.tsx` | Contact information, map and enquiry submission |
 | `/blogs` | `src/app/blogs/page.tsx` | Searchable/category-filtered health article listing |
-| `/blogs/[slug]` | `src/app/blogs/[slug]/page.tsx` | Statically generated article detail route |
+| `/blogs/[slug]` | `src/app/blogs/[slug]/page.tsx` | Article resolved from published content |
 | `/careers` | `src/app/careers/page.tsx` | Searchable roles, application modal, and talent pool |
 | `/privacy` | `src/app/privacy/page.tsx` | Explicitly marked draft privacy placeholder |
 | `/terms` | `src/app/terms/page.tsx` | Explicitly marked draft terms placeholder |
-| `/admin` | `src/app/admin/page.tsx` | Administration and permission demo |
-| `/patient` | `src/app/patient/page.tsx` | Sample patient dashboard |
-| `/staff` | `src/app/staff/page.tsx` | Role-based staff workflow demo |
+| `/admin` | `src/app/admin/page.tsx` | Central administration, roles, accounts, operations and CMS |
+| `/patient` | `src/app/patient/page.tsx` | Personal records and appointment requests |
+| `/staff` | `src/app/staff/page.tsx` | Assigned role determines available modules |
 
-### Local crawl on 2026-12-12
+### Verification history on 2026-12-12
 
 At commit `3ebe98b`, the crawl seeded every App Router page and all six article slugs from `hospitalData.ts`, then followed internal HTML links on `http://localhost:3000`. All 12 fixed paths and six article pages returned HTTP 200. Both temporary redirects returned 307 to the expected pages. An unknown blog slug returned 404.
 
-The only unresolved internal fragment was the footer's `/#faq` link. The homepage omits the target section. The crawl checked server-rendered HTML and HTTP responses. It did not exercise browser interactions, submit forms, or check external destinations.
+The earlier crawl found a missing `/#faq` target. The homepage now includes FAQs by default. That crawl predates the portal and CMS implementation.
 
-`/specialities/layout.tsx` supplies a nested `HmsModals` provider around the specialities route. The root layout already supplies a provider, so the nested provider is redundant and should be reviewed if modal behavior or provider ownership is changed.
+The subsequent isolated production build and portal integration checks passed. A browser-only context error surfaced afterward. Following the provider fix, TypeScript passed and headless Edge loaded `/`, `/admin`, `/staff` and `/patient` without runtime errors. These browser checks covered the public page and sign-in screens.
+
+### Low-bandwidth navigation
+
+- The root provider sends shared configuration, navigation, departments and doctors. Home, careers and specialities supply route-specific data. The client context imports catalog types only. Avoid serializing the entire blog archive into every page.
+- Modal forms load on demand from `ModalForms.tsx`. Hero links preserve early taps via URL fragments while hydration finishes. Test with delayed JavaScript as well as throttled networking.
+- `src/app/loading.tsx` supplies navigation feedback. The hero image retains priority. Footer and partner images use responsive lazy loading. Footer links skip prefetch. The contact map loads on request.
 
 ## 4. Root Application Structure
 
@@ -125,8 +133,9 @@ The only unresolved internal fragment was the footer's `/#faq` link. The homepag
 - Imports global CSS.
 - Loads Inter and Plus Jakarta Sans.
 - Applies `lang="en"` and font CSS variables.
-- Adds default metadata: title `Fatma Hospital | Purnea, Bihar`, hospital description, and WebP favicon.
-- Wraps all routes in `HmsModals`.
+- Forces dynamic rendering. `site()` reads published content and passes it into `SiteProvider` around `HmsModals`.
+- Keep `SiteProvider` in `src/lib/site-context.tsx` as a client function component rendering `<Content.Provider>`. Exporting the context provider directly caused Next.js 15.5.29 Webpack to resolve a lazy element to Context during hydration. HTTP 200 and server-side tests missed it. Verify changes in a browser.
+- Sets the default hospital title, description and WebP favicon. The homepage overrides metadata through CMS settings.
 - Metadata base URL is `HOSPITAL_CONFIG.websiteUrl`.
 
 ### `src/app/page.tsx`
@@ -144,10 +153,12 @@ Homepage section order:
 9. `HealthPackages`
 10. `TestimonialsAndTPA`
 11. `HealthBlogPreview`
-12. `InsuranceAndTPA`
-13. `Footer`
+12. `FaqSection`
+13. `InsuranceAndTPA`
+14. Gallery when enabled and populated
+15. `Footer`
 
-`FaqSection` is imported and rendered only through commented-out code in the homepage file. It exists and is data-backed, but is not currently shown on `/`.
+The homepage uses `homepage.sections` for visibility. The JSX fixes the display order.
 
 ## 5. Centralized Clinical Data
 
@@ -258,7 +269,7 @@ Four entries include a Neha Singh 5-star Google review summary and three generic
 
 ### FAQs
 
-`hospitalFaqs` contains six data-backed answers covering OPD booking, emergency/ICU, lab reports, cashless insurance, OPD timings, and second-opinion/admission enquiries. The component exists, but `/` currently does not render it.
+`hospitalFaqs` supplies six default answers. Keep the footer anchor in sync with homepage visibility.
 
 ### Cashless/TPA Partners
 
@@ -306,7 +317,7 @@ Blog behavior:
 
 - `/blogs` sorts by publication date descending.
 - Listing supports title/topic search and category filters.
-- `/blogs/[slug]` generates static parameters for all six posts.
+- Article pages and metadata use the published blog catalog on each request.
 - Unknown blog slugs call `notFound()` and produce HTTP 404.
 - Article metadata includes title, description, Open Graph article metadata, and cover image.
 - Article pages show cover image, author, department, key takeaways, structured sections, medical disclaimer, related articles, and preselected OPD booking.
@@ -384,8 +395,7 @@ Blog behavior:
 
 - Client-side second-opinion/callback form.
 - Validates basic phone/required fields.
-- Generates a local confirmation/reference state.
-- No backend delivery.
+- Saves a callback lead through `/api/enquiry` before showing success.
 
 ### `HealthPackages.tsx`
 
@@ -407,7 +417,7 @@ Blog behavior:
 ### `FaqSection.tsx`
 
 - Accessible single-open FAQ accordion.
-- Exists and uses `hospitalFaqs`, but is commented out on `/`.
+- Reads `hospitalFaqs` from the site provider.
 
 ### `InsuranceAndTPA.tsx`
 
@@ -450,8 +460,7 @@ Blog behavior:
 - `ContactPageClient.tsx`
 - Address, emergency, helpline, OPD, blood centre, ophthalmology, email, and timings.
 - Embedded Google Map.
-- Mobile validation, 10-digit phone requirement, consent checkbox, and local reference ID.
-- Demo-only: no contact message is sent.
+- Requires a 10-digit mobile number and consent. The server stores a lead and returns the reference ID.
 
 ### Careers
 
@@ -494,40 +503,30 @@ Blog behavior:
 - Doctor selection can be preselected from doctor cards or blog detail pages.
 - Preferred date and three time bands.
 - Patient name and mobile number.
-- Generates local `FH-OPD-####`.
-- Demo text states that no booking is sent.
+- Public appointment requests enter Website leads. The reference acknowledges receipt. Staff must confirm and create the appointment separately.
 
-### Lab Reports
+### Enquiries and portal entry points
 
-- UHID or registered mobile search.
-- Shows two mock reports:
-  - Complete Blood Picture · Pathology
-  - Chest X-Ray · Radiology
-- Generates downloadable mock PDF Blob files in the browser.
-- Not connected to LIS/HMS or patient records.
+- `src/lib/enquiry.ts` sends appointment, admission, callback and contact forms to `POST /api/enquiry`. These create leads without an authenticated patient association. No automatic email or SMS delivery.
+- Lab Reports opens the patient sign-in link. Staff Login links to the staff and administrator sign-in pages. Credentials are submitted on the portal pages.
 
-### Admission Enquiry
+### Shared portal and access rules
 
-- Patient/attendant name, contact number, and enquiry type.
-- Local success state.
-- No information is stored or delivered.
+All three routes use `src/components/Portal.tsx` and `src/components/portal.css`. `src/app/api/portal/route.ts` handles form submissions. `src/lib/store.ts` handles sessions, grants, audit writes and published revisions. `src/lib/database.ts` provides async queries and transactions. The portal overview loads scoped counts. Record details load for the selected module.
 
-### Staff Login
+- SQLite uses `.hms/hospital.sqlite` by default. Set `HMS_DIR` consistently for setup and the server to change the directory. Keep the database, WAL files and credentials out of Git. Use persistent storage.
+- See [Supabase setup](docs/supabase.md) for `HMS_DATABASE`, `SUPABASE_DB_URL`, schema preparation and one-time SQLite import. The private `hms` schema retains application-managed authentication. Never expose the connection string to clients.
+- Sign-in uses an ID and password, salted scrypt hashes and an eight-hour HTTP-only session cookie. Sessions reference accounts. Each request reads the current role. Account edits and password changes invalidate existing sessions for that user.
+- **Admin** manages roles and staff or patient accounts, resets passwords, enables or disables accounts and assigns records. Reassign every account before deleting a role. The root administrator is separate from editable staff roles.
+- **Staff** sign in with their own credentials. There is no role picker. Record permissions support `own` (creator), `assigned` (explicit assignee), `department` and `all`. CMS, doctor roster and activity log access are global grants. An account without modules can still change its password.
+- **Operations** include OPD queues, appointments, clinical notes, reports, beds, TPA cases and leads. Staff need a department to create operational records. The doctor roster uses published doctor data.
+- **Patients** can request appointments and view their own linked records. Internal notes and leads are excluded. `GET /api/report/[id]` checks record visibility before returning an attached PDF. Reports are limited to 5 MB.
 
-- Role, staff ID, and password.
-- Local preview success state.
-- Authentication is not implemented.
-- Demo warning prohibits real credentials.
+### Website CMS
 
-No real patient or staff data should be entered into these demo workflows.
-
-### Dashboard demos
-
-All three dashboards load directly without signing in. Role selection and permission checks control the interface only. Changes stay in local React state and reset on reload. The staff login modal does not establish a session.
-
-- **Admin** covers Overview, Doctors & OPD, Roles & Staff, Leads & TPA, and Audit & NABH. The dashboard combines shared hospital data with sample bed counts, duty assignments, leads, staff, and audit entries. Permission grants support own, assigned, department, and all scopes.
-- **Patient** shows sample vitals, appointments, OPD progress, messages, calendar, timeline, prescriptions, reports, and cashless status. The report dialog downloads a demo text file. Follow-up requests are simulated.
-- **Staff** uses the initial admin roles plus test roles, including one without permissions. Permissions determine which panels appear for OPD queues, website leads, diagnostics, TPA cases, beds, and doctor rosters. Uploads track filenames locally. Admin edits do not propagate to the staff dashboard.
+- `src/components/Editor.tsx` provides field editing and preview, list controls, drafts and publishing. `src/lib/validate.ts` checks data shapes and references. The CMS covers homepage content, gallery, hospital settings, clinical directories, packages, articles, careers, testimonials, FAQs, insurance partners, navigation, legal text and homepage SEO.
+- Staff need `cms.<section>` to edit and `cms.publish` in addition to publish or schedule that section. Scheduling uses UTC. The latest eligible revision per section is selected at request time. Restoring a revision creates a draft.
+- `cms.media` permits public image uploads. `GET /api/media/[id]` serves these images publicly. Keep patient documents in the protected report workflow.
 
 ## 11. UI, Motion, and Styling
 
@@ -682,7 +681,9 @@ No dedicated interior ICU/NICU/dialysis/OT gallery asset set is implemented or c
 - `src/app/patient/page.tsx`
 - `src/app/staff/page.tsx`
 
-### Dashboard components and fixtures
+### Active portal code and legacy demos
+
+The routes use `src/components/Portal.tsx`. The older dashboard components and sample records listed below remain in the tree. Only the shared permission definitions and initial role templates from `permissions.ts` feed the current authorization system.
 
 - `src/components/portal/admin/` contains `AdminDashboard.tsx`, `AdminSections.tsx`, `adminDashboardData.ts`, and `permissions.ts`.
 - `src/components/portal/patient/` contains `PatientDashboard.tsx` and `patientDashboardData.ts`.
@@ -734,13 +735,10 @@ No dedicated interior ICU/NICU/dialysis/OT gallery asset set is implemented or c
 
 Critical blockers:
 
-1. All appointment, callback, admission, contact, report, staff login, application, and talent-pool actions are frontend demos.
-2. No authentication or role-based authorization exists.
-3. No database or approved API integration exists.
-4. Lab report lookup uses mock identifiers and mock PDFs.
-5. Staff login accepts and discards credentials and warns users not to enter real values.
-6. The `/privacy` and `/terms` pages are drafts, not approved legal notices.
-7. Real patient and health data must not be entered until backend/security controls exist.
+1. Use synthetic records until the hospital approves clinical workflows, security, privacy and data handling. The local database has no external HMS or LIS integration.
+2. Careers applications and talent-pool submissions still lack server storage.
+3. The default privacy and terms pages are drafts. Obtain approval before publishing.
+4. Verify backups, restore procedures, access boundaries and file handling before deployment.
 
 Data needing approval:
 
@@ -757,11 +755,9 @@ Data needing approval:
 
 Implementation gaps:
 
-- Restore the homepage FAQ section or remove the broken `/#faq` link from `src/components/layout/Footer.tsx`.
+- Hiding FAQs in the CMS can leave the footer link without a target.
 - Footer social icons do not point to distinct verified social URLs.
-- The `/specialities` layout adds a second modal provider below the root provider.
 - No `robots.txt`, `sitemap.xml`, structured JSON-LD, or metadata per hospital/doctor schema is implemented in the visible source.
-- No dedicated API routes, sitemap route, or backend CMS exists.
 - No careers backend or resume upload/storage exists.
 - No browser tests or unit test suite is present in the scripts.
 - The Next config only explicitly allows Unsplash remote image host; partner assets are local and partner fallback favicon loading should be verified in deployed environments.
@@ -771,20 +767,18 @@ Implementation gaps:
 Before public launch:
 
 - Obtain written approval for all hospital, clinician, package, partner, rating, testimonial, and legal content.
-- Replace demo forms with validated APIs and approved hospital/HMS/LIS integration.
-- Add authentication, authorization, encryption, consent, audit logging, rate limiting, CSRF/XSS protections, OTP or approved identity verification, and secure retention/deletion workflows.
-- Integrate SMS, WhatsApp, email, appointment confirmation/cancellation, and callback routing.
-- Add report authorization based on UHID/mobile/OTP or approved HMS credentials.
-- Require authenticated sessions and enforce permissions and record access on the server before connecting any dashboard to real data.
+- Connect approved hospital systems and careers workflows. Review authorization, encryption, consent, audit coverage, request limits, file validation and retention.
+- Integrate appointment confirmation, cancellation, callback routing and approved messaging channels.
+- Verify account provisioning, report ownership, session revocation and portal isolation with representative user roles.
 - Publish approved privacy, terms, consent, medical disclaimer, cookie, retention, and grievance information.
 - Add sitemap, robots, canonical metadata, Open Graph metadata, and Hospital/MedicalClinic/Physician/FAQ JSON-LD.
 - Add 404, loading, and error states where useful.
 - Confirm all phone/WhatsApp links and number formatting.
 - Add interior facility photography and gallery content only after approval.
-- Decide whether the hidden FAQ should be removed, restored, or replaced.
+- Recheck homepage anchors whenever CMS section visibility changes.
 - Reconcile the specification document with the implemented routes and remove stale roadmap counts.
 
-Potential future API surface:
+Possible future dedicated endpoints beyond the current portal, enquiry, media and report routes:
 
 - `/api/appointments`
 - `/api/enquiries`

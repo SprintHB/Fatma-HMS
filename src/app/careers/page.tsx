@@ -1,3 +1,5 @@
+import { SiteProvider } from "@/lib/site-context";
+import { site } from "@/lib/store";
 import type { Metadata } from "next";
 import TopUtilityBar from "@/components/layout/TopUtilityBar";
 import Navbar from "@/components/layout/Navbar";
@@ -11,7 +13,7 @@ export const metadata: Metadata = {
     "Explore clinical, nursing, diagnostic and hospital administration careers at Fatma Hospital in Purnea, Bihar.",
 };
 
-export default function CareersPage() {
+export default async function CareersPage() {
   return (
     <>
       <TopUtilityBar />
@@ -23,7 +25,9 @@ export default function CareersPage() {
         breadcrumbLabel="Careers"
         variant="careers"
       />
-      <CareersPageClient />
+      <SiteProvider value={{ CAREER_OPENINGS: (await site()).CAREER_OPENINGS }}>
+        <CareersPageClient />
+      </SiteProvider>
       <Footer />
     </>
   );

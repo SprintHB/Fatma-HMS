@@ -3,7 +3,7 @@
 import { ArrowDown, ArrowRight, CalendarDays, ClipboardPlus, FileText, HeartPulse, Play, ShieldCheck } from "lucide-react";
 import Image from "next/image";
 import { useHmsModals } from "@/components/modals/HmsModals";
-import { HOSPITAL_CONFIG, hospitalImages } from "@/data/hospitalData";
+import { useSite } from "@/lib/site-context";
 
 const quickActions = [
   { title: "Admission Enquiry", description: "We’re here to guide you", icon: ClipboardPlus, action: "admission" as const },
@@ -13,6 +13,7 @@ const quickActions = [
 ];
 
 export default function HeroSection() {
+  const { HOSPITAL_CONFIG, hospitalImages, homepage } = useSite();
   const { openModal } = useHmsModals();
 
   return (
@@ -24,13 +25,13 @@ export default function HeroSection() {
               <ShieldCheck size={16} aria-hidden="true" /> {HOSPITAL_CONFIG.accreditationHeadline}
             </div>
             <h1 style={{ animationDelay: "80ms" }} className="motion-safe:animate-fadeIn font-display max-w-2xl text-[2.25rem] font-extrabold leading-[1.08] tracking-[-.045em] text-slate-900 sm:text-5xl lg:text-[3.55rem]">
-              Better health begins with <span className="text-brand-700">being cared for.</span>
+              {homepage.heading}<span className="text-brand-700">{homepage.accent}</span>
             </h1>
             <p style={{ animationDelay: "160ms" }} className="motion-safe:animate-fadeIn mt-4 max-w-xl text-base leading-7 text-slate-600 sm:mt-6 sm:text-lg sm:leading-8">
               {HOSPITAL_CONFIG.tagline}. Expert doctors and thoughtful teams are here for you and your family at every stage of life.
             </p>
             <div style={{ animationDelay: "240ms" }} className="motion-safe:animate-fadeIn mt-5 flex flex-col gap-3 sm:mt-8 sm:flex-row">
-              <button type="button" className="btn-primary" onClick={() => openModal("appointment")}>Book an appointment <ArrowRight size={17} /></button>
+              <a href="#open-appointment" className="btn-primary" onClick={(event) => { event.preventDefault(); openModal("appointment"); }}>Book an appointment <ArrowRight size={17} /></a>
               <a href="#about" className="btn-secondary"><Play size={16} className="fill-brand-700 text-brand-700" /> Watch Our Story</a>
             </div>
             <div className="mt-5 flex items-center gap-3 border-t border-slate-200 pt-4 sm:mt-9 sm:gap-4 sm:pt-6">
@@ -49,7 +50,7 @@ export default function HeroSection() {
                 alt="Senior doctor consulting with a family at Fatma Hospital Purnia"
                 fill
                 priority
-                sizes="(max-width: 1023px) 100vw, 50vw"
+                quality={68} sizes="(max-width: 1023px) 100vw, (max-width: 1280px) 50vw, 620px"
                 className="object-cover object-center"
               />
               <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-slate-900/[0.02] via-transparent to-slate-900/30" />
@@ -72,7 +73,7 @@ export default function HeroSection() {
             return href ? (
               <a key={title} href={href} className="group flex min-h-[72px] items-center gap-2.5 rounded-xl border border-slate-200 bg-white p-3 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-teal-600/40 hover:bg-slate-50 hover:shadow-md sm:min-h-[88px] sm:gap-3 sm:rounded-2xl sm:p-5">{content}</a>
             ) : (
-              <button key={title} type="button" onClick={() => action && openModal(action)} className="group flex min-h-[72px] w-full items-center gap-2.5 rounded-xl border border-slate-200 bg-white p-3 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-teal-600/40 hover:bg-slate-50 hover:shadow-md sm:min-h-[88px] sm:gap-3 sm:rounded-2xl sm:p-5">{content}</button>
+              <a key={title} href={`#open-${action}`} onClick={(event) => { event.preventDefault(); if (action) openModal(action); }} className="group flex min-h-[72px] w-full items-center gap-2.5 rounded-xl border border-slate-200 bg-white p-3 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-teal-600/40 hover:bg-slate-50 hover:shadow-md sm:min-h-[88px] sm:gap-3 sm:rounded-2xl sm:p-5">{content}</a>
             );
           })}
         </div>

@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "db:prepare": "node scripts/supabase.mjs",
+    "db:import": "node scripts/supabase.mjs --import-sqlite",
+    "setup:admin": "node scripts/setup-admin.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
@@ -12,12 +15,14 @@
   "dependencies": {
     "lucide-react": "^0.468.0",
     "next": "15.5.29",
+    "pg": "^8.23.1",
     "react": "^19.1.1",
     "react-dom": "^19.1.1"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.7",
     "@types/node": "^22.15.30",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.7",
     "autoprefixer": "^10.4.21",

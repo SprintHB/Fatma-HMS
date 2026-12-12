@@ -1,4 +1,5 @@
 "use client";
+import { enquire } from "@/lib/enquiry";
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
@@ -17,7 +18,7 @@ import {
   Phone,
   Send,
 } from "lucide-react";
-import { HOSPITAL_CONFIG } from "@/data/hospitalData";
+import { useSite } from "@/lib/site-context";
 import { useHmsModals } from "@/components/modals/HmsModals";
 import PageHero from "@/components/ui/PageHero";
 import { Reveal } from "@/components/ui/MotionPrimitives";
@@ -26,11 +27,13 @@ const inputClass =
   "mt-2 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#0F766E] focus:ring-2 focus:ring-teal-100";
 
 export default function ContactPageClient() {
+  const { HOSPITAL_CONFIG } = useSite();
+  const [showMap, setShowMap] = useState(false);
   const { openModal } = useHmsModals();
   const [reference, setReference] = useState("");
   const [error, setError] = useState("");
 
-  function submitMessage(event: FormEvent<HTMLFormElement>) {
+  async function submitMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
@@ -44,7 +47,9 @@ export default function ContactPageClient() {
       return;
     }
     setError("");
-    setReference(`FH-MSG-${Math.floor(1000 + Math.random() * 9000)}`);
+    const id=await enquire("Contact",data);
+    if(!id)return setError("Unable to send enquiry.");
+    setReference(id);
   }
 
   const mapUrl =
@@ -201,13 +206,19 @@ export default function ContactPageClient() {
         <section className="border-t border-slate-200 bg-[#F8FAFC] py-12">
           <div className="mx-auto max-w-7xl px-5 sm:px-6">
             <div className="relative h-[340px] overflow-hidden rounded-2xl border border-slate-200 bg-white sm:h-[420px]">
-              <iframe
+              {showMap ? <iframe
                 title="Fatma Hospital location map"
                 src={mapUrl}
                 className="h-full w-full border-0"
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
-              />
+              /> : (
+                <div className="flex h-full flex-col items-center justify-center gap-4 bg-teal-50 px-6 text-center">
+                  <h2 className="font-display text-xl font-bold text-teal-950">Visit {HOSPITAL_CONFIG.name}</h2>
+                  <p className="max-w-md text-sm text-slate-700">{HOSPITAL_CONFIG.address}</p>
+                  <button type="button" className="btn-primary" onClick={() => setShowMap(true)}>Load interactive map</button>
+                </div>
+              )}
               <a
                 href={externalMapUrl}
                 target="_blank"

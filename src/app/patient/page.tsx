@@ -1,10 +1,5 @@
-import PatientDashboard from "@/components/portal/patient/PatientDashboard";
-
-export const metadata = {
-  title: "Patient Dashboard | Fatma Hospital",
-  description: "A private patient dashboard demo for Fatma Hospital.",
-};
-
-export default function PatientDashboardPage() {
-  return <PatientDashboard />;
+import Portal from "@/components/Portal";
+export const metadata = { title: "Patient portal | Fatma Hospital", robots: {index:false,follow:false} };
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string,string>> }) {
+  return <Portal area="patient" query={await searchParams} />;
 }

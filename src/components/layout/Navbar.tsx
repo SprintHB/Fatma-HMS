@@ -21,7 +21,8 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import BrandEmblem from "@/components/layout/BrandEmblem";
-import { departments, HOSPITAL_CONFIG, navigation, type Department } from "@/data/hospitalData";
+import { type Department } from "@/data/hospitalData";
+import { useSite } from "@/lib/site-context";
 import { useHmsModals } from "@/components/modals/HmsModals";
 
 const departmentIcons: Record<Department["icon"], LucideIcon> = {
@@ -33,30 +34,9 @@ const departmentIcons: Record<Department["icon"], LucideIcon> = {
   stethoscope: Stethoscope,
 };
 
-const centreMenu = departments.slice(0, 4).map((department) => ({
-  id: department.id,
-  title: department.name,
-  subtitle: department.description,
-  href: "/#centres",
-  icon: departmentIcons[department.icon],
-}));
 
-const specialityMenu = [
-  ...departments.slice(4).map((department) => ({
-    id: department.id,
-    title: department.name,
-    subtitle: department.description,
-    href: `/specialities#${department.id}`,
-    icon: departmentIcons[department.icon],
-  })),
-  {
-    id: "diagnostics",
-    title: "Diagnostics & Laboratory",
-    subtitle: "Pathology and imaging services",
-    href: "/contact#reports",
-    icon: FlaskConical,
-  },
-];
+
+
 
 type MegaMenuItem = {
   id: string;
@@ -78,6 +58,7 @@ function MegaMenu({
   items: MegaMenuItem[];
   onBook: () => void;
 }) {
+  const { HOSPITAL_CONFIG } = useSite();
   return (
     <div className="invisible absolute left-1/2 top-full z-[70] w-[560px] max-w-[calc(100vw-2rem)] -translate-x-1/2 scale-95 pt-3 opacity-0 transition-all duration-200 ease-out group-hover:visible group-hover:scale-100 group-hover:opacity-100 group-focus-within:visible group-focus-within:scale-100 group-focus-within:opacity-100">
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xl">
@@ -129,6 +110,30 @@ function AboutMenu({ item }: { item: NavbarMenu }) {
 }
 
 export default function Navbar() {
+  const { departments, HOSPITAL_CONFIG, navigation } = useSite();
+  const centreMenu = departments.slice(0, 4).map((department) => ({
+    id: department.id,
+    title: department.name,
+    subtitle: department.description,
+    href: "/#centres",
+    icon: departmentIcons[department.icon],
+  }));
+  const specialityMenu = [
+    ...departments.slice(4).map((department) => ({
+      id: department.id,
+      title: department.name,
+      subtitle: department.description,
+      href: `/specialities#${department.id}`,
+      icon: departmentIcons[department.icon],
+    })),
+    {
+      id: "diagnostics",
+      title: "Diagnostics & Laboratory",
+      subtitle: "Pathology and imaging services",
+      href: "/contact#reports",
+      icon: FlaskConical,
+    },
+  ];
   const pathname = usePathname();
   const { openModal } = useHmsModals();
   const [mobileOpen, setMobileOpen] = useState(false);

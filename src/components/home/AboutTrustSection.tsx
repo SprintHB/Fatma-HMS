@@ -1,15 +1,17 @@
 import Image from "next/image";
 import Link from "next/link";
 import { BadgeCheck, ClipboardCheck, HeartHandshake, ShieldCheck } from "lucide-react";
-import { HOSPITAL_CONFIG, hospitalImages, hospitalMilestones } from "@/data/hospitalData";
+import { site } from "@/lib/store";
 
-const qualityCards = [
-  { icon: ShieldCheck, title: "Patient Safety & Quality Care", description: HOSPITAL_CONFIG.accreditationHeadline },
-  { icon: BadgeCheck, title: "Cashless Insurance & TPA", description: "Support for patients using accepted cashless insurance and TPA services." },
-  { icon: HeartHandshake, title: "24/7 Trauma & Accidental Care", description: "ICU, Level-2 NICU and 24-hour dialysis support for critical care needs." },
-];
 
-export default function AboutTrustSection() {
+
+export default async function AboutTrustSection() {
+  const { HOSPITAL_CONFIG, hospitalImages, hospitalMilestones } = (await site());
+  const qualityCards = [
+    { icon: ShieldCheck, title: "Patient Safety & Quality Care", description: HOSPITAL_CONFIG.accreditationHeadline },
+    { icon: BadgeCheck, title: "Cashless Insurance & TPA", description: "Support for patients using accepted cashless insurance and TPA services." },
+    { icon: HeartHandshake, title: "24/7 Trauma & Accidental Care", description: "ICU, Level-2 NICU and 24-hour dialysis support for critical care needs." },
+  ];
   return (
     <section id="about" className="bg-white py-10 md:py-20">
       <div className="section-wrap">
