@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 
 const nextConfig: NextConfig = {
   async headers() {
@@ -36,4 +37,9 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Keep a production build from replacing assets served by an active dev server.
+export default function config(phase: string): NextConfig {
+  return phase === PHASE_DEVELOPMENT_SERVER
+    ? { ...nextConfig, distDir: ".next-dev" }
+    : nextConfig;
+}
