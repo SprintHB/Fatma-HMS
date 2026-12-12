@@ -628,6 +628,12 @@ All 12 are under `/images/assets/doctor/`:
 
 All department/speciality WebP assets are under `/images/assets/centres-of-excellence/`, including surgery, obstetrics, neurosurgery, medicine, nephrology, orthopaedics, paediatrics, dentistry, anaesthesiology, maxillofacial surgery, emergency care, general specialist care, and supporting diagnostic/`our_spaciality` assets.
 
+### Specialty banner update on 2026-12-12
+
+- Converted the five supplied illustrations to 1600 × 900 WebP files (16:9, 529,268 bytes combined). Ophthalmology, Cardiology, Blood Bank, Dialysis and HDU use `ophthalmology.webp`, `cardiology.webp`, `blood-bank.webp`, `dialysis.webp` and `hdu.webp` respectively. The original 12 specialty assets are unchanged.
+- The homepage reads descriptive `imageAlt` values from `hospitalData.ts`. The existing `DepartmentBanner` renders all 17 images with Next.js Image and `object-contain`. The new images are illustrative and do not establish staff identities or facility details. All five new services remain enquiry-only.
+- All 51 production preview checks passed in Chrome at 1440px, 390px and 320px. Each selection loaded the expected optimized asset with alt text, a matching panel and no horizontal overflow. Mobile widths were simulated. TypeScript and the production build passed. ESLint reported only the two existing image warnings.
+
 ### Cashless/TPA images
 
 12 local partner images are under `/images/assets/cashless&tpa_empanelment/`, one per configured partner.

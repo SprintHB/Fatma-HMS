@@ -61,7 +61,7 @@ export default function CentresOfExcellence() {
           <div className="aspect-video bg-white md:aspect-auto lg:border-r lg:border-slate-100">
             <DepartmentBanner
               src={active.image}
-              alt={`${active.name} at Fatma Hospital`}
+              alt={active.imageAlt ?? `${active.name} at Fatma Hospital`}
               variant="feature"
               fallback={active.image ? <div role="img" aria-label={`${active.name} clinical consultation at Fatma Hospital`} className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `linear-gradient(0deg,rgba(15,23,42,.18),transparent 60%),url('${hospitalImages.consultation}')` }} /> : (
                 <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-teal-50 to-slate-100 text-brand-700">

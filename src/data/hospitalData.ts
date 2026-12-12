@@ -69,6 +69,7 @@ export type Department = {
     | "brain" | "smile" | "syringe" | "face" | "ambulance" | "medical";
   accent: string;
   image?: string;
+  imageAlt?: string;
 };
 
 export type Doctor = {
@@ -275,6 +276,8 @@ export const CENTRES_OF_EXCELLENCE: Department[] = [
     description: "Contact the ophthalmology desk for eye care enquiries and information about the Sunday eye camp.",
     procedures: ["Eye camp dates and timings", "Registration enquiries", "Directions to the eye care desk"],
     icon: "eye",
+    image: "/images/assets/centres-of-excellence/ophthalmology.webp",
+    imageAlt: "An ophthalmologist examines a patient’s eye with a slit lamp.",
     enquiryOnly: true,
     accent: "teal",
   },
@@ -285,6 +288,8 @@ export const CENTRES_OF_EXCELLENCE: Department[] = [
     description: "For heart care enquiries, contact the hospital to confirm consultation times and plan your visit.",
     procedures: ["Consultation availability", "Appointment enquiries", "Reports to bring to your visit"],
     icon: "cardiac",
+    image: "/images/assets/centres-of-excellence/cardiology.webp",
+    imageAlt: "A doctor listens to a patient’s heart while a nurse records notes beside a cardiac monitor.",
     enquiryOnly: true,
     accent: "teal",
   },
@@ -295,6 +300,8 @@ export const CENTRES_OF_EXCELLENCE: Department[] = [
     description: "Contact the blood bank to confirm current availability and ask about the request process.",
     procedures: ["Whole blood and packed red blood cells", "Fresh frozen plasma", "Platelets"],
     icon: "blood",
+    image: "/images/assets/centres-of-excellence/blood-bank.webp",
+    imageAlt: "A laboratory technician inspects a blood bag beside refrigerated blood storage cabinets.",
     enquiryOnly: true,
     accent: "teal",
   },
@@ -305,6 +312,8 @@ export const CENTRES_OF_EXCELLENCE: Department[] = [
     description: "Contact the hospital about dialysis sessions and what to bring for your visit.",
     procedures: ["Session availability", "Registration and scheduling", "Records required for your visit"],
     icon: "dialysis",
+    image: "/images/assets/centres-of-excellence/dialysis.webp",
+    imageAlt: "A nurse checks a patient’s arm beside a dialysis machine while a doctor reviews a tablet.",
     enquiryOnly: true,
     accent: "teal",
   },
@@ -315,6 +324,8 @@ export const CENTRES_OF_EXCELLENCE: Department[] = [
     description: "Patients and families can contact the hospital for information about the High Dependency Unit.",
     procedures: ["Admission enquiries", "Visiting hours", "Guidance for family members"],
     icon: "monitoring",
+    image: "/images/assets/centres-of-excellence/hdu.webp",
+    imageAlt: "A doctor and nurse attend to a patient beside a bedside monitor in a high dependency unit.",
     enquiryOnly: true,
     accent: "teal",
   },
