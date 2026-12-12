@@ -1,17 +1,17 @@
 import { SiteProvider } from "@/lib/site-context";
 import { site } from "@/lib/store";
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import TopUtilityBar from "@/components/layout/TopUtilityBar";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import PageHero from "@/components/ui/PageHero";
 import CareersPageClient from "@/components/careers/CareersPageClient";
 
-export const metadata: Metadata = {
-  title: "Careers & Hiring | Fatma Hospital, Purnea",
-  description:
-    "Explore clinical, nursing, diagnostic and hospital administration careers at Fatma Hospital in Purnea, Bihar.",
-};
+export const metadata = pageMetadata(
+  "/careers",
+  "Hospital Jobs in Purnea | Fatma Hospital Careers",
+  "Explore current clinical, nursing, diagnostic and administrative openings at Fatma Hospital in Purnea, Bihar.",
+);
 
 export default async function CareersPage() {
   return (

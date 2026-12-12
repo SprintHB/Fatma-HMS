@@ -129,13 +129,11 @@ export default function Footer() {
               <li><Link prefetch={false} href="/#testimonials" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />Patient Testimonials</Link></li>
               <li><Link prefetch={false} href="/#faq" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />FAQs</Link></li>
             </ul>
-            <button
-              type="button"
-              onClick={() => openModal("staff")}
+            <Link prefetch={false} href="/staff"
               className="mt-5 inline-flex items-center gap-2 rounded-full bg-teal-700 px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-teal-800"
             >
               Fatma-HMS Staff Login <ArrowRight size={14} aria-hidden="true" />
-            </button>
+            </Link>
           </div>
 
           <div>

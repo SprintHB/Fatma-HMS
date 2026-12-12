@@ -238,7 +238,10 @@ export default function ContactPageClient() {
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-[#0F766E]"><HeartPulse size={20} /></span>
               <span className="font-bold text-[#0F172A]">Health Packages</span>
             </Link>
-            <QuickAction icon={<FlaskConical size={20} />} title="Lab Reports" onClick={() => openModal("reports")} />
+            <Link prefetch={false} href="/patient?tab=reports" className="quick-action">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-[#0F766E]"><FlaskConical size={20} /></span>
+              <span className="font-bold text-[#0F172A]">Lab Reports</span>
+            </Link>
           </div>
         </section>
       </main>

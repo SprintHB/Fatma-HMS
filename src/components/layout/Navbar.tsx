@@ -228,9 +228,9 @@ export default function Navbar() {
         </nav>
 
         <div className="hidden shrink-0 items-center gap-2 xl:flex">
-          <button type="button" onClick={() => openModal("reports")} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 transition-all duration-200 hover:border-teal-200 hover:bg-slate-50 hover:text-teal-700 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">
+          <Link prefetch={false} href="/patient?tab=reports" className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 transition-all duration-200 hover:border-teal-200 hover:bg-slate-50 hover:text-teal-700 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">
             <FileText size={16} aria-hidden="true" /> Lab Reports
-          </button>
+          </Link>
           <button type="button" onClick={openAppointment} className="group inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-teal-800 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700">
             <CalendarDays size={16} aria-hidden="true" />
             Book Appointment
@@ -315,9 +315,9 @@ export default function Navbar() {
                   {label}
                 </Link>
               ))}
-              <button type="button" onClick={() => { closeMenu(); openModal("reports"); }} className="flex w-full items-center gap-2 border-b border-slate-100 py-4 text-left text-sm font-semibold text-slate-800">
-                <FileText size={16} className="text-teal-700" /> Patient Portal / Lab Reports
-              </button>
+              <Link prefetch={false} href="/patient?tab=reports" onClick={closeMenu} className="flex w-full items-center gap-2 border-b border-slate-100 py-4 text-left text-sm font-semibold text-slate-800">
+                <FileText size={16} className="text-teal-700" /> Lab Reports
+              </Link>
             </nav>
             <div className="grid grid-cols-2 gap-3 border-t border-slate-200 bg-white p-4">
               <a href={`tel:${HOSPITAL_CONFIG.emergencyPhone}`} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 text-xs font-bold text-red-700 transition hover:bg-red-100">

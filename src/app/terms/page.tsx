@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import LegalPageShell from "@/components/legal/LegalPageShell";
 import { site } from "@/lib/store";
 
-export const metadata: Metadata = {
-  title: "Terms of Service | Fatma Hospital",
-  description: "Terms information for use of the Fatma Hospital website.",
-};
+export async function generateMetadata() {
+  const { legal } = await site();
+  return pageMetadata("/terms", "Terms of Service | Fatma Hospital", "Terms for using the Fatma Hospital website and online services.", { index: Boolean(legal.terms.trim()) });
+}
 
 export default async function TermsPage() {
   const { HOSPITAL_CONFIG } = (await site());

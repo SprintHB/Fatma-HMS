@@ -2,11 +2,9 @@
 
 import { Clock3, MapPin, MessageCircle, Star } from "lucide-react";
 import { useSite } from "@/lib/site-context";
-import { useHmsModals } from "@/components/modals/HmsModals";
 
 export default function TopUtilityBar() {
   const { HOSPITAL_CONFIG } = useSite();
-  const { openModal } = useHmsModals();
   return (
     <div className="hidden border-b border-white/10 bg-[#0B1D3A] text-xs text-slate-300 lg:block">
       <div className="section-wrap flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-2">
@@ -42,14 +40,11 @@ export default function TopUtilityBar() {
             <MessageCircle size={14} aria-hidden="true" />
             WhatsApp
           </a>
-          <button
-            type="button"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 font-semibold text-slate-200 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-400"
-            onClick={() => openModal("reports")}
+          <a href="/patient?tab=reports" className="inline-flex items-center gap-1.5 px-3 py-1.5 font-semibold text-slate-200 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-400"
           >
             <Clock3 size={13} aria-hidden="true" />
             Lab Reports
-          </button>
+          </a>
         </div>
       </div>
     </div>

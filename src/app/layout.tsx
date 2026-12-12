@@ -4,7 +4,7 @@ export const dynamic = "force-dynamic";
 import type { Metadata } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import HmsModals from "@/components/modals/HmsModals";
-import { HOSPITAL_CONFIG } from "@/data/hospitalData";
+import { origin } from "@/lib/seo";
 import "./globals.css";
 
 const inter = Inter({
@@ -20,7 +20,7 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(HOSPITAL_CONFIG.websiteUrl),
+  metadataBase: new URL(origin),
   title: "Fatma Hospital | Purnea, Bihar",
   description:
     "A complete multispeciality hospital with trauma centre in Line Bazar, Purnea, Bihar.",
@@ -42,7 +42,7 @@ export default async function RootLayout({
     SPECIALITIES,
   } = await site();
   return (
-    <html lang="en">
+    <html lang="en-IN">
       <body
         className={`${inter.variable} ${jakarta.variable} font-sans antialiased`}
       >

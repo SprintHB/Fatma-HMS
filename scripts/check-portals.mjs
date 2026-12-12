@@ -26,6 +26,11 @@ async function post(fields,cookie="",expected="Saved"){
  assert.equal(res.status,303,fields.action);
  const message=new URL(res.headers.get("location")).searchParams.get("message")||"";
  assert.ok(message.startsWith(expected),fields.action+": "+message);
+ if(fields.action==="login" && fields.area==="patient" && !message){
+  const target=new URL(res.headers.get("location"));
+  assert.equal(target.pathname,"/patient");
+  assert.equal(target.searchParams.get("tab"),"reports");
+ }
  return res.headers.get("set-cookie")?.split(";")[0];
 }
 async function page(path,cookie=""){
@@ -47,7 +52,17 @@ try{
  const dept="nephrology";
  for(const who of ["staff1","patient1","patient2"])await post({action:"account",id:who,role:who==="staff1"?id:"patient",name:who,dept,password:pass,enabled:"on"},admin);
  await post({action:"deleteRole",id},admin,"Reassign");
- const login=(area,id)=>post({action:"login",area,id,password:pass},"","");
+ for(const area of ["patient","admin","staff"]){
+  const screen=await page("/"+area);
+  assert.doesNotMatch(screen,/<a\b[^>]*href="\/(?:patient|admin|staff)/);
+  if(area==="patient")assert.match(screen,/name="tab" value="reports"/);
+  for(const [role,id] of [["patient","patient1"],["staff","staff1"],["admin","admin"]]){
+   if(area===role)continue;
+   const denied=await post({action:"login",area,id,password:role==="admin"?password:pass},"","Check your ID");
+   assert.equal(denied,undefined);
+  }
+ }
+ const login=(area,id)=>post({action:"login",area,id,password:pass,tab:area==="patient"?"reports":""},"","");
  const staff=await login("staff","staff1"),p1=await login("patient","patient1"),p2=await login("patient","patient2");
  assert.doesNotMatch(await page("/admin",staff),/Save role/);
  await post({action:"role",name:"Denied"},staff,"Access denied");
@@ -75,6 +90,16 @@ try{
  assert.doesNotMatch(await page("/staff",staff),/Sign out/);
  await post({action:"deleteRole",id},admin);
  assert.equal(db.prepare("select * from roles where id=?").get(id),undefined);
+ const change={area:"admin",action:"password",login:"office@example.test",old:password,password:pass,confirm:pass};
+ await post({...change,old:"wrong"},admin,"Check current");
+ await post({...change,confirm:"wrong"},admin,"New passwords");
+ await post({...change,login:"patient1"},admin,"That login ID");
+ await post(change,admin,"Credentials saved");
+ assert.doesNotMatch(await page("/admin",admin),/Sign out/);
+ await post({area:"admin",action:"login",id:"admin",password:pass},"","Check your ID");
+ await post({area:"admin",action:"login",id:change.login,password},"","Check your ID");
+ const updated=await post({area:"admin",action:"login",id:change.login,password:pass},"","");
+ assert.match(await page("/admin?tab=password",updated),/Administrator login ID/);
  db.close();
  console.log("Portal checks passed");
 }finally{

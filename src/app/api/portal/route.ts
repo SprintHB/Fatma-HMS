@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import {
   actor,
+  adminLogin,
+  setAdminLogin,
   seedRoles,
   audit,
   can,
@@ -92,13 +94,15 @@ export async function POST(req: Request) {
           !attempts || attempts.count < 8,
           "Too many attempts. Try again in 15 minutes.",
         );
+        const loginId = area === "admin" ? await adminLogin() : id;
         const user = (
           await rows<User & { hash: string }>(
             "SELECT * FROM hms.users WHERE id=? AND enabled=1",
-            id,
+            area === "admin" ? "admin" : id,
           )
         )[0];
         if (
+          id !== loginId ||
           !user ||
           !matches(secret, user.hash) ||
           area !==
@@ -122,7 +126,7 @@ export async function POST(req: Request) {
         const key = random();
         await db
           .prepare("INSERT INTO hms.sessions VALUES(?,?,?)")
-          .run(digest(key), id, now + 28800000);
+          .run(digest(key), user.id, now + 28800000);
         await audit(user, "Signed in", area);
         return back("", key);
       }
@@ -171,6 +175,7 @@ export async function POST(req: Request) {
           root &&
             /^[\w.-]{2,64}$/.test(id) &&
             id !== "admin" &&
+            id !== (await adminLogin()) &&
             name &&
             name.length <= 100,
           "Check account details.",
@@ -221,12 +226,23 @@ export async function POST(req: Request) {
             matches(String(form.get("old") ?? ""), old.hash),
           "Check current password and use 12–256 characters.",
         );
-        await db
-          .prepare("UPDATE hms.users SET hash=? WHERE id=?")
-          .run(password(secret), a.id);
+        const hash = password(secret);
+        if (root) {
+          const login = get("login");
+          check(area === "admin" && /^[\w.@+-]{2,64}$/.test(login),
+            "Use 2–64 letters, numbers or . _ @ + - for your login ID.");
+          check(secret === form.get("confirm"), "New passwords must match.");
+          check(!await db.prepare("SELECT id FROM hms.users WHERE id=? AND id<>?").get(login, a.id),
+            "That login ID is already in use.");
+          await setAdminLogin(login);
+          await db.prepare("UPDATE hms.bootstrap SET hash=? WHERE id=1").run(hash);
+          await db.prepare("DELETE FROM hms.attempts WHERE id=?").run(login);
+        }
+        await db.prepare("UPDATE hms.users SET hash=? WHERE id=?").run(hash, a.id);
         await db.prepare("DELETE FROM hms.sessions WHERE uid=?").run(a.id);
-        await audit(a, "Password changed", a.id);
-        return back("Password changed. Sign in again.", "");
+        await audit(a, root ? "Admin credentials changed" : "Password changed", a.id);
+        url.searchParams.delete("tab");
+        return back(root ? "Credentials saved. Sign in with your new details." : "Password changed. Sign in again.", "");
       } else if (action === "media") {
         check(
           can(a, "cms.media") && bytes && file instanceof File,

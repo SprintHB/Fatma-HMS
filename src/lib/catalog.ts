@@ -21,10 +21,10 @@ export const defaults = {
     gallery: [] as string[],
   },
   seo: {
-    title: "Fatma Hospital | Purnea, Bihar",
+    title: "Fatma Hospital | Multispeciality Hospital in Purnea, Bihar",
     description:
-      "A complete multispeciality hospital with trauma centre in Line Bazar, Purnea, Bihar.",
-    image: "/images/fatma_hospital_logo.webp",
+      "Find doctors, request OPD appointments and explore emergency, maternity and specialist services at Fatma Hospital in Line Bazar, Purnea, Bihar.",
+    image: "/images/Fatma_Hospital.webp",
   },
   legal: { privacy: "", terms: "" },
   HOSPITAL_CONFIG: seed.HOSPITAL_CONFIG,

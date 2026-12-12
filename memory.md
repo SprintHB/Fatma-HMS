@@ -38,7 +38,7 @@ Package scripts:
 - `start`: `next start`
 - `lint`: `eslint .`
 - `typecheck` runs `tsc --noEmit`.
-- `npm run setup:admin` initializes the single `admin` account once per database and prints a generated password. Already run in this workspace. Repeating it does not reset credentials. Use **My password** to rotate the initial password. Never record credentials in project documentation.
+- `npm run setup:admin` initializes the single `admin` account once per database and prints a generated password. Already run in this workspace. Repeating it does not reset credentials. Use **My login credentials** at `/admin?tab=password` to set a personal login ID and password. The internal root ID stays stable. The login ID lives in settings, and saving revokes existing admin sessions. Never record credentials in project documentation.
 - After a production build, `node scripts/check-portals.mjs` starts a temporary server with a separate database and tests role management, record visibility, report access, publishing and account revocation.
 
 ### Merged public website and portal changes
@@ -143,7 +143,14 @@ Configured rating presentation:
 - Forces dynamic rendering. `site()` reads published content and passes it into `SiteProvider` around `HmsModals`.
 - Keep `SiteProvider` in `src/lib/site-context.tsx` as a client function component rendering `<Content.Provider>`. Exporting the context provider directly caused Next.js 15.5.29 Webpack to resolve a lazy element to Context during hydration. HTTP 200 and server-side tests missed it. Verify changes in a browser.
 - Sets the default hospital title, description and WebP favicon. The homepage overrides metadata through CMS settings.
-- Metadata base URL is `HOSPITAL_CONFIG.websiteUrl`.
+- Canonical URLs use the server-side SITE_URL override or the default https://www.fatmahospitalpurnea.com origin.
+
+### Search and social metadata
+
+- src/lib/seo.ts generates self-referencing canonicals, Open Graph metadata and Twitter cards. Homepage SEO fields come from the CMS. Article cards use their own cover images.
+- /sitemap.xml includes eight public routes and the published blog slugs. With the six seed articles it has 14 entries. Legal pages join the sitemap when their CMS content is published. Until then they carry noindex.
+- /robots.txt advertises the sitemap. The three login screens carry noindex and nofollow. Private report responses and operational API endpoints also set X-Robots-Tag.
+- JSON-LD covers the hospital, website, visible FAQs, doctor directory, articles and article breadcrumbs. Run node scripts/check-seo.mjs against a running local server to verify metadata and sitemap coverage.
 
 ### `src/app/page.tsx`
 
@@ -344,7 +351,7 @@ Blog behavior:
 
 - Desktop-only dark navy utility strip.
 - Shows address, 24/7 emergency status/phone, Google rating, WhatsApp, and report action.
-- Report action opens the shared lab-report modal.
+- Report action links to patient lab reports.
 
 ### `Navbar.tsx`
 
@@ -537,7 +544,7 @@ The doctors baseline included the updated Centres of Excellence carousel. Both m
 - Focus on first control
 - Focus trap
 - Closing delay/transition
-- Four modal workflows
+- Two modal workflows for appointment and admission requests
 
 ### OPD Appointment
 
@@ -550,7 +557,7 @@ The doctors baseline included the updated Centres of Excellence carousel. Both m
 ### Enquiries and portal entry points
 
 - `src/lib/enquiry.ts` sends appointment, admission, callback and contact forms to `POST /api/enquiry`. These create leads without an authenticated patient association. No automatic email or SMS delivery.
-- Lab Reports opens the patient sign-in link. Staff Login links to the staff and administrator sign-in pages. Credentials are submitted on the portal pages.
+- Lab Reports links directly to `/patient?tab=reports`. Patient sign-in currently uses a patient ID and password and lands on reports. The final authentication method awaits management review. The footer Staff Login links to `/staff`. Administrators enter `/admin` directly. Sign-in screens have no cross-portal links.
 
 ### Shared portal and access rules
 
@@ -783,7 +790,7 @@ The routes use `src/components/Portal.tsx`. The older dashboard components and s
 - `DepartmentBanner.tsx`
 - `MotionPrimitives.tsx`
 - `PageHero.tsx`
-- `HmsModals.tsx` manages dialog state and focus. It loads `ModalForms.tsx` on demand for appointments, reports, admission enquiries and staff access.
+- `HmsModals.tsx` manages dialog state and focus. It loads `ModalForms.tsx` on demand for appointments and admission enquiries.
 
 ## 15. Known Issues and Production Blockers
 
@@ -813,7 +820,6 @@ Implementation gaps:
 - Hiding FAQs in the CMS can leave the footer link without a target.
 - Complete cross-browser and physical-device testing. The responsive checks used simulated Chrome viewports.
 - Footer social icons do not point to distinct verified social URLs.
-- No `robots.txt`, `sitemap.xml`, structured JSON-LD, or metadata per hospital/doctor schema is implemented in the visible source.
 - No careers backend or resume upload/storage exists.
 - No browser tests or unit test suite is present in the scripts.
 - The Next config only explicitly allows Unsplash remote image host; partner assets are local and partner fallback favicon loading should be verified in deployed environments.
@@ -827,7 +833,7 @@ Before public launch:
 - Integrate appointment confirmation, cancellation, callback routing and approved messaging channels.
 - Verify account provisioning, report ownership, session revocation and portal isolation with representative user roles.
 - Publish approved privacy, terms, consent, medical disclaimer, cookie, retention, and grievance information.
-- Add sitemap, robots, canonical metadata, Open Graph metadata, and Hospital/MedicalClinic/Physician/FAQ JSON-LD.
+- Before deployment, verify the canonical domain and social images. Submit the deployed sitemap to the verified search console property.
 - Add 404, loading, and error states where useful.
 - Confirm all phone/WhatsApp links and number formatting.
 - Confirm approval for existing and future gallery photography.

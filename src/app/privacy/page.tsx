@@ -1,11 +1,11 @@
 import { site } from "@/lib/store";
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import LegalPageShell from "@/components/legal/LegalPageShell";
 
-export const metadata: Metadata = {
-  title: "Privacy Policy | Fatma Hospital",
-  description: "Privacy information for the Fatma Hospital website.",
-};
+export async function generateMetadata() {
+  const { legal } = await site();
+  return pageMetadata("/privacy", "Privacy Policy | Fatma Hospital", "Privacy information for visitors to the Fatma Hospital website.", { index: Boolean(legal.privacy.trim()) });
+}
 
 export default async function PrivacyPage() {
   return (

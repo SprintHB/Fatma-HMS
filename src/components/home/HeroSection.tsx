@@ -9,7 +9,7 @@ const quickActions = [
   { title: "Admission Enquiry", description: "We’re here to guide you", icon: ClipboardPlus, action: "admission" as const },
   { title: "Book OPD Appointment", description: "See a specialist", icon: CalendarDays, action: "appointment" as const },
   { title: "Health Packages", description: "Preventive care plans", icon: HeartPulse, href: "#health-packages" },
-  { title: "Online Lab Reports", description: "Access your results", icon: FileText, action: "reports" as const },
+  { title: "Online Lab Reports", description: "Access your results", icon: FileText, href: "/patient?tab=reports" },
 ];
 
 export default function HeroSection() {

@@ -128,7 +128,7 @@ export default function DoctorsPageClient() {
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {filteredDoctors.map((doctor, index) => (
                 <Reveal key={doctor.id} delay={(index % 4) as 0 | 75 | 150 | 225} className="h-full">
-                  <article className="clinical-card group flex h-full flex-col overflow-hidden">
+                  <article id={doctor.id} className="scroll-mt-28 clinical-card group flex h-full flex-col overflow-hidden">
                     <div className="relative aspect-[4/3.8] overflow-hidden bg-slate-100 ring-1 ring-inset ring-slate-900/5">
                       {doctor.image ? (
                         <Image

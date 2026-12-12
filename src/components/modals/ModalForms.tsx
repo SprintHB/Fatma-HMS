@@ -206,21 +206,6 @@ export function AppointmentForm({
   );
 }
 
-export function ReportsForm() {
-  return (
-    <>
-      <ModalHeading
-        eyebrow="Patient access"
-        title="Lab reports"
-        description="Sign in to view your reports and appointments."
-      />
-      <a className="btn-primary w-full" href="/patient">
-        Patient sign in
-      </a>
-    </>
-  );
-}
-
 export function AdmissionForm() {
   const { HOSPITAL_CONFIG } = useSite();
   const [submitted, setSubmitted] = useState(false);
@@ -288,24 +273,6 @@ export function AdmissionForm() {
           details.
         </p>
       </form>
-    </>
-  );
-}
-
-export function StaffForm() {
-  return (
-    <>
-      <ModalHeading
-        eyebrow="Team access"
-        title="Hospital portals"
-        description="Sign in with your assigned account."
-      />
-      <a className="btn-primary w-full" href="/staff">
-        Staff sign in
-      </a>
-      <a className="btn-primary mt-3 w-full" href="/admin">
-        Administrator sign in
-      </a>
     </>
   );
 }

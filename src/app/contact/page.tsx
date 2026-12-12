@@ -1,14 +1,14 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import TopUtilityBar from "@/components/layout/TopUtilityBar";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import ContactPageClient from "@/components/contact/ContactPageClient";
 
-export const metadata: Metadata = {
-  title: "Contact Fatma Hospital | Line Bazar, Purnea, Bihar",
-  description:
-    "Contact Fatma Hospital at NH-31, Line Bazar, Near Kaptan Pul, Purnea for 24/7 emergency, helpline, OPD and patient-care assistance.",
-};
+export const metadata = pageMetadata(
+  "/contact",
+  "Contact Fatma Hospital | Line Bazar, Purnea",
+  "Find directions to Fatma Hospital on NH-31 near Kaptan Pul, Purnea. Check OPD hours, emergency numbers and patient enquiry options.",
+);
 
 export default function ContactPage() {
   return (

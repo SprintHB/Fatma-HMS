@@ -161,6 +161,18 @@ export function matches(value: string, hash: string) {
   );
 }
 export const cookieName = "fh_session";
+// Keep the root account ID stable for sessions, ownership and audit history.
+const loginPrefix = "admin-login:";
+export async function adminLogin() {
+  const [setting] = await rows<{key: string}>(
+    "SELECT key FROM hms.settings WHERE key LIKE ?", loginPrefix + "%",
+  );
+  return setting?.key.slice(loginPrefix.length) ?? "admin";
+}
+export async function setAdminLogin(login: string) {
+  await db.prepare("DELETE FROM hms.settings WHERE key LIKE ?").run(loginPrefix + "%");
+  await db.prepare("INSERT INTO hms.settings(key) VALUES(?)").run(loginPrefix + login);
+}
 export async function actor(token: string) {
   const row = (
     await rows<User & { grants: string; roleName: string }>(

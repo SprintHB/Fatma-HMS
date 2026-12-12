@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -20,11 +20,11 @@ import Footer from "@/components/layout/Footer";
 import PageHero from "@/components/ui/PageHero";
 import AppointmentCta from "@/components/about/AppointmentCta";
 
-export const metadata: Metadata = {
-  title: "About Fatma Hospital | Purnea, Bihar",
-  description:
-    "Learn about Fatma Hospital's commitment to compassionate, quality healthcare in Purnea, Bihar.",
-};
+export const metadata = pageMetadata(
+  "/about",
+  "About Fatma Hospital in Purnea, Bihar",
+  "Explore Fatma Hospital in Line Bazar, Purnea. Learn about the hospital, its facilities, clinical departments and patient services.",
+);
 
 const commitments = [
   {

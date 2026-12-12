@@ -1,15 +1,15 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import TopUtilityBar from "@/components/layout/TopUtilityBar";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import GalleryBrowser from "@/components/gallery/GalleryBrowser";
 
-export const metadata: Metadata = {
-  title: "Hospital Gallery | Fatma Hospital, Purnea",
-  description:
-    "Explore the patient care facilities, diagnostic services and welcoming spaces at Fatma Hospital in Purnea.",
-};
+export const metadata = pageMetadata(
+  "/gallery",
+  "Hospital Facilities & Photo Gallery | Fatma Hospital, Purnea",
+  "View photos of Fatma Hospital in Purnea, including reception, inpatient rooms, diagnostic facilities and intensive care units.",
+);
 
 export default function GalleryPage() {
   return (

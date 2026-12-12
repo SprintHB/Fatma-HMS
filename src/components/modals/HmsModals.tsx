@@ -20,20 +20,12 @@ const AppointmentForm = dynamic(
   () => import("./ModalForms").then((m) => m.AppointmentForm),
   { loading },
 );
-const StaffForm = dynamic(
-  () => import("./ModalForms").then((m) => m.StaffForm),
-  { loading },
-);
-const ReportsForm = dynamic(
-  () => import("./ModalForms").then((m) => m.ReportsForm),
-  { loading },
-);
 const AdmissionForm = dynamic(
   () => import("./ModalForms").then((m) => m.AdmissionForm),
   { loading },
 );
 
-type ModalType = "appointment" | "reports" | "admission" | "staff" | null;
+type ModalType = "appointment" | "admission" | null;
 type ModalContextValue = {
   openModal: (type: Exclude<ModalType, null>, doctorId?: string) => void;
 };
@@ -63,7 +55,7 @@ export default function HmsModals({ children }: HmsModalsProps) {
   // Native hero links retain the requested form if tapped before hydration.
   useEffect(() => {
     const requested = window.location.hash.slice(1);
-    for (const form of ["appointment", "reports", "admission"] as const) {
+    for (const form of ["appointment", "admission"] as const) {
       if (requested !== "open-" + form) continue;
       window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
       setActiveModal(form);
@@ -112,9 +104,7 @@ export default function HmsModals({ children }: HmsModalsProps) {
               onClose={closeModal}
             />
           )}
-          {activeModal === "reports" && <ReportsForm />}
           {activeModal === "admission" && <AdmissionForm />}
-          {activeModal === "staff" && <StaffForm />}
         </ModalShell>
       )}
     </ModalContext.Provider>

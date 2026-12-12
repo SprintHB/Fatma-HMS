@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Activity, ArrowUpRight, ShieldCheck } from "lucide-react";
 import {
   can,
+  adminLogin,
   current,
   grants,
   kinds,
@@ -21,6 +22,29 @@ import Editor from "./Editor";
 import "./portal.css";
 
 type Area = "admin" | "staff" | "patient";
+const loginCopy = {
+  patient: {
+    heading: "Your lab reports",
+    hint: "Use your patient ID and password to view your reports.",
+    label: "Patient ID",
+    submit: "Sign in to view reports",
+    color: "bg-sky-900",
+  },
+  staff: {
+    heading: "Staff sign in",
+    hint: "Use your hospital staff credentials to open your workspace.",
+    label: "Staff ID",
+    submit: "Sign in to staff workspace",
+    color: "bg-teal-900",
+  },
+  admin: {
+    heading: "Administrator sign in",
+    hint: "Access is restricted to hospital administrators.",
+    label: "Administrator ID",
+    submit: "Sign in to administration",
+    color: "bg-slate-900",
+  },
+} as const;
 const endpoint = "/api/portal";
 const stamp = (at: number) =>
   new Date(at).toLocaleString("en-IN", {
@@ -35,6 +59,7 @@ export default async function Portal({
   area: Area;
   query: Record<string, string>;
 }) {
+  const login = loginCopy[area];
   const a = await current();
   const root = a?.role === "root",
     patient = a?.role === "patient";
@@ -61,21 +86,18 @@ export default async function Portal({
     return (
       <main className="workspace grid min-h-screen place-items-center bg-slate-100 p-4">
         <div className="w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-xl">
-          <div className="bg-teal-900 p-8 text-white">
+          <div className={login.color + " p-8 text-white"}>
             {brand}
-            <h1 className="mt-12 text-3xl font-bold">{title}</h1>
+            <h1 className="mt-8 text-3xl font-bold">{login.heading}</h1>
+            <p className="mt-2 text-sm leading-6 text-white/90">{login.hint}</p>
           </div>
           <form action={endpoint} method="post" className="grid gap-5 p-8">
             {message}
             <input type="hidden" name="area" value={area} />
+            {area === "patient" && <input type="hidden" name="tab" value="reports" />}
             <label>
-              {area === "staff"
-                ? "Staff"
-                : area === "admin"
-                  ? "Administrator"
-                  : "Patient"}{" "}
-              ID
-              <input name="id" required autoComplete="username" />
+              {login.label}
+              <input name="id" required autoComplete={`section-${area} username`} />
             </label>
             <label>
               Password
@@ -83,21 +105,12 @@ export default async function Portal({
                 name="password"
                 type="password"
                 required
-                autoComplete="current-password"
+                autoComplete={`section-${area} current-password`}
               />
             </label>
             <button name="action" value="login">
-              Sign in
+              {login.submit}
             </button>
-            <div className="flex justify-between text-sm font-semibold text-teal-800">
-              {["admin", "staff", "patient"]
-                .filter((x) => x !== area)
-                .map((x) => (
-                  <a key={x} href={"/" + x} className="capitalize">
-                    {x} login →
-                  </a>
-                ))}
-            </div>
           </form>
         </div>
       </main>
@@ -116,7 +129,8 @@ export default async function Portal({
   if (editable.length) tabs.cms = "Website CMS";
   if (can(a, "cms.media")) tabs.media = "Public media";
   if (can(a, "audit_logs.read")) tabs.audit = "Activity log";
-  tabs.password = "My password";
+  const loginId = root ? await adminLogin() : a.id;
+  tabs.password = root ? "My login credentials" : "My password";
   const tab = Object.hasOwn(tabs, query.tab) ? query.tab : "overview";
   const section = editable.find((s) => s === query.section) ?? editable[0];
   const shared = (
@@ -247,7 +261,7 @@ export default async function Portal({
           <div>
             <h1 className="text-2xl font-bold">{tabs[tab]}</h1>
             <p className="mt-1 text-sm text-slate-500">
-              {a.name} · {a.id} · {a.roleName}
+              {a.name} · {loginId} · {a.roleName}
             </p>
           </div>
           <form action={endpoint} method="post">
@@ -646,16 +660,30 @@ export default async function Portal({
         {tab === "password" && (
           <form className="panel grid gap-4" method="post" action={endpoint}>
             {shared}
+            {root && (
+              <label>
+                Administrator login ID
+                <input name="login" required minLength={2} maxLength={64}
+                  defaultValue={loginId} autoComplete="username" />
+                <span className="text-xs font-normal">Use 2–64 letters, numbers or . _ @ + -</span>
+              </label>
+            )}
             <label>
               Current password
-              <input name="old" required type="password" />
+              <input name="old" required type="password" autoComplete="current-password" />
             </label>
             <label>
               New password · 12 characters minimum
-              <input name="password" type="password" required minLength={12} />
+              <input name="password" type="password" required minLength={12} maxLength={256} autoComplete="new-password" />
             </label>
+            {root && (
+              <label>
+                Confirm new password
+                <input name="confirm" type="password" required minLength={12} maxLength={256} autoComplete="new-password" />
+              </label>
+            )}
             <button name="action" value="password">
-              Change password and sign out
+              {root ? "Save credentials and sign out" : "Change password and sign out"}
             </button>
           </form>
         )}

@@ -1,13 +1,11 @@
+import StructuredData from "@/components/StructuredData";
+import { absolute, hospitalId, pageMetadata } from "@/lib/seo";
 import { SiteProvider } from "@/lib/site-context";
 import { site } from "@/lib/store";
 import Image from "next/image";
 export async function generateMetadata() {
   const { title, description, image } = (await site()).seo;
-  return {
-    title,
-    description,
-    openGraph: { title, description, images: [image] },
-  };
+  return pageMetadata("/", title, description, { image });
 }
 import TopUtilityBar from "@/components/layout/TopUtilityBar";
 import Navbar from "@/components/layout/Navbar";
@@ -27,6 +25,7 @@ import HospitalGallery from "@/components/home/HospitalGallery";
 
 export default async function HomePage() {
   const {
+    HOSPITAL_CONFIG: hospital,
     homepage,
     hospitalImages,
     hospitalFaqs,
@@ -37,6 +36,40 @@ export default async function HomePage() {
   const { sections, gallery } = homepage;
   return (
     <>
+      <StructuredData
+        nodes={[
+          {
+            "@type": "Hospital",
+            "@id": hospitalId,
+            name: hospital.name,
+            url: absolute("/"),
+            telephone: hospital.phone,
+            email: hospital.email,
+            address: hospital.address,
+            image: absolute(hospitalImages.about),
+            logo: absolute("/images/fatma_hospital_logo.webp"),
+          },
+          {
+            "@type": "WebSite",
+            url: absolute("/"),
+            name: hospital.name,
+            publisher: { "@id": hospitalId },
+            inLanguage: "en-IN",
+          },
+          ...(sections.includes("FaqSection") && hospitalFaqs.length
+            ? [
+                {
+                  "@type": "FAQPage",
+                  mainEntity: hospitalFaqs.map(({ question, answer }) => ({
+                    "@type": "Question",
+                    name: question,
+                    acceptedAnswer: { "@type": "Answer", text: answer },
+                  })),
+                },
+              ]
+            : []),
+        ]}
+      />
       <TopUtilityBar />
       <Navbar />
       <SiteProvider
@@ -50,7 +83,13 @@ export default async function HomePage() {
         }}
       >
         <main>
-          {sections.includes("HeroSection") && <HeroSection />}
+          {sections.includes("HeroSection") ? (
+            <HeroSection />
+          ) : (
+            <h1 className="section-wrap py-6 text-3xl font-bold">
+              {hospital.name}
+            </h1>
+          )}
           {sections.includes("AboutTrustSection") && <AboutTrustSection />}
           {sections.includes("CentresOfExcellence") && <CentresOfExcellence />}
           {sections.includes("HospitalStatsBar") && <HospitalStatsBar />}
