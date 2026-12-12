@@ -998,15 +998,15 @@ export const CASHLESS_PARTNERS = [
     supportNote: "Empanelled TPA cashless admission desk",
     logo: "/images/assets/cashless&tpa_empanelment/family_health_plan_tpa.webp",
   },
-  {
-    id: "medsave",
-    name: "MedSave Health Insurance TPA",
-    shortCode: "MedSave",
-    category: "TPA Partner",
-    domain: "medsave.in",
-    supportNote: "TPA cashless verification & billing desk",
-    logo: "/images/assets/cashless&tpa_empanelment/Medsave_health_Insurance_TPA.webp",
-  },
+  // {
+  //   id: "medsave",
+  //   name: "MedSave Health Insurance TPA",
+  //   shortCode: "MedSave",
+  //   category: "TPA Partner",
+  //   domain: "medsave.in",
+  //   supportNote: "TPA cashless verification & billing desk",
+  //   logo: "/images/assets/cashless&tpa_empanelment/Medsave_health_Insurance_TPA.webp",
+  // },
 ] as const satisfies readonly CashlessPartner[];
 
 export const partners = CASHLESS_PARTNERS.map((partner) => partner.name);
