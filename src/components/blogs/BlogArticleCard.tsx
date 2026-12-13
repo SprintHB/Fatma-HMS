@@ -6,12 +6,12 @@ import type { BlogCardPost } from "@/components/blogs/blogTypes";
 export default function BlogArticleCard({ post }: { post: BlogCardPost }) {
   return (
     <article className="clinical-card group flex h-full flex-col overflow-hidden">
-      <Link href={`/blogs/${post.slug}`} aria-label={`Read ${post.title}`} className="relative block aspect-[16/9] overflow-hidden bg-slate-100">
+      <Link prefetch={false} href={`/blogs/${post.slug}`} aria-label={`Read ${post.title}`} className="relative block aspect-[16/9] overflow-hidden bg-slate-100">
         <Image
           src={post.coverImage}
           alt=""
           fill
-          sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw"
+          sizes="(min-width: 1280px) 400px, (min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
           className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
         />
       </Link>
@@ -25,7 +25,7 @@ export default function BlogArticleCard({ post }: { post: BlogCardPost }) {
           </span>
         </div>
         <h3 className="mt-4 text-lg font-bold leading-6 text-[#0F172A]">
-          <Link href={`/blogs/${post.slug}`} className="transition-colors hover:text-teal-800">
+          <Link prefetch={false} href={`/blogs/${post.slug}`} className="transition-colors hover:text-teal-800">
             {post.title}
           </Link>
         </h3>
@@ -35,7 +35,7 @@ export default function BlogArticleCard({ post }: { post: BlogCardPost }) {
             <p className="text-xs font-semibold text-slate-800">{post.authorName}</p>
             <p className="mt-1 line-clamp-1 text-[11px] leading-4 text-slate-500">{post.authorQualification}</p>
           </div>
-          <Link href={`/blogs/${post.slug}`} className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-teal-800 transition-colors hover:text-teal-900">
+          <Link prefetch={false} href={`/blogs/${post.slug}`} className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-teal-800 transition-colors hover:text-teal-900">
             Read Article <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </div>

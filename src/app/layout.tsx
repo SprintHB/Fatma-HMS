@@ -1,4 +1,5 @@
 import { site } from "@/lib/store";
+import { publicOnly } from "@/lib/database";
 import { SiteProvider } from "@/lib/site-context";
 export const dynamic = "force-dynamic";
 import type { Metadata } from "next";
@@ -48,6 +49,7 @@ export default async function RootLayout({
       >
         <SiteProvider
           value={{
+            publicOnly,
             HOSPITAL_CONFIG,
             departments,
             DOCTORS,

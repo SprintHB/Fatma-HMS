@@ -22,7 +22,7 @@ export default async function AboutTrustSection() {
                 src={hospitalImages.about}
                 alt="Fatma Hospital 24/7 Trauma and Multispeciality Building in Line Bazar, Purnia"
                 fill
-                sizes="(max-width: 1023px) 100vw, 45vw"
+                sizes="(min-width: 1280px) 520px, (min-width: 1024px) 45vw, 100vw"
                 className="object-cover object-center"
               />
             </div>
@@ -48,7 +48,7 @@ export default async function AboutTrustSection() {
               ))}
             </ul>
             <a href="#centres" className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-brand-700 hover:text-brand-800 md:mt-7">Explore our care <span aria-hidden="true">→</span></a>
-            <Link href="/about" className="ml-5 mt-5 inline-flex items-center gap-2 text-sm font-bold text-brand-700 hover:text-brand-800 md:mt-7">Learn more about our hospital <span aria-hidden="true">→</span></Link>
+            <Link prefetch={false} href="/about" className="ml-5 mt-5 inline-flex items-center gap-2 text-sm font-bold text-brand-700 hover:text-brand-800 md:mt-7">Learn more about our hospital <span aria-hidden="true">→</span></Link>
           </div>
         </div>
         <div id="quality" className="mt-8 grid gap-2.5 md:mt-16 md:grid-cols-3 md:gap-4">

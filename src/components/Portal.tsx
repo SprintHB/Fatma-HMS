@@ -1,3 +1,5 @@
+import { serviceLabels } from "@/lib/doctorServices";
+import { publicOnly } from "@/lib/database";
 import Link from "next/link";
 import { Activity, ArrowUpRight, ShieldCheck } from "lucide-react";
 import {
@@ -60,6 +62,19 @@ export default async function Portal({
   query: Record<string, string>;
 }) {
   const login = loginCopy[area];
+  if (publicOnly) {
+    const { HOSPITAL_CONFIG } = await site();
+    return (
+      <main className="grid min-h-screen place-items-center bg-slate-100 p-4">
+        <div className="clinical-card max-w-md p-6">
+          <h1 className="font-display text-2xl font-bold">{login.heading}</h1>
+          <p className="my-4">Online sign-in is temporarily unavailable. Please call the hospital for assistance.</p>
+          <a className="btn-primary" href={`tel:${HOSPITAL_CONFIG.helplinePhone}`}>Call {HOSPITAL_CONFIG.helplineDisplay}</a>
+          <Link prefetch={false} className="mt-4 block font-semibold text-teal-800" href="/">Return to Fatma Hospital</Link>
+        </div>
+      </main>
+    );
+  }
   const a = await current();
   const root = a?.role === "root",
     patient = a?.role === "patient";
@@ -78,7 +93,7 @@ export default async function Portal({
     </p>
   );
   const brand = (
-    <Link href="/" className="flex items-center gap-2 text-lg font-bold">
+    <Link prefetch={false} href="/" className="flex items-center gap-2 text-lg font-bold">
       <Activity size={27} /> Fatma Hospital
     </Link>
   );
@@ -555,6 +570,10 @@ export default async function Portal({
               <p>
                 {d.qualification} · {d.departmentId}
               </p>
+              <p>{Object.entries(d.services).filter(([, enabled]) => enabled)
+                .map(([key]) => serviceLabels[key as keyof typeof serviceLabels]).join(" · ")}</p>
+              <p>{d.availability || d.schedule}</p>
+              <p>{d.onlineBooking ? "Online booking enabled" : "Contact hospital for appointments"}</p>
             </article>
           ))}
         {tab === "cms" && (
@@ -573,6 +592,13 @@ export default async function Portal({
                 </a>
               ))}
             </nav>
+            {section === "hospitalImages" && can(a, "cms.media") && (
+              <datalist id="public-photos">
+                {(await rows<{ name: string; id: string }>("SELECT name,id FROM hms.media ORDER BY name")).map(m =>
+                  <option key={m.id} value={"/api/media/" + m.id}>{m.name}</option>
+                )}
+              </datalist>
+            )}
             <Editor
               key={section + ":" + history[0]?.id}
               area={area}

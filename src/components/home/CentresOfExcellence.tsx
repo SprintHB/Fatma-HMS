@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight, LayoutGrid, X } from "lucide-react";
 import { useSite } from "@/lib/site-context";
-import { centreHref } from "@/data/hospitalData";
+import { centreHref } from "@/lib/centreHref";
 import { useHmsModals } from "@/components/modals/HmsModals";
 import DepartmentBanner from "@/components/ui/DepartmentBanner";
 import { departmentIcons } from "@/components/ui/departmentIcons";

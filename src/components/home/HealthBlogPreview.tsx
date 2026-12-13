@@ -22,7 +22,7 @@ export default async function HealthBlogPreview() {
               Doctor-reviewed education from Fatma Hospital to help you prepare questions and understand your care.
             </p>
           </div>
-          <Link href="/blogs" className="inline-flex items-center gap-2 text-sm font-bold text-teal-800 transition-colors hover:text-teal-900">
+          <Link prefetch={false} href="/blogs" className="inline-flex items-center gap-2 text-sm font-bold text-teal-800 transition-colors hover:text-teal-900">
             View All Articles <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </div>

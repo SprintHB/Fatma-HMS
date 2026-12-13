@@ -22,7 +22,7 @@ import type { LucideIcon } from "lucide-react";
 import BrandEmblem from "@/components/layout/BrandEmblem";
 import { departmentIcons } from "@/components/ui/departmentIcons";
 import { useSite } from "@/lib/site-context";
-import { centreHref } from "@/data/hospitalData";
+import { centreHref } from "@/lib/centreHref";
 import { useHmsModals } from "@/components/modals/HmsModals";
 
 const socialLinks = [
@@ -33,7 +33,7 @@ const socialLinks = [
 ] satisfies { name: string; icon: LucideIcon }[];
 
 const trustPills = [
-  { label: "NABH Accredited", icon: BadgeCheck },
+  { label: "NABH (Entry Level) Pre-Accredited", icon: BadgeCheck },
   { label: "24/7 Trauma & Emergency", icon: Clock },
   { label: "ICU & Level-2 NICU", icon: BedDouble },
   { label: "Cashless Insurance & TPA", icon: ShieldCheck },
@@ -189,7 +189,7 @@ export default function Footer() {
       </footer>
 
       <div className="fixed bottom-5 right-4 z-40 hidden flex-col gap-3 md:flex sm:bottom-7 sm:right-7">
-        <a
+        {HOSPITAL_CONFIG.whatsapp && <a
           href={`https://wa.me/${HOSPITAL_CONFIG.whatsapp}`}
           target="_blank"
           rel="noopener noreferrer"
@@ -198,15 +198,15 @@ export default function Footer() {
         >
           <span className="pointer-events-none absolute right-14 whitespace-nowrap rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white opacity-0 shadow-md transition group-hover:opacity-100 group-focus-visible:opacity-100">WhatsApp helpdesk</span>
           <MessageCircle size={21} aria-hidden="true" />
-        </a>
-        <a
+        </a>}
+        {HOSPITAL_CONFIG.phone && <a
           href={`tel:${HOSPITAL_CONFIG.phone}`}
           aria-label="Call Fatma Hospital"
           className="group relative flex h-12 w-12 items-center justify-center rounded-full bg-slate-900 text-white shadow-lg transition hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
         >
           <span className="pointer-events-none absolute right-14 whitespace-nowrap rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white opacity-0 shadow-md transition group-hover:opacity-100 group-focus-visible:opacity-100">Call hospital</span>
           <Phone size={20} aria-hidden="true" />
-        </a>
+        </a>}
       </div>
     </>
   );

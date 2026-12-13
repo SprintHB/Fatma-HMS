@@ -9,7 +9,7 @@ import {
 } from "node:crypto";
 import { cookies } from "next/headers";
 import { cache } from "react";
-import { catalog, sections, type Section } from "./catalog";
+import { catalog, sections, defaults, upgrade, type Section } from "./catalog";
 import {
   initialRoles,
   PERMISSION_DEFINITIONS,
@@ -223,14 +223,21 @@ export async function audit(
     .prepare("INSERT INTO hms.audit VALUES(?,?,?,?)")
     .run(a.id, action, subject, Date.now());
 }
-export async function published(now = Date.now()) {
+export async function revisions(now = Date.now()) {
   const data = await rows<Revision>(
     "SELECT section,content FROM (SELECT section,content,row_number() OVER (PARTITION BY section ORDER BY live DESC,id DESC) AS pos FROM hms.revisions WHERE live<=?) latest WHERE pos=1",
     now,
   );
-  return catalog(
-    Object.fromEntries(data.map((r) => [r.section, JSON.parse(r.content)])),
-  );
+  const content = { ...defaults };
+  for (const row of data) {
+    const section = row.section as Section;
+    if (sections.includes(section))
+      Object.assign(content, { [section]: upgrade(section, JSON.parse(row.content)) });
+  }
+  return content;
+}
+export async function published(now = Date.now()) {
+  return catalog(await revisions(now));
 }
 // An installation without a CMS uses the same catalog as a new database
 // with zero revisions. Never discard errors from a configured database.

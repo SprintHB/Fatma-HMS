@@ -314,9 +314,9 @@ function TalentPoolModal({ onClose }: { onClose: () => void }) {
               <a href={emailUrl} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 py-3 text-sm font-bold text-white hover:bg-teal-800">
                 <Mail size={17} /> Send CV via Email
               </a>
-              <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl border border-teal-200 bg-teal-50 px-5 py-3 text-sm font-bold text-teal-800 hover:border-teal-700">
+              {HOSPITAL_CONFIG.whatsapp && <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl border border-teal-200 bg-teal-50 px-5 py-3 text-sm font-bold text-teal-800 hover:border-teal-700">
                 <MessageCircle size={17} /> Share Profile via WhatsApp
-              </a>
+              </a>}
             </div>
             <button type="button" onClick={onClose} className="mt-4 text-sm font-semibold text-slate-600 hover:text-teal-700">
               Close
@@ -562,7 +562,7 @@ export default function CareersPageClient() {
             </p>
           </div>
           <div className="border-t border-slate-200 pt-4 text-sm leading-6 text-slate-600 md:border-l md:border-t-0 md:pl-6 md:pt-0">
-            <p><strong className="text-slate-900">HR Contact:</strong> {HOSPITAL_CONFIG.phoneDisplay}</p>
+            <p><strong className="text-slate-900">HR Contact:</strong> {HOSPITAL_CONFIG.phoneDisplay || HOSPITAL_CONFIG.helplineDisplay}</p>
             <p><strong className="text-slate-900">Email:</strong> {HOSPITAL_CONFIG.email}</p>
             <p className="mt-1">{HOSPITAL_CONFIG.address}</p>
             <button

@@ -1,4 +1,5 @@
 "use client";
+import { serviceLabels } from "@/lib/doctorServices";
 
 import { useMemo, useState } from "react";
 import Image from "next/image";
@@ -27,7 +28,9 @@ function DoctorMonogram({ name }: { name: string }) {
 }
 
 export default function DoctorsPageClient() {
-  const { DOCTORS } = useSite();
+  const { DOCTORS: profiles } = useSite();
+  const DOCTORS = useMemo(() => profiles.filter(d => d.showInDirectory), [profiles]);
+  const [service, setService] = useState("");
   const { openModal } = useHmsModals();
   const [activeSpecialty, setActiveSpecialty] = useState("All Specialties");
   const [search, setSearch] = useState("");
@@ -46,13 +49,14 @@ export default function DoctorsPageClient() {
         !normalizedSearch ||
         doctor.name.toLowerCase().includes(normalizedSearch) ||
         doctor.qualification.toLowerCase().includes(normalizedSearch);
-      return matchesSpecialty && matchesSearch;
+      return matchesSpecialty && matchesSearch && (!service || doctor.services[service as keyof typeof serviceLabels]);
     });
-  }, [DOCTORS, activeSpecialty, search]);
+  }, [DOCTORS, activeSpecialty, search, service]);
 
   const resetFilters = () => {
     setActiveSpecialty("All Specialties");
     setSearch("");
+    setService("");
   };
 
   return (
@@ -101,6 +105,10 @@ export default function DoctorsPageClient() {
                   </button>
                 ))}
               </div>
+              <select className="form-control w-full lg:max-w-48" aria-label="Filter by service" value={service} onChange={e => setService(e.target.value)}>
+                <option value="">All service types</option>
+                {Object.entries(serviceLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+              </select>
               <label className="relative block w-full lg:w-[330px]">
                 <span className="sr-only">Search doctors</span>
                 <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={17} />
@@ -135,7 +143,7 @@ export default function DoctorsPageClient() {
                           src={doctor.image}
                           alt={`Portrait of ${doctor.name}`}
                           fill
-                          sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 25vw"
+                          sizes="(min-width: 1280px) 290px, (min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
                           className="object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
                         />
                       ) : (
@@ -154,19 +162,22 @@ export default function DoctorsPageClient() {
                       <p className="mt-3 rounded-lg bg-teal-50 px-3 py-2 text-xs font-semibold leading-5 text-[#0F766E]">
                         {doctor.highlights[0]}
                       </p>
+                      {Object.entries(doctor.services).map(([key, enabled]) => enabled && (
+                        <span key={key} className="mt-2 text-xs font-semibold text-teal-800">{serviceLabels[key as keyof typeof serviceLabels]}</span>
+                      ))}
                       <div className="mt-auto pt-4">
                         <div className="flex items-center gap-2 border-t border-slate-100 pt-4 text-xs text-slate-600">
                           <Clock3 size={15} className="shrink-0 text-[#0F766E]" />
-                          <span className="font-numeric">{doctor.schedule}</span>
+                          <span className="font-numeric">{doctor.availability || doctor.schedule}</span>
                         </div>
-                        <button
+                        {doctor.onlineBooking ? <button
                           type="button"
                           onClick={() => openModal("appointment", doctor.id)}
                           className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-4 py-3 text-sm font-bold text-white transition-all duration-200 group-hover:bg-teal-700 active:scale-[0.98]"
                         >
                           <CalendarDays size={16} />
                           Book Appointment
-                        </button>
+                        </button> : <a className="btn-secondary mt-4 w-full" href="/contact">Contact the hospital</a>}
                       </div>
                     </div>
                   </article>

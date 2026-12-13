@@ -1,3 +1,5 @@
+import { centreHref } from "@/lib/centreHref";
+
 export const HOSPITAL_CONFIG = {
   name: "Fatma Hospital",
   shortName: "Fatma",
@@ -72,7 +74,7 @@ export type Department = {
   imageAlt?: string;
 };
 
-export type Doctor = {
+export type Doctor = Partial<typeof import("@/lib/doctorServices").doctorOptions> & {
   id: string;
   name: string;
   title: string;
@@ -441,7 +443,6 @@ export const SPECIALITIES: Department[] = [
 // Doctor filters and bookings use only departments with existing clinical assignments.
 export const departments: Department[] = [...centreDepartments, ...SPECIALITIES];
 export const centreListings = [...CENTRES_OF_EXCELLENCE, ...SPECIALITIES];
-export const centreHref = (id: string) => `/#centre-${id}`;
 
 export type GalleryCategory =
   | "All"
@@ -653,7 +654,7 @@ export const DOCTORS: readonly Doctor[] = [
       "Urology & 360° Stone Care (PCNL, RIRS, URSL, TURP, Laser CLT)",
       "30,000+ Successful Surgeries",
     ],
-    schedule: "Daily OPD (Call 9297933313 to confirm slot)",
+    schedule: "Daily OPD (Call {hospitalPhone} to confirm slot)",
     image: "/images/assets/doctor/dr_md_tanweer_alam.png",
   },
   {
@@ -865,7 +866,7 @@ export const hospitalFaqs = [
   {
     question: "How do I book an OPD appointment online at Fatma Hospital?",
     answer:
-      "Choose Book Appointment, select a department and doctor, then add your preferred date, time, name and mobile number. This website demo generates a reference token only; please contact the hospital to confirm an actual appointment.",
+      "Choose Book Appointment to request a doctor and time. A reference number records your request only. Please confirm your appointment with the hospital before travelling. If online booking is unavailable, call the helpline.",
   },
   {
     question: "Are 24/7 Emergency and ICU services available?",
@@ -875,7 +876,7 @@ export const hospitalFaqs = [
   {
     question: "How can I download my Pathology or Radiology lab reports online?",
     answer:
-      "Open Online Lab Reports and search with your UHID or registered mobile number. The current website displays sample reports for demonstration only; it is not connected to patient records.",
+      "Choose Lab Reports and sign in to the patient portal to check for reports shared with your account. If the portal is unavailable or your report is missing, contact the hospital.",
   },
   {
     question: "Does Fatma Hospital accept cashless insurance and Ayushman Bharat / TPA?",
@@ -885,12 +886,12 @@ export const hospitalFaqs = [
   {
     question: "What are the general OPD consultation timings and visiting hours?",
     answer:
-      "OPD schedules vary by specialist and are shown in the doctors directory. General visiting hours are not listed here; please contact the hospital to confirm current timings.",
+      "Regular OPD runs Monday to Saturday. Please call ahead to confirm specialist hours, visiting times and any separate Sunday eye camp before travelling.",
   },
   {
     question: "How do I request a second opinion or admission enquiry?",
     answer:
-      "Use the callback form to request a second opinion or call back, or choose Admission Enquiry to request contact from the admissions team. These forms are demo-only and do not submit information to hospital staff.",
+      "Use the callback form for a second opinion or choose Admission Enquiry. Look for a receipt message after submitting. If you don’t see one, call the helpline to check your request.",
   },
 ] as const;
 

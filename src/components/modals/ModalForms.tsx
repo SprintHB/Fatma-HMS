@@ -1,5 +1,6 @@
 "use client";
-import { enquire } from "@/lib/enquiry";
+import EnquiryFallback from "@/components/ui/EnquiryFallback";
+import { useEnquiry } from "@/lib/enquiry";
 import { useState, useMemo, type FormEvent } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { useSite } from "@/lib/site-context";
@@ -31,19 +32,22 @@ function ModalHeading({
 const inputClass = "form-control";
 
 export function AppointmentForm({
+  packageName,
   initialDoctor,
   onClose,
 }: {
+  packageName: string;
   initialDoctor: string;
   onClose: () => void;
 }) {
-  const { departments, DOCTORS, HOSPITAL_CONFIG } = useSite();
+  const { departments, DOCTORS: profiles, HOSPITAL_CONFIG, publicOnly } = useSite();
+  const DOCTORS = useMemo(() => profiles.filter(d => d.onlineBooking), [profiles]);
   const initialDepartment =
     DOCTORS.find((doctor) => doctor.id === initialDoctor)?.departmentId ?? "";
   const [department, setDepartment] = useState(initialDepartment);
   const [doctor, setDoctor] = useState(initialDoctor);
   const [token, setToken] = useState("");
-  const [error, setError] = useState("");
+  const { pending, error, setError, enquire } = useEnquiry();
   const filteredDoctors = useMemo(
     () =>
       DOCTORS.filter((item) => !department || item.departmentId === department),
@@ -59,14 +63,15 @@ export function AppointmentForm({
     }
     setError("");
     const id = await enquire("Appointment", formData);
-    if (!id) return setError("Unable to submit request.");
+    if (!id) return;
     setToken(id);
   }
 
+  if (publicOnly || !DOCTORS.length) return <EnquiryFallback title="Book an appointment" />;
   if (token) {
     const selected = DOCTORS.find((item) => item.id === doctor);
     return (
-      <div className="py-5 text-center">
+      <div role="status" className="py-5 text-center">
         <CheckCircle2 className="mx-auto mb-4 text-brand-700" size={48} />
         <p className="mb-2 text-xs font-bold uppercase tracking-[.16em] text-brand-700">
           Request received
@@ -75,7 +80,7 @@ export function AppointmentForm({
           Your appointment request is in
         </h2>
         <p className="mt-3 text-sm leading-6 text-slate-600">
-          Our team will call to confirm your preferred time.
+          Please wait for hospital confirmation before visiting.
         </p>
         <div className="my-6 rounded-xl bg-slate-50 p-4 text-left text-sm">
           <p className="flex flex-wrap justify-between gap-x-3">
@@ -101,11 +106,12 @@ export function AppointmentForm({
   return (
     <>
       <ModalHeading
-        eyebrow="Outpatient care"
+        eyebrow={packageName || "Outpatient care"}
         title="Book an appointment"
-        description="Share a few details and our appointment desk will confirm your visit."
+        description="Request your preferred time. Please wait for confirmation before visiting."
       />
       <form className="space-y-4" onSubmit={submit}>
+        {packageName && <input type="hidden" name="package" value={packageName} />}
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="form-label">
             Department
@@ -120,7 +126,7 @@ export function AppointmentForm({
               required
             >
               <option value="">Select department</option>
-              {departments.map((item) => (
+              {departments.filter(item => DOCTORS.some(d => d.departmentId === item.id)).map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
                 </option>
@@ -184,7 +190,7 @@ export function AppointmentForm({
             type="tel"
             inputMode="tel"
             autoComplete="tel"
-            pattern="[+0-9 ()-]{7,20}"
+            maxLength={20}
             placeholder="+91 00000 00000"
             required
           />
@@ -194,8 +200,8 @@ export function AppointmentForm({
             {error}
           </p>
         )}
-        <button className="btn-primary w-full" type="submit">
-          Request appointment
+        <button className="btn-primary w-full" type="submit" disabled={pending} aria-busy={pending}>
+          {pending ? "Sending…" : "Request appointment"}
         </button>
         <p className="text-center text-xs text-slate-500">
           Requests go to the hospital enquiries inbox. Do not include clinical
@@ -207,19 +213,21 @@ export function AppointmentForm({
 }
 
 export function AdmissionForm() {
-  const { HOSPITAL_CONFIG } = useSite();
+  const { HOSPITAL_CONFIG, publicOnly } = useSite();
+  const { pending, error, enquire } = useEnquiry();
   const [submitted, setSubmitted] = useState(false);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!(await enquire("Admission", new FormData(event.currentTarget))))
-      return alert("Unable to send enquiry.");
+      return;
     setSubmitted(true);
   }
+  if (publicOnly) return <EnquiryFallback title="Admission enquiry" />;
   if (submitted)
     return (
       <SuccessMessage
         title="Enquiry received"
-        detail={`Our admissions team will contact you shortly. For urgent help, call ${HOSPITAL_CONFIG.emergencyDisplay}.`}
+        detail={`Your enquiry has been saved. For urgent help, call ${HOSPITAL_CONFIG.emergencyDisplay}.`}
       />
     );
   return (
@@ -227,7 +235,7 @@ export function AdmissionForm() {
       <ModalHeading
         eyebrow="Admissions"
         title="How can we help?"
-        description="Request a call from our admissions team for planned or urgent hospital care."
+        description="Request a call from our admissions team for planned care. For emergencies, call the hospital directly."
       />
       <form className="space-y-4" onSubmit={submit}>
         <label className="form-label">
@@ -246,7 +254,7 @@ export function AdmissionForm() {
             name="phone"
             type="tel"
             inputMode="tel"
-            pattern="[+0-9 ()-]{7,20}"
+            maxLength={20}
             required
           />
         </label>
@@ -259,8 +267,9 @@ export function AdmissionForm() {
             <option>General enquiry</option>
           </select>
         </label>
-        <button className="btn-primary w-full" type="submit">
-          Request a call
+        {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+        <button className="btn-primary w-full" type="submit" disabled={pending} aria-busy={pending}>
+          {pending ? "Sending…" : "Request a call"}
         </button>
         <a
           className="block text-center text-sm font-semibold text-red-600"
@@ -279,7 +288,7 @@ export function AdmissionForm() {
 
 function SuccessMessage({ title, detail }: { title: string; detail: string }) {
   return (
-    <div className="py-5 text-center">
+    <div role="status" className="py-5 text-center">
       <CheckCircle2 className="mx-auto mb-4 text-brand-700" size={48} />
       <p className="mb-2 text-xs font-bold uppercase tracking-[.16em] text-brand-700">
         Thank you

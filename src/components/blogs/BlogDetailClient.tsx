@@ -46,9 +46,9 @@ export default function BlogDetailClient({
       <div className="section-wrap section-compact">
         <nav aria-label="Breadcrumb">
           <ol className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-500">
-            <li><Link href="/" className="transition-colors hover:text-teal-800">Home</Link></li>
+            <li><Link prefetch={false} href="/" className="transition-colors hover:text-teal-800">Home</Link></li>
             <li aria-hidden="true" className="text-slate-300">/</li>
-            <li><Link href="/blogs" className="transition-colors hover:text-teal-800">Health Blog</Link></li>
+            <li><Link prefetch={false} href="/blogs" className="transition-colors hover:text-teal-800">Health Blog</Link></li>
             <li aria-hidden="true" className="text-slate-300">/</li>
             <li aria-current="page" className="max-w-[min(60vw,32rem)] truncate text-slate-700">{post.title}</li>
           </ol>
@@ -163,7 +163,7 @@ export default function BlogDetailClient({
               </button>
             </section>
 
-            <Link href="/blogs" className="inline-flex items-center gap-2 text-sm font-semibold text-teal-800 transition-colors hover:text-teal-900">
+            <Link prefetch={false} href="/blogs" className="inline-flex items-center gap-2 text-sm font-semibold text-teal-800 transition-colors hover:text-teal-900">
               <ArrowLeft size={15} aria-hidden="true" /> Browse all patient guides
             </Link>
           </aside>
@@ -178,7 +178,7 @@ export default function BlogDetailClient({
                   Related Health Articles
                 </h2>
               </div>
-              <Link href="/blogs" className="inline-flex items-center gap-2 text-sm font-bold text-teal-800 hover:text-teal-900">
+              <Link prefetch={false} href="/blogs" className="inline-flex items-center gap-2 text-sm font-bold text-teal-800 hover:text-teal-900">
                 All articles <ArrowRight size={16} aria-hidden="true" />
               </Link>
             </div>

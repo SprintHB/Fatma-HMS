@@ -1,3 +1,5 @@
+import { Awards, LeadershipMessages } from "@/components/about/HospitalContent";
+import { site } from "@/lib/store";
 import { pageMetadata } from "@/lib/seo";
 import Image from "next/image";
 import Link from "next/link";
@@ -47,6 +49,7 @@ const commitments = [
 
 const leadership = [
   {
+    id: "dr-md-tanweer-alam",
     role: "Director",
     name: "Dr. Md. Tanweer Alam",
     qualifications: "MBBS, MS, FMAS",
@@ -56,6 +59,7 @@ const leadership = [
       "Our commitment is to deliver safe, modern surgical and critical care in Purnea with clinical precision, transparency, and genuine empathy for every family.",
   },
   {
+    id: "dr-nikhat-fatma",
     role: "Managing Director",
     name: "Dr. Nikhat Fatma",
     qualifications: "MBBS, DNB, DGO",
@@ -75,7 +79,14 @@ const infrastructure = [
   { title: "24/7 Diagnostics & In-House Pharmacy", icon: FlaskConical },
 ];
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const { institution, awards, HOSPITAL_CONFIG: hospital, DOCTORS } = await site();
+  const general = hospital.phoneDisplay || hospital.helplineDisplay;
+  const values = commitments.map(item => {
+    const entry = item.icon === Heart ? institution.mission : item.icon === Eye ? institution.vision : null;
+    return entry?.published ? { ...item, description: entry.text } : item;
+  });
+  const leaders = leadership.filter(person => DOCTORS.some(d => d.id === person.id));
   return (
     <>
       <TopUtilityBar />
@@ -108,7 +119,7 @@ export default function AboutPage() {
                 Fatma Hospital, Purnea is committed to providing quality healthcare services with compassion, care and dedication.
               </p>
               <p>
-                Our mission is to provide patients with reliable medical care in a safe, comfortable and patient-friendly environment. We believe in treating every patient with respect, dignity and personal attention.
+                {institution.mission.published ? institution.mission.text : "Our mission is to provide patients with reliable medical care in a safe, comfortable and patient-friendly environment. We believe in treating every patient with respect, dignity and personal attention."}
               </p>
               <p>
                 At Fatma Hospital, our focus is on patient satisfaction, quality treatment and continuous improvement in healthcare services.
@@ -126,8 +137,8 @@ export default function AboutPage() {
                 <Phone size={18} className="mt-0.5 shrink-0 text-teal-700" aria-hidden="true" />
                 <p className="text-sm leading-6 text-slate-700">
                   <span className="block font-semibold text-slate-900">Contact</span>
-                  <a href="tel:9297933313" className="font-semibold text-teal-800 hover:text-teal-950">
-                    9297933313
+                  <a href={`tel:${hospital.phone || hospital.helplinePhone}`} className="font-semibold text-teal-800 hover:text-teal-950">
+                    {general}
                   </a>
                 </p>
               </div>
@@ -135,6 +146,7 @@ export default function AboutPage() {
           </div>
         </section>
 
+        <LeadershipMessages messages={institution.leadership} />
         <section className="border-y border-slate-200 bg-slate-50 section-space">
           <div className="section-wrap">
             <div className="mx-auto max-w-2xl text-center">
@@ -142,7 +154,7 @@ export default function AboutPage() {
               <h2 className="section-title">Care shaped around people</h2>
             </div>
             <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
-              {commitments.map(({ title, description, icon: Icon }) => (
+              {values.map(({ title, description, icon: Icon }) => (
                 <article
                   key={title}
                   className="rounded-2xl border border-slate-200/80 bg-white p-6"
@@ -158,13 +170,13 @@ export default function AboutPage() {
           </div>
         </section>
 
-        <section className="section-wrap section-space">
+        {leaders.length > 0 && <section className="section-wrap section-space">
           <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
               <p className="eyebrow">Medical leadership</p>
               <h2 className="section-title">Guided by Clinical Excellence</h2>
             </div>
-            <Link
+            <Link prefetch={false}
               href="/doctors"
               className="inline-flex w-fit items-center gap-2 text-sm font-semibold text-teal-800 transition hover:text-teal-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-700"
             >
@@ -172,7 +184,7 @@ export default function AboutPage() {
             </Link>
           </div>
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            {leadership.map((doctor) => (
+            {leaders.map((doctor) => (
               <article
                 key={doctor.role}
                 className="grid overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm sm:grid-cols-[minmax(180px,0.78fr)_minmax(0,1.22fr)]"
@@ -206,7 +218,8 @@ export default function AboutPage() {
               </article>
             ))}
           </div>
-        </section>
+        </section>}
+        <Awards items={awards} />
         {/* Future 16:9 Hospital & Leadership Video Section */}
 
         <section id="quality" className="border-y border-slate-200 bg-slate-50 section-space">
@@ -219,7 +232,7 @@ export default function AboutPage() {
                   Equipped for round-the-clock emergency response, critical care monitoring, and reliable diagnostics.
                 </p>
               </div>
-              <Link
+              <Link prefetch={false}
                 href="/gallery"
                 className="inline-flex w-fit shrink-0 items-center gap-2 text-sm font-semibold text-teal-800 transition hover:text-teal-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-700"
               >
@@ -252,12 +265,12 @@ export default function AboutPage() {
                 Find the right specialist for your care.
               </h2>
               <p className="mt-2 text-sm leading-6 text-teal-50">
-                Fatma Hospital – Your Health, Our Priority. Call 9297933313 or book an OPD consultation online.
+                Fatma Hospital – Your Health, Our Priority. Call {general} or book an OPD consultation online.
               </p>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <AppointmentCta />
-              <Link
+              <Link prefetch={false}
                 href="/gallery"
                 className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/5 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >

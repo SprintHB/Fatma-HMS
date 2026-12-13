@@ -3,11 +3,12 @@ import { Maximize2 } from "lucide-react";
 import type { GalleryImage } from "@/data/hospitalData";
 
 type GalleryImageCardProps = {
+  compact?: boolean;
   image: GalleryImage;
   onSelect: () => void;
 };
 
-export default function GalleryImageCard({ image, onSelect }: GalleryImageCardProps) {
+export default function GalleryImageCard({ image, onSelect, compact }: GalleryImageCardProps) {
   return (
     <button
       type="button"
@@ -21,7 +22,7 @@ export default function GalleryImageCard({ image, onSelect }: GalleryImageCardPr
           alt={image.title}
           fill
           loading="lazy"
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+          sizes={compact ? "(min-width: 1280px) 296px, (min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw" : "(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw"}
           className={`object-cover ${image.imagePosition ?? "object-center"} transition-transform duration-500 group-hover:scale-105`}
         />
         <span
@@ -31,7 +32,7 @@ export default function GalleryImageCard({ image, onSelect }: GalleryImageCardPr
           <Maximize2 size={16} />
         </span>
       </span>
-      <span className="flex min-h-24 w-full flex-1 flex-col items-start justify-between gap-2 p-4">
+      <span className={`flex min-h-24 w-full flex-1 flex-col items-start justify-between gap-2 ${compact ? "p-2.5 text-sm sm:p-4 sm:text-base" : "p-4"}`}>
         <span className="font-semibold leading-5 text-slate-900">{image.title}</span>
         <span className="shrink-0 rounded-full bg-teal-50 px-2.5 py-1 text-[10px] font-semibold leading-4 text-teal-800">
           {image.category}

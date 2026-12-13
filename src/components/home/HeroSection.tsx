@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowRight, CalendarDays, ClipboardPlus, FileText, HeartPulse, Play, ShieldCheck } from "lucide-react";
+import { ArrowDown, ArrowRight, CalendarDays, ClipboardPlus, FileText, HeartPulse, ShieldCheck } from "lucide-react";
 import Image from "next/image";
 import { useHmsModals } from "@/components/modals/HmsModals";
 import { useSite } from "@/lib/site-context";
@@ -17,7 +17,7 @@ export default function HeroSection() {
   const { openModal } = useHmsModals();
 
   return (
-    <section className="relative overflow-hidden bg-slate-50 pb-10 pt-6 md:py-12 lg:py-16">
+    <section className="relative overflow-hidden bg-slate-50 hero-space">
       <div className="section-wrap">
         <div className="grid items-center gap-5 lg:grid-cols-[1.02fr_.98fr] lg:gap-12">
           <div className="relative z-10 min-w-0">
@@ -32,9 +32,9 @@ export default function HeroSection() {
             </p>
             <div style={{ animationDelay: "240ms" }} className="motion-safe:animate-fadeIn mt-5 flex flex-col gap-3 sm:mt-8 sm:flex-row">
               <a href="#open-appointment" className="btn-primary" onClick={(event) => { event.preventDefault(); openModal("appointment"); }}>Book an appointment <ArrowRight size={17} /></a>
-              <a href="#about" className="btn-secondary"><Play size={16} className="fill-brand-700 text-brand-700" /> Watch Our Story</a>
+              <a href="#about" className="btn-secondary">Our Story <ArrowDown size={16} aria-hidden="true" /></a>
             </div>
-            <div className="mt-5 flex items-center gap-3 border-t border-slate-200 pt-4 sm:mt-9 sm:gap-4 sm:pt-6">
+            <div className="mt-5 flex items-center gap-3 border-t border-slate-200 pt-4 sm:mt-6 sm:gap-4">
               <div className="flex -space-x-2">
                 {["S", "A", "H", "M"].map((letter, index) => <span key={letter} className={`flex h-8 w-8 items-center justify-center rounded-full border-2 border-slate-50 text-[10px] font-bold text-white sm:h-9 sm:w-9 sm:text-xs ${["bg-teal-700", "bg-slate-700", "bg-sky-700", "bg-amber-700"][index]}`}>{letter}</span>)}
               </div>
@@ -47,14 +47,14 @@ export default function HeroSection() {
             <div style={{ animationDelay: "240ms" }} className="motion-safe:animate-fadeIn relative h-48 overflow-hidden rounded-2xl bg-slate-200 shadow-card sm:h-64 sm:rounded-[1.7rem] lg:h-full lg:min-h-[490px]">
               <Image
                 src={hospitalImages.hero}
-                alt="Senior doctor consulting with a family at Fatma Hospital Purnia"
+                alt={hospitalImages.heroAlt}
                 fill
                 priority
                 quality={68} sizes="(max-width: 1023px) 100vw, (max-width: 1280px) 50vw, 620px"
                 className="object-cover object-center"
               />
-              <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-slate-900/[0.02] via-transparent to-slate-900/70" />
-              <div className="absolute inset-x-0 bottom-0 p-4 text-white sm:p-8">
+              <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-transparent to-slate-950/20" />
+              <div className="absolute inset-x-0 bottom-0 bg-slate-950/65 px-4 py-3 text-white sm:px-6 sm:py-4">
                 <p className="text-xs font-bold uppercase tracking-[.18em] text-teal-100">Care that puts you first</p>
                 <p className="mt-1 max-w-sm text-base font-bold leading-snug sm:mt-2 sm:text-2xl">A team by your side, every step of the way.</p>
               </div>
@@ -67,7 +67,7 @@ export default function HeroSection() {
           </div>
         </div>
 
-        <div className="relative z-10 mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <div className="relative z-10 mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {quickActions.map(({ title, description, icon: Icon, action, href }) => {
             const content = <><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-brand-700 transition group-hover:translate-x-1 group-hover:bg-brand-700 group-hover:text-white sm:h-12 sm:w-12 sm:rounded-xl"><Icon size={19} className="sm:h-[22px] sm:w-[22px]" /></span><span className="min-w-0 flex-1"><strong className="block text-xs font-bold text-slate-900 sm:text-sm">{title}</strong><span className="mt-0.5 block text-[11px] leading-4 text-slate-500 sm:mt-1 sm:text-xs">{description}</span></span><ArrowRight className="hidden shrink-0 text-slate-400 transition group-hover:translate-x-1 group-hover:text-brand-700 sm:block" size={17} /></>;
             return href ? (

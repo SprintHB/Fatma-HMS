@@ -15,6 +15,7 @@ import {
   modules,
   password,
   published,
+  revisions,
   random,
   rows,
   transaction,
@@ -25,7 +26,7 @@ import {
   type Revision,
   type User,
 } from "@/lib/store";
-import { sections, type Section } from "@/lib/catalog";
+import { sections, upgrade, type Section } from "@/lib/catalog";
 import { check, Invalid, validate } from "@/lib/validate";
 import { DATA_SCOPES } from "@/components/portal/admin/permissions";
 
@@ -289,7 +290,7 @@ export async function POST(req: Request) {
             raw && raw.length < 1000000,
             "Missing content or section too large.",
           );
-          const value = JSON.parse(raw);
+          const value = upgrade(section, JSON.parse(raw));
           let live = null;
           if (action === "publish") {
             check(can(a, "cms.publish"));
@@ -299,7 +300,7 @@ export async function POST(req: Request) {
               "Choose a future time in UTC.",
             );
           }
-          validate(section, value, await published(live ?? now));
+          validate(section, value, await revisions(live ?? now), live !== null);
           await db
             .prepare(
               "INSERT INTO hms.revisions(section,content,author,at,live) VALUES(?,?,?,?,?)",

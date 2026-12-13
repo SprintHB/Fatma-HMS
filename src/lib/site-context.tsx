@@ -2,13 +2,15 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import type { Catalog } from "./catalog";
 
-const Content = createContext<Partial<Catalog>>({});
+type SiteContent = Catalog & { publicOnly?: boolean };
+
+const Content = createContext<Partial<SiteContent>>({});
 
 export function SiteProvider({
   value,
   children,
 }: {
-  value: Partial<Catalog>;
+  value: Partial<SiteContent>;
   children: ReactNode;
 }) {
   const parent = useContext(Content);
@@ -17,5 +19,5 @@ export function SiteProvider({
 }
 
 export function useSite() {
-  return useContext(Content) as Catalog;
+  return useContext(Content) as SiteContent;
 }

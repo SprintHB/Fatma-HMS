@@ -1,0 +1,7 @@
+[build]
+  # Skip only documentation-only revisions. Build on missing history or a same-commit rebuild.
+  ignore = """
+    test -n "$CACHED_COMMIT" && test -n "$COMMIT_REF" && test "$CACHED_COMMIT" != "$COMMIT_REF" &&
+    test -n "$(git diff --name-only "$CACHED_COMMIT" "$COMMIT_REF" -- README.md memory.md docs)" &&
+    git diff --quiet "$CACHED_COMMIT" "$COMMIT_REF" -- . ':(exclude)docs/**/*.md' ':(exclude)README.md' ':(exclude)memory.md'
+  """

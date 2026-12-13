@@ -1,7 +1,9 @@
+import { FertilityHighlight } from "@/components/about/HospitalContent";
 import StructuredData from "@/components/StructuredData";
 import { absolute, hospitalId, pageMetadata } from "@/lib/seo";
 import { SiteProvider } from "@/lib/site-context";
 import { site } from "@/lib/store";
+import { GALLERY_IMAGES } from "@/data/hospitalData";
 import Image from "next/image";
 export async function generateMetadata() {
   const { title, description, image } = (await site()).seo;
@@ -27,6 +29,8 @@ export default async function HomePage() {
   const {
     HOSPITAL_CONFIG: hospital,
     homepage,
+    ivf,
+    DOCTORS,
     hospitalImages,
     hospitalFaqs,
     CASHLESS_PARTNERS,
@@ -43,7 +47,7 @@ export default async function HomePage() {
             "@id": hospitalId,
             name: hospital.name,
             url: absolute("/"),
-            telephone: hospital.phone,
+            telephone: hospital.phone || undefined,
             email: hospital.email,
             address: hospital.address,
             image: absolute(hospitalImages.about),
@@ -91,12 +95,18 @@ export default async function HomePage() {
             </h1>
           )}
           {sections.includes("AboutTrustSection") && <AboutTrustSection />}
+          {ivf.published && <FertilityHighlight service={ivf} />}
           {sections.includes("CentresOfExcellence") && <CentresOfExcellence />}
           {sections.includes("HospitalStatsBar") && <HospitalStatsBar />}
-          {sections.includes("DoctorsDirectory") && <DoctorsDirectory />}
+          {sections.includes("DoctorsDirectory") && DOCTORS.some(d => d.showOnHomepage) && <DoctorsDirectory />}
           {sections.includes("CallbackBanner") && <CallbackBanner />}
           {sections.includes("HealthPackages") && <HealthPackages />}
-          {sections.includes("Gallery") && <HospitalGallery />}
+          {sections.includes("Gallery") && (
+            <HospitalGallery
+              featuredImages={GALLERY_IMAGES.filter(image => image.featured)}
+              total={GALLERY_IMAGES.length}
+            />
+          )}
           {sections.includes("TestimonialsAndTPA") && <TestimonialsAndTPA />}
           {sections.includes("HealthBlogPreview") && <HealthBlogPreview />}
           {sections.includes("FaqSection") && <FaqSection />}

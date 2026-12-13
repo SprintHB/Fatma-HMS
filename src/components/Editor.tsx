@@ -1,6 +1,7 @@
 "use client";
+import { doctorOptions } from "@/lib/doctorServices";
 import { useState } from "react";
-import { defaults, type Section } from "@/lib/catalog";
+import { defaults, upgrade, type Section } from "@/lib/catalog";
 
 type Value = string | number | boolean | Value[] | { [key: string]: Value };
 function Field({
@@ -76,13 +77,13 @@ function Field({
                       Move up
                     </button>
                   )}
-                  <button
+                  {label !== "DOCTORS" && <button
                     type="button"
                     className="secondary"
                     onClick={() => change([...value, item])}
                   >
                     Duplicate
-                  </button>
+                  </button>}
                   <button
                     type="button"
                     className="secondary"
@@ -102,7 +103,9 @@ function Field({
             onClick={() =>
               change([
                 ...value,
-                Array.isArray(template)
+                label === "DOCTORS"
+                  ? { ...doctorOptions, published: false, onlineBooking: false, id: "", name: "", title: "", departmentId: "", qualification: "", schedule: "", image: "", highlights: [] }
+                  : Array.isArray(template)
                   ? (template[0] ?? "")
                   : (value[0] ?? ""),
               ])
@@ -156,10 +159,10 @@ function Field({
           value={value}
           onChange={(e) => change(Number(e.target.value))}
         />
-      ) : value.length > 100 || ["privacy", "terms"].includes(label) ? (
+      ) : value.length > 100 || ["text","overview","message","treatment","description","hospitalResponsibilities","partnerResponsibilities","consultationProcess"].includes(label) || ["privacy", "terms"].includes(label) ? (
         <textarea value={value} onChange={(e) => change(e.target.value)} />
       ) : (
-        <input value={value} onChange={(e) => change(e.target.value)} />
+        <input list={label === "hero" ? "public-photos" : undefined} value={value} onChange={(e) => change(e.target.value)} />
       )}
     </label>
   );
@@ -175,7 +178,7 @@ export default function Editor({
   initial: string;
   publish: boolean;
 }) {
-  const [value, set] = useState<Value>(() => JSON.parse(initial));
+  const [value, set] = useState<Value>(() => upgrade(section, JSON.parse(initial)) as Value);
   const [preview, toggle] = useState(false);
   return (
     <form className="panel grid gap-5" action="/api/portal" method="post">
@@ -193,6 +196,12 @@ export default function Editor({
           {preview ? "Edit" : "Preview fields"}
         </button>
       </div>
+      {section === "HOSPITAL_CONFIG" && <p>Public contacts only. Confirm changed numbers with FH before marking verified. Keep emergency and helpline visible. Choose one WhatsApp destination.</p>}
+      {section === "DOCTORS" && <p>Use one permanent ID per doctor. Select all verified services. Leave unconfirmed classifications unchecked. Use a department ID and a public media path for the portrait.</p>}
+      {section === "awards" && <p>For the Corona Warrior Award, enter the exact certificate title, recipients, issuer and year once verified.</p>}
+      {section === "institution" && <p>Use leadership for the founder’s message and additional approved messages. The signature is optional.</p>}
+      {section === "hospitalImages" && <p>Choose an approved photograph from public media or enter its path, then describe the image in heroAlt.</p>}
+      {["ivf", "institution", "awards"].includes(section) && <p>Only mark completed, client-approved items as published. Use public media paths for photographs and logos.</p>}
       <Field
         value={value}
         change={set}

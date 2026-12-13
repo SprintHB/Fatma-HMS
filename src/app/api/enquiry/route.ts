@@ -33,9 +33,12 @@ export async function POST(req: Request) {
       .map(([k, v]) => k + ": " + v),
   ].join("\n");
   if (detail.length > 4000) return new Response(null, { status: 400 });
-  const dept = (await published()).departments.find(
-    (d) => d.id === data.get("department") || d.name === data.get("department"),
-  );
+  const department = data.get("department");
+  const catalog = department ? await published() : undefined;
+  const dept = catalog?.departments.find(d => d.id === department || d.name === department);
+  if (type === "Appointment" && (!dept || !catalog?.DOCTORS.some(
+    d => d.onlineBooking && d.departmentId === dept.id && d.id === data.get("doctor"),
+  ))) return new Response(null, { status: 400 });
   const { changes } = await db
     .prepare("INSERT INTO hms.records VALUES(?,?,?,?,?,?,?,?,?,NULL)")
     .run(

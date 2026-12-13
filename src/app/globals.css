@@ -4,8 +4,8 @@
 
 :root {
   --gutter: clamp(1rem, 5vw, 1.5rem);
-  --section-space: clamp(2.5rem, 5vw, 4rem);
-  --section-compact: clamp(2rem, 4vw, 3rem);
+  --section-space: clamp(2rem, 4vw, 3rem);
+  --section-compact: clamp(1.5rem, 3vw, 2.5rem);
   --control-radius: .75rem;
   --card-shadow: 0 1px 2px rgb(15 23 42 / 4%), 0 8px 24px -12px rgb(15 23 42 / 8%);
   scroll-padding-top: 6rem;
@@ -41,7 +41,12 @@ h1, h2, h3 {
   color: #115e59;
 }
 
+button[aria-busy="true"] {
+  cursor: progress;
+}
+
 :focus-visible {
+  box-shadow: 0 0 0 3px white;
   outline: 2px solid #0f766e;
   outline-offset: 3px;
 }

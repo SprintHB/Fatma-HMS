@@ -27,7 +27,7 @@ const AdmissionForm = dynamic(
 
 type ModalType = "appointment" | "admission" | null;
 type ModalContextValue = {
-  openModal: (type: Exclude<ModalType, null>, doctorId?: string) => void;
+  openModal: (type: Exclude<ModalType, null>, doctorId?: string, packageName?: string) => void;
 };
 
 const ModalContext = createContext<ModalContextValue | null>(null);
@@ -43,12 +43,14 @@ type HmsModalsProps = { children: ReactNode };
 export default function HmsModals({ children }: HmsModalsProps) {
   const [activeModal, setActiveModal] = useState<ModalType>(null);
   const [isClosing, setIsClosing] = useState(false);
+  const [selectedPackage, setSelectedPackage] = useState("");
   const [selectedDoctor, setSelectedDoctor] = useState("");
   const closeTimer = useRef<number | null>(null);
-  const openModal = (type: Exclude<ModalType, null>, doctorId?: string) => {
+  const openModal = (type: Exclude<ModalType, null>, doctorId?: string, packageName?: string) => {
     if (closeTimer.current) window.clearTimeout(closeTimer.current);
     closeTimer.current = null;
     setIsClosing(false);
+    setSelectedPackage(packageName ?? "");
     setSelectedDoctor(doctorId ?? "");
     setActiveModal(type);
   };
@@ -100,6 +102,7 @@ export default function HmsModals({ children }: HmsModalsProps) {
         <ModalShell onClose={closeModal} isOpen={!isClosing}>
           {activeModal === "appointment" && (
             <AppointmentForm
+              packageName={selectedPackage}
               initialDoctor={selectedDoctor}
               onClose={closeModal}
             />
@@ -123,6 +126,7 @@ function ModalShell({
   const dialogRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
+    const trigger = document.activeElement;
     const dialog = dialogRef.current;
     const firstFocusable = dialog?.querySelector<HTMLElement>(
       "button, input, select, textarea, a[href]",
@@ -147,7 +151,10 @@ function ModalShell({
       }
     };
     document.addEventListener("keydown", trapFocus);
-    return () => document.removeEventListener("keydown", trapFocus);
+    return () => {
+      document.removeEventListener("keydown", trapFocus);
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
+    };
   }, []);
 
   return (
@@ -170,7 +177,7 @@ function ModalShell({
           type="button"
           onClick={onClose}
           aria-label="Close dialog"
-          className="absolute right-4 top-4 rounded-full p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-700"
+          className="absolute right-2 top-2 grid size-11 place-items-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-700"
         >
           <X size={20} />
         </button>

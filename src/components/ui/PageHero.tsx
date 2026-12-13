@@ -34,7 +34,7 @@ export default function PageHero({
         <div>
           <nav aria-label="Breadcrumb" className="mb-5">
             <ol className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/80 px-3.5 py-2 text-xs font-semibold text-slate-500 shadow-sm">
-              <li><Link href="/" className="transition-colors hover:text-teal-700">Home</Link></li>
+              <li><Link prefetch={false} href="/" className="transition-colors hover:text-teal-700">Home</Link></li>
               <li aria-hidden="true" className="text-slate-300">/</li>
               <li aria-current="page" className="text-teal-800">{breadcrumbLabel}</li>
             </ol>
@@ -67,14 +67,14 @@ export default function PageHero({
                 </button>
               </>
             ) : variant === "legal" ? (
-              <Link
+              <Link prefetch={false}
                 href="/contact"
                 className="inline-flex w-fit items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-3 text-sm font-bold text-white shadow-sm transition-all duration-200 hover:bg-teal-800 active:scale-[0.98]"
               >
                 Contact Fatma Hospital <ArrowRight size={16} />
               </Link>
             ) : variant === "careers" ? (
-              <Link
+              <Link prefetch={false}
                 href="#openings-heading"
                 className="inline-flex w-fit items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-3 text-sm font-bold text-white shadow-sm transition-all duration-200 hover:bg-teal-800 active:scale-[0.98]"
               >
@@ -139,7 +139,7 @@ export default function PageHero({
               <p className="text-xs font-bold uppercase tracking-[.14em] text-teal-800">Need assistance?</p>
               <h2 className="mt-2 text-lg font-bold text-[#0F172A]">We&apos;re here to help</h2>
               <p className="mt-2 text-sm leading-6 text-slate-600">For questions about this page or hospital services, contact the Fatma Hospital team.</p>
-              <Link href="/contact" className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-teal-800 transition-colors hover:text-teal-900">
+              <Link prefetch={false} href="/contact" className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-teal-800 transition-colors hover:text-teal-900">
                 View contact details <ArrowRight size={16} />
               </Link>
             </div>

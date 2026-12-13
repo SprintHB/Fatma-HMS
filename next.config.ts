@@ -12,7 +12,10 @@ const nextConfig: NextConfig = {
       "/api/enquiry",
     ].map((source) => ({
       source,
-      headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      headers: [
+        { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        { key: "Cache-Control", value: "private, no-store" },
+      ],
     }));
   },
   async redirects() {
@@ -24,6 +27,9 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   outputFileTracingRoot: process.cwd(),
   images: {
+    // Match the capped card, column and full-width photo slots.
+    imageSizes: [32, 48, 64, 96, 128, 160, 256, 320, 384, 420, 560],
+    deviceSizes: [640, 750, 828, 1080, 1200, 1440, 1920, 2048, 3840],
     remotePatterns: [
       {
         protocol: "https",

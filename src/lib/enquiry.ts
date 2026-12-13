@@ -1,8 +1,41 @@
-export async function enquire(source: string, data: FormData): Promise<string> {
-  data.set("source", source);
-  try {
-    const res = await fetch("/api/enquiry", { method: "POST", body: data });
-    if (res.ok) return (await res.json()).id;
-  } catch {}
-  return "";
+"use client";
+
+import { useState } from "react";
+import { useSite } from "./site-context";
+
+export function useEnquiry() {
+  const { HOSPITAL_CONFIG } = useSite();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+
+  async function enquire(source: string, data: FormData): Promise<string> {
+    if (pending) return "";
+    const phone = String(data.get("phone") || data.get("mobile") || "").trim();
+    if (!String(data.get("name") || "").trim()) {
+      setError("Please enter your name.");
+      return "";
+    }
+    if (!/^\+?[0-9 ()-]{7,20}$/.test(phone) || phone.replace(/\D/g, "").length < 7) {
+      setError("Please enter a valid phone number including the area code if needed.");
+      return "";
+    }
+    data.set("source", source);
+    setPending(true);
+    setError("");
+    try {
+      const res = await fetch("/api/enquiry", { method: "POST", body: data });
+      if (res.ok) {
+        const { id } = await res.json();
+        if (typeof id === "string" && id.startsWith("FH-")) return id;
+      }
+    } catch {
+      // A lost response cannot confirm whether the request was saved.
+    } finally {
+      setPending(false);
+    }
+    setError(`We couldn’t confirm your request. Please call the hospital on ${HOSPITAL_CONFIG.helplineDisplay} for help.`);
+    return "";
+  }
+
+  return { pending, error, setError, enquire };
 }

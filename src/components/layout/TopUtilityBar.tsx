@@ -31,7 +31,7 @@ export default function TopUtilityBar() {
             <span className="font-numeric">{HOSPITAL_CONFIG.rating}</span>
             <span className="text-slate-400">Google</span>
           </span>
-          <a
+          {HOSPITAL_CONFIG.whatsapp && <a
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-slate-200 transition-colors hover:text-white"
             href={`https://wa.me/${HOSPITAL_CONFIG.whatsapp}`}
             target="_blank"
@@ -39,7 +39,7 @@ export default function TopUtilityBar() {
           >
             <MessageCircle size={14} aria-hidden="true" />
             WhatsApp
-          </a>
+          </a>}
           <a href="/patient?tab=reports" className="inline-flex items-center gap-1.5 px-3 py-1.5 font-semibold text-slate-200 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-400"
           >
             <Clock3 size={13} aria-hidden="true" />

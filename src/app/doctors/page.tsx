@@ -23,7 +23,7 @@ export default async function DoctorsPage() {
           {
             "@type": "ItemList",
             name: "Fatma Hospital doctors",
-            itemListElement: DOCTORS.map((doctor, i) => ({
+            itemListElement: DOCTORS.filter(d => d.showInDirectory).map((doctor, i) => ({
               "@type": "ListItem",
               position: i + 1,
               item: {

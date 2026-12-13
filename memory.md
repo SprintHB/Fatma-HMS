@@ -1,11 +1,70 @@
 # Fatma Hospital Project Memory
 
-Working reference for merge commit `3a0f202` on `main`, verified against GitHub on 2026-12-12. The public site, portals and CMS share a Next.js application. Data inventories describe the shipped defaults. Published content can differ.
+**Status as of 2026-12-13 (IST)** · Fatma Hospital, Purnea. This file covers the local working tree, the last verified release and the approved scope. Inventory entries below describe seed content unless stated otherwise. Published CMS revisions can override it.
+
+| State | Scope |
+|---|---|
+| Last verified deployment | `main` at `c9d2c6c`. Public pages and assets loaded on Netlify. Persistent HMS services were unavailable at the last live check. |
+| Accepted and verified locally | UI/UX polish and Netlify resource optimizations. Changes remain uncommitted and undeployed. |
+| Phase 3A partially verified | SQLite works. Seoul pooler TLS passed. Supabase authentication, remote schema, permissions and persistence are blocked. |
+| Phases 3B and 3C implemented locally | CMS expansion and doctor controls passed isolated tests. New client content and roster changes await approval. |
+| Awaiting separate approval | Remote schema changes, migration, Phase 3D and later implementation, paid services, commits, pushes and deployment. |
+
+**Next action:** Obtain the database password through secure local input, then perform read-only checks on the designated project. Keep SQLite selected until the target is verified and prepared. Continue collecting approved content. No production readiness claim is warranted.
+
+### Git and deployment history
+
+- `3a0f202` merged the public site and portal work on 2026-12-12. `df6d1a4` refined SEO and structured data. The production exception (digest `2977340932`) was reproducible with an unwritable SQLite path on both sides of the SEO change. The exact live stack was unavailable.
+- `54f08bc` separated Netlify public rendering from local SQLite. When production storage is unconfigured, the public catalog renders and storage-dependent APIs return HTTP 503. The newer patient-facing phone fallback is local.
+- `c9d2c6c` isolated development output in `.next-dev` from production `.next`. Previously a production build could clear active development CSS and JavaScript. Seven development assets stayed available before, during and after the concurrent build test.
+- Last pushed commit and current local `HEAD` and cached `origin/main` are `c9d2c6cf369c5a7fa9a153d6241358fbef7bfd5e`. The branch is `main` with pending tracked and untracked changes and nothing staged. No fresh remote fetch or live request was made for this update.
+- Last observed [Netlify deployment](https://fatma-hms.netlify.app/) after that push returned HTTP 200 for 19 page URLs. Two CSS, 26 JavaScript and 11 font assets passed. The public media probe returned the explicit storage-unavailable 503. No subsequent local work has been deployed. Preserve the entire working tree, including the new untracked files.
+
+### Dr. Fatma’s review register
+
+| # | Client request | Disposition |
+|---|---|---|
+| 1 | Replace the artificial-looking landing image with a real FH photograph | Hero controls ready. Original client photograph pending. |
+| 2 | Complete the roster with on-call and duty doctors | Controls ready. No unverified people or assignments added. |
+| 3 | Prominently feature IVF with the associated IVF centre | Homepage highlight prepared and unpublished. |
+| 4 | Recognize the Corona Warrior Award received by FH doctors | Awards collection ready. Recipient and certificate evidence pending. |
+| 5 | Prepare Founder’s Message, Vision and Mission for later copy | Editable About content ready. New entries unpublished. |
+| 6 | Track every website-originated OPD booking | Basic leads exist. Structured tracking is Phase 3D. |
+| 7 | Daily, weekly, monthly and custom date-range booking reports | Phase 3E. |
+| 8 | Automatically alert Preeti on WhatsApp after successful online OPD receipt | Phase 3F. No automated sends. |
+| 9 | Track monthly website footfall and visitor analytics | Phase 3G. No analytics integration active. |
+| 10 | Use only client-approved FH customer numbers | Central controls implemented. Existing seed numbers await confirmation. |
+| 11 | Additional client feedback will follow | Keep this register open. |
+
+### Local CMS navigation and publication state
+
+Run `npm run dev` and sign in at [local admin](http://localhost:3000/admin) with an authorized account. Open **Website CMS** and select the exact section key. These URLs assume port 3000. The active portal selects the first permitted section if the requested one is unavailable.
+
+| Local path | Controls and current status |
+|---|---|
+| [`/admin?tab=cms&section=hospitalImages`](http://localhost:3000/admin?tab=cms&section=hospitalImages) | Choose an existing public image or enter its path and edit `heroAlt`. Original consultation image retained. A replacement requires matching alt text. |
+| [`/admin?tab=media`](http://localhost:3000/admin?tab=media) | Upload approved public PNG, JPEG or WebP images and copy media paths. Never upload patient files here. |
+| [`/admin?tab=cms&section=ivf`](http://localhost:3000/admin?tab=cms&section=ivf) | Overview, associated centre, optional authorized logo, treatment, consultation process, each party’s responsibilities and appointment CTA. Off by default. When published, `/#ivf` follows the introduction and uses expandable details and the existing appointment modal. |
+| [`/admin?tab=cms&section=awards`](http://localhost:3000/admin?tab=cms&section=awards) | Repeatable title, recipients, issuer, year, description and photos for `/about#awards`. No Corona Warrior details published. |
+| [`/admin?tab=cms&section=institution`](http://localhost:3000/admin?tab=cms&section=institution) | `leadership` supports multiple headings, names, designations, messages, portraits and optional signatures. Founder’s Message is hidden. New `vision` and `mission` entries are individually disabled. Existing About copy and medical leadership remain visible. |
+| [`/admin?tab=cms&section=HOSPITAL_CONFIG`](http://localhost:3000/admin?tab=cms&section=HOSPITAL_CONFIG) | Edit public desk purpose, number, WhatsApp availability, visibility and verification. See section 2. |
+| [`/admin?tab=cms&section=DOCTORS`](http://localhost:3000/admin?tab=cms&section=DOCTORS) | Edit the single roster, classifications, availability, booking, visibility and publication. See section 5. |
+| [`/admin?tab=doctors`](http://localhost:3000/admin?tab=doctors) | Read the published roster and operational availability with `doctors.read`. Editing belongs in Website CMS. |
+
+Use `cms.<section>` to edit, `cms.publish` additionally to publish or schedule and `cms.media` for public uploads. The editor supports **Save draft**, **Preview fields**, UTC scheduling, **Approve & publish**, history and restore-to-draft. Preview displays fields. It is not a rendered staging site. An item’s `published` flag and an eligible published revision are both needed for new content to appear. Test fixtures were disposable. No live CMS publication was performed.
+
+### Phase 3A database readiness
+
+- Target only SPRINT / FATMA-HOSPITAL (`pmulfsjzgeltjtmwphfl`), Seoul (`ap-northeast-2`), shared PostgreSQL transaction pooler on port 6543. Leave the unrelated sprint-hb project untouched. Client-reported Data API disabled and automatic RLS enabled still require administrative verification.
+- Ignored `.env.local` has `HMS_DATABASE=sqlite`, an empty `SUPABASE_DB_URL` and a configured `SUPABASE_DB_CA`. The server-only `pg` pool enforces certificate validation. The default trust chain initially failed. With the Supabase CA, hostname verification and TLS 1.3 succeeded. No authenticated session was established.
+- The local SQLite quick check passed. All ten local table column lists matched `supabase/hms.sql` in order. This compares definitions only. The earlier local inventory found seeded roles and no users, operational records, media or CMS revisions. Recheck before deciding on initialization or import.
+- Enter the password locally without echo, percent-encode the URI password and never put secrets in chat, client variables, commits or logs. Verify target identity, authentication, pooler behavior, private `hms` schema, indexes, constraints, RLS, least-privilege runtime grants, organization access and MFA. Verify persistence with authorized synthetic records after preparation.
+- Obtain separate approval before any remote schema modification. Back up and test restore before transfers. Review the region, retention and healthcare privacy requirements before real records. `npm run db:prepare` is for approved initialization. `npm run db:import` is a separate approved transfer to an empty target. Neither has been run against Supabase. Configure Netlify Functions with server-only settings after verification and approval. Confirm `SITE_URL` independently.
 
 ## 1. Project Summary
 
 - Repository: `SprintHB/Fatma-HMS`
-- Working directory: `D:\Fatma-HMS`
+- Working directory: repository root (`Fatma-HMS`). Use relative paths across workstations.
 - Project name: `fatma-hospital`
 - Package version: `1.0.0`
 - Type: private, responsive Next.js healthcare website
@@ -18,7 +77,7 @@ Working reference for merge commit `3a0f202` on `main`, verified against GitHub 
 - Rendering model: server-rendered route/layout shells plus client components for navigation, filters, carousels, forms, and modals
 - SQLite remains the local default. Supabase PostgreSQL is available through the server-only database adapter. No live Supabase migration has been run.
 - Package manager metadata: `package-lock.json` is present
-- Use Node.js 24 as tested locally. The built-in `node:sqlite` module can emit an experimental warning.
+- Earlier tests used Node.js 24. The latest local session used Node.js 26.12.1. The built-in `node:sqlite` module can emit an experimental warning.
 
 Primary run and validation commands:
 
@@ -38,7 +97,7 @@ Package scripts:
 - `start`: `next start`
 - `lint`: `eslint .`
 - `typecheck` runs `tsc --noEmit`.
-- `npm run setup:admin` initializes the single `admin` account once per database and prints a generated password. Already run in this workspace. Repeating it does not reset credentials. Use **My login credentials** at `/admin?tab=password` to set a personal login ID and password. The internal root ID stays stable. The login ID lives in settings, and saving revokes existing admin sessions. Never record credentials in project documentation.
+- `npm run setup:admin` initializes the single `admin` account once per database and prints a generated password. Check the selected database first. Repeating setup does not reset an existing account. Use **My login credentials** at `/admin?tab=password` to set a personal login ID and password. The internal root ID stays stable. The login ID lives in settings, and saving revokes existing admin sessions. Never record credentials in project documentation.
 - After a production build, `node scripts/check-portals.mjs` starts a temporary server with a separate database and tests role management, record visibility, report access, publishing and account revocation.
 
 ### Merged public website and portal changes
@@ -49,11 +108,53 @@ Package scripts:
 - The merged UI reads published CMS data through the site provider. The five new enquiry-only centres remain outside the doctor filters and appointment selectors.
 - The proposed header and top navbar redesign was discussed and cancelled. Retain the existing design.
 
+### Accepted UI/UX refinement — local production build
+
+The later polish retained the original brand, page order, motion, navigation design and authentic portraits. It tightened section spacing and the hero, reduced desktop header height, improved photo-caption contrast, corrected the story link and made the homepage gallery two columns on phones. Desktop dropdowns gained keyboard controls. The drawer and dialogs gained focus handling and larger touch targets. The proposed bottom action bar and section reordering remain unapproved.
+
+Shared enquiry handling adds validation, pending controls, inline errors and receipt messages only after an acknowledged insert. Package enquiries retain the selected package. In the known storage-unavailable state the local UI offers telephone assistance before collecting details. FAQ answers distinguish receipt from confirmation, explain patient sign-in for reports and advise calling ahead for Sunday camps. Footer accreditation wording was aligned to entry-level pre-accreditation. Claims still need hospital evidence.
+
+| Chrome viewport | Homepage before polish | Homepage after polish | Reduction |
+|---|---:|---:|---:|
+| 1440 px | 10,065 px | 9,725 px | 3.4% |
+| 1280 px | 10,087 px | 9,734 px | 3.5% |
+| 1024 px | 9,876 px | 9,585 px | 2.9% |
+| 768 px | 12,434 px | 11,510 px | 7.4% |
+| 390 px | 17,171 px | 14,927 px | 13.1% |
+| 320 px | 17,548 px | 15,653 px | 10.8% |
+
+The comparison used the then-live site and the updated local production build. At 1440 px the hero changed from 746 to 682 px, introduction 1,205 to 1,173 px, centres 709 to 693 px and doctors 832 to 816 px. The gallery changed from 1,731 to 1,063 px at 768 px, 3,259 to 1,192 px at 390 px and 2,881 to 1,169 px at 320 px. Section 8 retains the separate earlier carousel comparisons. Phase 3 with unpublished defaults retained the 9,725 px desktop homepage height.
+
+### Netlify optimization — measured locally, awaiting deployment
+
+| Metric | Before | After |
+|---|---:|---:|
+| Homepage First Load JS, Next build | 153 kB | 139 kB |
+| Browser JavaScript transfer | 157,054 B | 143,022 B |
+| Desktop image transfer, 33 requests each | 543,148 B | 390,938 B |
+| Desktop total transfer, full scroll | 866,920 B | 701,419 B |
+| Mobile logo, 2× pixel density | 22,980 B | 8,272 B |
+| Desktop / mobile speculative route requests | 8 / 6 | 0 / 0 |
+| Homepage JS requests | 10 | 9 |
+| Font transfer | 2 files, 75,532 B | unchanged |
+
+- Chrome tests used cache-disabled local production builds at 1440 px and 390 px. Desktop transferred 28.0% fewer image bytes and 19.1% fewer total bytes. At 10,000 equivalent desktop full scrolls that projects to about 1.65 GB less transfer. Mobile full scroll was 866,624 vs 859,003 B with 25 vs 27 images. Lazy loading varied, so do not extrapolate mobile savings. The apparent 3,840 px image was a fallback URL with no corresponding download.
+- Selected internal links skip speculative prefetch. The first actual navigation can take longer. `src/lib/centreHref.ts` isolates the URL helper and the server selects featured gallery entries. Responsive widths reduce overfetch while keeping the original assets. Monitor transformation variants after release.
+- Keep request-scoped React caching for `site()` and dynamic rendering for CMS publication and authenticated workflows. No shared HTML cache was added. Admission and contact submissions without a department avoid one CMS lookup each. The public static asset cache remains intact. Admin, staff, patient, portal, enquiry and report paths have explicit `private, no-store` headers.
+- Local `netlify.toml` skips only documentation-only revisions involving `README.md`, `memory.md` and Markdown below `docs/`. A simulation matched 3 of 29 first-parent revisions. Missing history and same-commit rebuilds proceed. The rule has not been verified on Netlify. No actual account credit savings have been measured. Batch approved releases, limit production probes and avoid unnecessary deployments.
+
+### Latest verification evidence — local only
+
+- Phase 3 TypeScript, ESLint, production build and isolated `scripts/check-portals.mjs` passed. The two image lint warnings in earlier historical entries were absent in the latest run. Homepage First Load JS stayed at 139 kB. The earlier 48 ms local first contentful paint sample is not a production benchmark.
+- Chrome checked 16 public URLs and three portal entry routes at 1440, 1280, 1024, 768, 390 and 320 px. All 114 combinations passed horizontal overflow checks. Separate disposable published fixtures exercised IVF, awards, multiple leadership messages and doctor classification filters at those widths. No client content was published.
+- Regression coverage included all four enquiry types, authentication, role and department boundaries, session revocation, cross-patient isolation, protected PDFs, CMS edit permissions, drafts, publication validation, hidden content, contact controls, legacy doctor upgrades, duplicate rejection and blocked appointment submissions. These tests used temporary SQLite data.
+- Local checks covered 19 HTTP routes, 2 CSS, 42 JavaScript and 11 font assets, 14 sitemap entries, robots and six structured data types. Earlier checks included all 17 specialty selections, both carousel swipes, doctor filter reset, keyboard navigation, modals, gallery and FAQs. Simulated Chrome checks do not establish physical-device compatibility or full WCAG conformance.
+
 ## 2. Hospital Identity and Source-of-Truth Data
 
 `src/data/hospitalData.ts` supplies seed data. `src/lib/catalog.ts` defines editable sections. The server merges eligible published revisions over these defaults. Editing a seed value will not override an already published section.
 
-Configured hospital details:
+Configured hospital details (seed copy, subject to FH approval):
 
 - Name: Fatma Hospital
 - Short name: Fatma
@@ -67,7 +168,9 @@ Configured hospital details:
 - Instagram URL: `https://www.instagram.com/fatmahospitalpurnea/`
 - Email: `fatmahospitalpurnea@gmail.com`
 
-Phone and helpline configuration:
+Seed contacts awaiting FH confirmation. `src/lib/contacts.ts` converts legacy fields to `HOSPITAL_CONFIG.contacts` and derives public display and dialing values. The About page and doctor schedule now resolve centrally. Use `{hospitalPhone}` in schedules. Existing numbers remain available with verification flags initially false. Changed visible numbers and new WhatsApp assignments require verification. Emergency and helpline must remain visible. At most one visible WhatsApp destination is allowed. Never store staff notification numbers here.
+
+Historical seed numbers:
 
 - Main emergency/phone: `+919297933313` / displayed `9297933313`
 - Secondary helpline: `+919065528676` / `9065528676`
@@ -139,7 +242,7 @@ Configured rating presentation:
 
 - Imports global CSS.
 - Loads Inter and Plus Jakarta Sans.
-- Applies `lang="en"` and font CSS variables.
+- Applies `lang="en-IN"` and font CSS variables.
 - Forces dynamic rendering. `site()` reads published content and passes it into `SiteProvider` around `HmsModals`.
 - Keep `SiteProvider` in `src/lib/site-context.tsx` as a client function component rendering `<Content.Provider>`. Exporting the context provider directly caused Next.js 15.5.29 Webpack to resolve a lazy element to Context during hydration. HTTP 200 and server-side tests missed it. Verify changes in a browser.
 - Sets the default hospital title, description and WebP favicon. The homepage overrides metadata through CMS settings.
@@ -173,7 +276,7 @@ Homepage section order:
 15. Additional CMS gallery when populated
 16. `Footer`
 
-The homepage uses `homepage.sections` for visibility. The JSX fixes the display order.
+The list shows the default order. `homepage.sections` controls standard section visibility. The independently gated IVF highlight fits between items 4 and 5. The doctor carousel requires a visible profile.
 
 ## 5. Centralized Clinical Data
 
@@ -247,7 +350,11 @@ Special profile details:
 - Dr. Nikhat Fatma: `MBBS, DNB, DGO`, Managing Director, with 18,000+ successful surgeries and an award milestone.
 - Dr. Amitabh Chakravarti: `MBBS, MS (Ophth, Kol), DFM (UK), IPPC (Sydney), PGDGM, PGDHHM`; Sunday free eye camp 10:00 AM–2:00 PM with ₹20 registration and Ayushman Bharat free eye surgery messaging.
 
-Doctor records include qualifications, department mappings, highlights, schedules, optional Director/Managing Director roles, and portrait paths. All 12 `image` fields point to local PNG paths, so local doctor cards currently use approved/local assets rather than monogram fallbacks.
+Doctor records include qualifications, department mappings, highlights, schedules, optional Director/Managing Director roles, and portrait paths. All 12 seed portraits are local PNGs. FH still needs to confirm mappings and publication rights.
+
+**Phase 3C local controls.** `src/lib/doctorServices.ts` supplies independent regular OPD, on-call, duty and visiting consultant flags. Existing classifications are unchecked pending roster verification. One permanent doctor ID can hold multiple classifications. Preserve the original order, photographs, qualifications and leadership roles. New templates start unpublished with booking disabled. Duplicate ID and normalized name checks apply. Reassign authored blogs before unpublishing a doctor.
+
+`availability` supplements the schedule. `onlineBooking`, `showOnHomepage`, `showInDirectory` and `published` are separate controls. The directory combines service and specialty filters with search. Doctor JSON-LD uses directory-visible published profiles. Booking selectors and `POST /api/enquiry` check doctor eligibility and department matching. Only published profiles qualify. Older revisions are upgraded on read without rewriting stored history.
 
 Dr. Pradeep Kumar is not in the active roster and must not be assumed to be a current specialist without a separate approved update.
 
@@ -386,8 +493,8 @@ Blog behavior:
 ### `HeroSection.tsx`
 
 - Accreditation callout, main consultation image, appointment and story actions.
-- Quick action grid with Lab Reports, OPD, Blood Bank, and Emergency/Call content.
-- Quick-action modal and phone links use shared configuration.
+- Quick actions cover Admission Enquiry, Book OPD Appointment, Health Packages and Online Lab Reports.
+- The story link goes to the hospital introduction. Image and alt text come from the CMS.
 
 ### `AboutTrustSection.tsx`
 
@@ -396,6 +503,8 @@ Blog behavior:
 
 ### Homepage carousel measurements
 
+Before the carousel change, the 12-to-17 expansion added Ophthalmology, Cardiology, Blood Bank, Dialysis and HDU. The grid pass covered 15 widths from 320 to 1920 px and 68 homepage, navigation and footer link checks. Historical lint results below refer to their respective builds.
+
 Both tables below use local production builds in headless Chrome at device scale factor 1. Heights are rounded CSS pixels for the full `#centres` and `#doctors` sections, including padding, headings, controls and content, after fonts and images loaded.
 
 ### `CentresOfExcellence.tsx`
@@ -403,7 +512,7 @@ Both tables below use local production builds in headless Chrome at device scale
 - A manual single-row carousel replaced the original 17-card grid. It shows two cards below 640px, three from 640px, five from 1024px and six from 1376px. It preserves the order and icons from `src/components/ui/departmentIcons.ts`.
 - Buttons page through the row without changing the chosen service. Touch scrolling, arrow keys, Home, End and the “Explore All 17 Specialties” dialog support navigation. Direct links reveal the selected card. There is no autoplay.
 - The compact panel maintains a 16:9 image area. The descriptions share one grid cell to reserve the height of the longest entry while displaying only the selected content.
-- Production checks covered all 17 selections at seven widths, 16 responsive widths and all 17 footer fragments in Chrome. TypeScript and the build passed. ESLint reported the two existing image warnings.
+- Earlier local production-build checks covered all 17 selections at seven widths, 16 responsive widths and all 17 footer fragments in Chrome. TypeScript and the build passed. ESLint reported the two existing image warnings.
 - Each `/#centre-<id>` link opens the matching panel with an image or medical icon and the appropriate enquiry or consultation action.
 
 The 119 selection checks covered 320, 390, 640, 768, 1024, 1280 and 1440px. Titles, decoded images and enquiry actions matched each service. Section height stayed stable across selections with no page overflow. Card visibility passed at 16 widths from 320 to 1920px, including each breakpoint. Both arrows worked at four widths. Simulated swipe, keyboard controls, the specialty list and appointment dialog also passed without submitting a form.
@@ -420,13 +529,13 @@ The baseline was commit `69e4820`. Both measurements used General & Laparoscopic
 ### `HospitalStatsBar.tsx`
 
 - Four animated metrics from `hospitalStats`.
-- Uses IntersectionObserver/counter behavior.
+- Server HTML contains the configured values before the observer animation. Reduced-motion users see the final values.
 
 ### `DoctorsDirectory.tsx`
 
 - The homepage replaced its desktop and tablet grids and earlier phone scroller with a single manual carousel. It shows four cards from 1376px, three from 1024px, two from 640px and one with a next-card preview below 640px when multiple matches exist. No autoplay or looping.
 - All 12 doctors retain their original order, photographs, names, titles, qualifications, highlights and schedules. Top-aligned 4:3 Next.js portraits, equal card heights, aligned appointment buttons and the Director and Managing Director badges use the shared doctor data.
-- A specialty dropdown replaces the horizontal filter pills. Changing the specialty resets to the first match. A live range counts fully visible doctors. Previous and next buttons, touch scrolling, Left, Right, Home and End support navigation. View All Doctors opens the unchanged searchable `/doctors` directory.
+- A specialty dropdown replaces the horizontal filter pills. Changing the specialty resets to the first match. A live range counts fully visible doctors. Previous and next buttons, touch scrolling, Left, Right, Home and End support navigation. View All Doctors opens the searchable `/doctors` directory.
 - The homepage section reserves space for the fixed contact buttons where necessary. No shared controls, other sections, routes or booking logic changed in this pass.
 - Chrome checks at 22 widths from 320px to 1920px verified the card count, equal heights, button alignment and no page overflow. Tested all specialty options, reset behavior, navigation limits and keyboard controls at four widths. Verified simulated swipe and the directory link. All 12 portraits, profile details and appointment doctor/department selections passed at both 390px and 1440px without form submission.
 - TypeScript and the production build passed. ESLint reported only the existing image warnings in `InsuranceAndTPA.tsx` and `Footer.tsx`. Browser emulation does not cover physical-device or cross-browser testing.
@@ -450,7 +559,7 @@ The doctors baseline included the updated Centres of Excellence carousel. Both m
 
 - Three package cards.
 - Mobile carousel behavior and desktop grid.
-- Package booking action opens the shared OPD appointment modal.
+- Package enquiry opens the shared appointment modal and includes the selected package name.
 - Prices are not configured.
 
 ### `TestimonialsAndTPA.tsx`
@@ -491,7 +600,7 @@ The doctors baseline included the updated Centres of Excellence carousel. Both m
 
 - `DoctorsPageClient.tsx`
 - Search by name or qualification.
-- Specialty filter.
+- Combined specialty and service classification filters.
 - Reset and empty states.
 - 12 responsive cards.
 - Local portrait images or monogram fallback.
@@ -572,6 +681,8 @@ All three routes use `src/components/Portal.tsx` and `src/components/portal.css`
 - **Patients** can request appointments and view their own linked records. Internal notes and leads are excluded. `GET /api/report/[id]` checks record visibility before returning an attached PDF. Reports are limited to 5 MB.
 
 ### Website CMS
+
+- Phase 3B and 3C reuse `hms.revisions`, `src/lib/catalog.ts` and the active portal. No new tables or dependencies were needed. `src/components/about/HospitalContent.tsx` renders published IVF, leadership and awards content. See the local navigation table above for exact links.
 
 - `src/components/Editor.tsx` provides field editing and preview, list controls, drafts and publishing. `src/lib/validate.ts` checks data shapes and references. The CMS covers homepage content, gallery, hospital settings, clinical directories, packages, articles, careers, testimonials, FAQs, insurance partners, navigation, legal text and homepage SEO.
 - Staff need `cms.<section>` to edit and `cms.publish` in addition to publish or schedule that section. Scheduling uses UTC. The latest eligible revision per section is selected at request time. Restoring a revision creates a draft.
@@ -683,7 +794,7 @@ The homepage `Gallery` visibility setting controls both the featured section and
 - `outputFileTracingRoot` set to `process.cwd()`.
 - Allows remote Unsplash images.
 - Optimizes Lucide package imports.
-- Next Image should support partner fallback components because local images are primarily used.
+- Responsive Next Image widths match card and photo slots. Development uses `.next-dev` and production uses `.next`. Both are ignored by Git.
 
 ### `tailwind.config.ts`
 
@@ -707,7 +818,7 @@ The homepage `Gallery` visibility setting controls both the featured section and
 
 - ESLint 9 flat config.
 - Uses Next core-web-vitals and Next TypeScript compatibility.
-- Ignores `.next`, `node_modules`, and `next-env.d.ts`.
+- Ignores `.hms`, `.next`, `.next-dev`, `node_modules` and `next-env.d.ts`.
 
 ### Other root files
 
@@ -796,12 +907,24 @@ The routes use `src/components/Portal.tsx`. The older dashboard components and s
 
 Critical blockers:
 
+- Supabase authentication, remote permissions, persistence, backup/restore and end-to-end production checks remain outstanding. Validate submissions, actual booking receipt, portal sign-in, CMS publishing, staff permissions, patient isolation and protected downloads before declaring production readiness. Public HTTP 200 alone is insufficient.
+
 1. Use synthetic records until the hospital approves clinical workflows, security, privacy and data handling. The local database has no external HMS or LIS integration.
 2. Careers applications and talent-pool submissions still lack server storage.
 3. The default privacy and terms pages are drafts. Obtain approval before publishing.
 4. Verify backups, restore procedures, access boundaries and file handling before deployment.
 
-Data needing approval:
+Client assets and decisions still needed:
+
+- Original high-resolution FH hero photo with publication rights, consent for identifiable people and an accurate description.
+- Complete approved roster, credentials, portraits, department assignments, OPD, duty, on-call and visiting classifications, availability, booking eligibility and visibility.
+- IVF partner’s official name, written association approval, logo rights, treatment scope at each centre, consultation instructions, approved wording and contact. No unsupported success rates or guarantees.
+- Corona Warrior certificate, exact title, individual recipients, issuer, date, authorized photographs and approved wording. Do not assume the hospital itself received the award.
+- Founder’s name, title, portrait, message, optional signature and final Vision and Mission. Obtain permission for signature publication.
+- Complete customer phone and WhatsApp list by purpose. Separately confirm booking ownership, Preeti’s authorized account and opt-in, sender access, reporting periods, export access and analytics definitions.
+- Reconcile the 12-department statistic with 17 listings, regular Sunday OPD restrictions with separate eye-camp arrangements, and verify surgery volumes and other clinical claims.
+
+Earlier content checks still requiring approval:
 
 - Verify dedicated doctor assignments for the five new services before enabling appointment selection for them.
 - Exact bed count and accreditation certificate details.
@@ -821,12 +944,23 @@ Implementation gaps:
 - Complete cross-browser and physical-device testing. The responsive checks used simulated Chrome viewports.
 - Footer social icons do not point to distinct verified social URLs.
 - No careers backend or resume upload/storage exists.
-- No browser tests or unit test suite is present in the scripts.
+- Portal and SEO regression scripts are in the repository. Browser checks used external temporary tooling. A committed browser suite and comprehensive unit coverage remain gaps.
 - The Next config only explicitly allows Unsplash remote image host; partner assets are local and partner fallback favicon loading should be verified in deployed environments.
 
-## 16. Recommended Production Phase
+## 16. Proposed Phase 3 roadmap and release checks
 
-Before public launch:
+**Future work only. Wait for explicit approval before starting Phase 3D.** Reuse the active admin portal, existing server and private schema. Proposed tables below do not exist.
+
+| Phase | Required outcome and proposed approach |
+|---|---|
+| 3D — Structured OPD booking management | Track every website request. Today `/admin?tab=leads` holds website submissions with details in text and New, Contacted or Closed status. `/admin?tab=appointments` is a separate workflow. Link `hms.opd_bookings` to the existing record and add `hms.booking_events`. Capture source, doctor, requested date and slot, scheduled and confirmation times, assignment and package. Use atomic writes, idempotency and auditable status changes. Preserve historical leads. Agree handling of reschedules, cancellations and no-shows. |
+| 3E — Booking reports | Daily, weekly, monthly and custom IST date ranges. Separate receipt date from consultation date, requests from confirmations, and website from other channels. Filter by doctor, department, source and status. Use indexed aggregates, scoped permissions, pagination and approved on-demand exports. Existing overview counts are insufficient. |
+| 3F — WhatsApp notifications | Notify Preeti only after durable online OPD receipt. Use a transactional outbox, deduplication, bounded retries, verified delivery callbacks and failure monitoring. A messaging failure must not cancel a saved request. Obtain sender authorization, recipient opt-in, template approval and spending approval. Use generic alerts pointing to authenticated HMS access. Never send patient details, booking IDs or tokens. Existing customer WhatsApp links are manual. |
+| 3G — Monthly visitor analytics | Agree definitions for page views, sessions and estimated unique visitors. Website visits cannot measure physical hospital attendance. Prefer first-party daily aggregates and monthly summaries. Exclude portal and report pages, individual medical interests, identifiers, raw IPs, query strings, form contents, fingerprinting and recordings. Approve consent, retention and costs first. |
+
+Structured tracking, reports, notifications and first-party analytics require persistent production storage. Use isolated SQLite for development. No paid integration is active. Plan a consolidated release only after authorization.
+
+Before the next production release:
 
 - Obtain written approval for all hospital, clinician, package, partner, rating, testimonial, and legal content.
 - Connect approved hospital systems and careers workflows. Review authorization, encryption, consent, audit coverage, request limits, file validation and retention.

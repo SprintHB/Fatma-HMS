@@ -1,5 +1,6 @@
 "use client";
-import { enquire } from "@/lib/enquiry";
+import EnquiryFallback from "@/components/ui/EnquiryFallback";
+import { useEnquiry } from "@/lib/enquiry";
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
@@ -26,11 +27,11 @@ import { Reveal } from "@/components/ui/MotionPrimitives";
 const inputClass = "form-control";
 
 export default function ContactPageClient() {
-  const { HOSPITAL_CONFIG } = useSite();
+  const { HOSPITAL_CONFIG, publicOnly } = useSite();
   const [showMap, setShowMap] = useState(false);
   const { openModal } = useHmsModals();
   const [reference, setReference] = useState("");
-  const [error, setError] = useState("");
+  const { pending, error, setError, enquire } = useEnquiry();
 
   async function submitMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -47,7 +48,7 @@ export default function ContactPageClient() {
     }
     setError("");
     const id=await enquire("Contact",data);
-    if(!id)return setError("Unable to send enquiry.");
+    if (!id) return;
     setReference(id);
   }
 
@@ -90,24 +91,24 @@ export default function ContactPageClient() {
                   <ContactBlock icon={<MapPin size={18} />} title="Our Address" tone="teal">
                     <p>{HOSPITAL_CONFIG.address}</p>
                   </ContactBlock>
-                  <ContactBlock icon={<Phone size={18} />} title="24/7 Emergency Contact" tone="red">
+                  <ContactBlock icon={<Phone size={18} />} title={HOSPITAL_CONFIG.labels.emergency} tone="red">
                     <a className="font-numeric font-bold text-[#DC2626] hover:underline" href={`tel:${HOSPITAL_CONFIG.emergencyPhone}`}>+91 {HOSPITAL_CONFIG.emergencyDisplay}</a>
                   </ContactBlock>
-                  <ContactBlock icon={<Phone size={18} />} title="Helpline Number" tone="teal">
+                  <ContactBlock icon={<Phone size={18} />} title={HOSPITAL_CONFIG.labels.helpline} tone="teal">
                     <a className="font-numeric font-semibold text-[#0F172A] hover:text-[#0F766E] hover:underline" href={`tel:${HOSPITAL_CONFIG.helplinePhone}`}>+91 {HOSPITAL_CONFIG.helplineDisplay}</a>
                   </ContactBlock>
-                  <ContactBlock icon={<CalendarDays size={18} />} title="OPD Contact" tone="teal">
+                  {HOSPITAL_CONFIG.opdPhone && <ContactBlock icon={<CalendarDays size={18} />} title={HOSPITAL_CONFIG.labels.opd} tone="teal">
                     <a className="font-numeric font-semibold text-[#0F172A] hover:text-[#0F766E] hover:underline" href={`tel:${HOSPITAL_CONFIG.opdPhone}`}>+91 {HOSPITAL_CONFIG.opdDisplay}</a>
-                  </ContactBlock>
-                  <ContactBlock icon={<Droplets size={18} />} title="24/7 Blood Centre" tone="teal">
+                  </ContactBlock>}
+                  {HOSPITAL_CONFIG.bloodCentrePhone && <ContactBlock icon={<Droplets size={18} />} title={HOSPITAL_CONFIG.labels.blood} tone="teal">
                     <p className="font-semibold">{HOSPITAL_CONFIG.bloodCentreName}</p>
                     <p>{HOSPITAL_CONFIG.bloodCentreServices}</p>
                     <a className="font-semibold text-[#0F172A] hover:text-[#0F766E] hover:underline" href={`tel:${HOSPITAL_CONFIG.bloodCentrePhone}`}>{HOSPITAL_CONFIG.bloodCentrePhoneDisplay}</a>
-                  </ContactBlock>
-                  <ContactBlock icon={<Eye size={18} />} title="Ophthalmology & Sunday Eye Camp Desk" tone="teal">
-                    <a className="block font-semibold text-[#0F172A] hover:text-[#0F766E] hover:underline" href={`tel:${HOSPITAL_CONFIG.ophthalmologyDeskPhone}`}>{HOSPITAL_CONFIG.ophthalmologyDeskPhoneDisplay}</a>
-                    <a className="block font-semibold text-[#0F172A] hover:text-[#0F766E] hover:underline" href={`tel:${HOSPITAL_CONFIG.ophthalmologyAlternatePhone}`}>{HOSPITAL_CONFIG.ophthalmologyAlternatePhoneDisplay}</a>
-                  </ContactBlock>
+                  </ContactBlock>}
+                  {(HOSPITAL_CONFIG.ophthalmologyDeskPhone || HOSPITAL_CONFIG.ophthalmologyAlternatePhone) && <ContactBlock icon={<Eye size={18} />} title={HOSPITAL_CONFIG.labels.eye || HOSPITAL_CONFIG.labels.alternate} tone="teal">
+                    {HOSPITAL_CONFIG.ophthalmologyDeskPhone && <a className="block font-semibold text-[#0F172A] hover:text-[#0F766E] hover:underline" href={`tel:${HOSPITAL_CONFIG.ophthalmologyDeskPhone}`}>{HOSPITAL_CONFIG.ophthalmologyDeskPhoneDisplay}</a>}
+                    {HOSPITAL_CONFIG.ophthalmologyAlternatePhone && <a className="block font-semibold text-[#0F172A] hover:text-[#0F766E] hover:underline" href={`tel:${HOSPITAL_CONFIG.ophthalmologyAlternatePhone}`}>{HOSPITAL_CONFIG.ophthalmologyAlternatePhoneDisplay}</a>}
+                  </ContactBlock>}
                   <ContactBlock icon={<Mail size={18} />} title="Email Address" tone="teal">
                     <a className="break-all font-semibold text-[#0F172A] hover:text-[#0F766E] hover:underline" href={`mailto:${HOSPITAL_CONFIG.email}`}>{HOSPITAL_CONFIG.email}</a>
                   </ContactBlock>
@@ -118,14 +119,14 @@ export default function ContactPageClient() {
                   </ContactBlock>
                 </div>
 
-                <a
+                {HOSPITAL_CONFIG.whatsapp && <a
                   href={HOSPITAL_CONFIG.whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="mt-7 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-teal-200 bg-teal-50 py-3 text-sm font-bold text-[#0F766E] transition hover:bg-[#0F766E] hover:text-white"
                 >
                   <MessageCircle size={18} /> Chat on WhatsApp
-                </a>
+                </a>}
               </aside>
             </Reveal>
 
@@ -134,7 +135,7 @@ export default function ContactPageClient() {
                 <h3 className="text-xl font-bold text-[#0F172A]">Write Us a Message</h3>
                 <p className="mt-2 text-sm text-slate-600">Fill in the details below and let us know how we can help.</p>
 
-                {reference ? (
+                {publicOnly ? <EnquiryFallback /> : reference ? (
                   <div role="status" className="mt-6 rounded-2xl border border-teal-200 bg-teal-50 p-6 text-center">
                     <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#0F766E]">
                       <Send size={22} />
@@ -191,8 +192,8 @@ export default function ContactPageClient() {
                       <span>I consent to Fatma Hospital contacting me regarding this enquiry.</span>
                     </label>
                     {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-[#DC2626]">{error}</p>}
-                    <button type="submit" className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] py-3 font-semibold text-white transition hover:bg-teal-800">
-                      <Send size={17} /> Send Message
+                    <button type="submit" disabled={pending} aria-busy={pending} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] py-3 font-semibold text-white transition hover:bg-teal-800">
+                      <Send size={17} /> {pending ? "Sending…" : "Send Message"}
                     </button>
                     <p className="text-center text-xs text-slate-500">Your information is handled securely.</p>
                   </form>
@@ -234,7 +235,7 @@ export default function ContactPageClient() {
           <div className="section-wrap grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <QuickAction icon={<Ambulance size={20} />} title="Admission Enquiry" onClick={() => openModal("admission")} />
             <QuickAction icon={<CalendarDays size={20} />} title="Book an Appointment" onClick={() => openModal("appointment")} />
-            <Link href="/#health-packages" className="quick-action">
+            <Link prefetch={false} href="/#health-packages" className="quick-action">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-[#0F766E]"><HeartPulse size={20} /></span>
               <span className="font-bold text-[#0F172A]">Health Packages</span>
             </Link>

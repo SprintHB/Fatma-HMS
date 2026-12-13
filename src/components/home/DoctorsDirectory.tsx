@@ -45,16 +45,16 @@ function DoctorCard({ doctor }: { doctor: Doctor }) {
         <p className="mb-3 mt-2 text-[13px] leading-[1.125rem] text-slate-600">{doctor.highlights.join(" · ")}</p>
         <div className="mt-auto flex min-h-12 items-center gap-2 border-t border-slate-100 pt-3 text-xs leading-[1.125rem] text-slate-600">
           <Clock3 size={15} className="shrink-0 text-brand-700" aria-hidden="true" />
-          <span className="font-numeric">{doctor.schedule}</span>
+          <span className="font-numeric">{doctor.availability || doctor.schedule}</span>
         </div>
-        <button
+        {doctor.onlineBooking ? <button
           type="button"
           aria-label={`Book appointment with ${doctor.name}`}
           onClick={() => openModal("appointment", doctor.id)}
           className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-teal-700 px-2 py-2 text-sm font-bold text-teal-800 transition-colors group-hover:bg-brand-700 group-hover:text-white focus-visible:bg-brand-700 focus-visible:text-white active:bg-brand-800"
         >
           <CalendarDays size={16} aria-hidden="true" /> Book appointment
-        </button>
+        </button> : <a className="btn-secondary mt-3 w-full" href="/contact">Contact the hospital</a>}
       </div>
     </article>
   );
@@ -74,7 +74,8 @@ function visibleRange(track: HTMLElement) {
 const arrowStyle = "grid h-11 w-11 place-items-center rounded-full border border-slate-300 bg-white text-brand-700 transition-colors enabled:hover:border-brand-700 enabled:hover:bg-brand-700 enabled:hover:text-white disabled:opacity-40";
 
 export default function DoctorsDirectory() {
-  const { departments, DOCTORS } = useSite();
+  const { departments, DOCTORS: profiles } = useSite();
+  const DOCTORS = profiles.filter(d => d.showOnHomepage);
   const [activeDepartment, setActiveDepartment] = useState("all");
   const doctors = activeDepartment === "all" ? DOCTORS : DOCTORS.filter((doctor) => doctor.departmentId === activeDepartment);
   const trackRef = useRef<HTMLDivElement>(null);

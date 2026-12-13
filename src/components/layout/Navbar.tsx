@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -16,7 +16,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import BrandEmblem from "@/components/layout/BrandEmblem";
 import { useSite } from "@/lib/site-context";
-import { centreHref } from "@/data/hospitalData";
+import { centreHref } from "@/lib/centreHref";
 import { useHmsModals } from "@/components/modals/HmsModals";
 import { departmentIcons } from "@/components/ui/departmentIcons";
 
@@ -40,7 +40,7 @@ function SpecialtyLink({ href, ...props }: React.ComponentPropsWithoutRef<"a"> &
   if (href.startsWith("/#centre-") || href.startsWith("/specialities#")) {
     return <a href={href} {...props} />;
   }
-  return <Link href={href} {...props} />;
+  return <Link prefetch={false} href={href} {...props} />;
 }
 
 function MegaMenu({
@@ -52,7 +52,7 @@ function MegaMenu({
 }) {
   const { HOSPITAL_CONFIG } = useSite();
   return (
-    <div className="invisible absolute left-1/2 top-full z-[70] w-[600px] max-w-[calc(100vw-2rem)] -translate-x-1/2 scale-95 pt-3 opacity-0 transition-all duration-200 ease-out group-hover:visible group-hover:scale-100 group-hover:opacity-100 group-focus-within:visible group-focus-within:scale-100 group-focus-within:opacity-100">
+    <div className="absolute left-1/2 top-full z-[70] w-[600px] max-w-[calc(100vw-2rem)] -translate-x-1/2 pt-2">
       <div className="max-h-[calc(100dvh-10rem)] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-5 shadow-xl">
         <div className="grid grid-cols-2 gap-3">
           {items.map(({ id, title, subtitle, href, icon: Icon }) => (
@@ -89,10 +89,10 @@ function MegaMenu({
 
 function AboutMenu({ item }: { item: NavbarMenu }) {
   return (
-    <div className="invisible absolute left-0 top-full z-[70] w-64 scale-95 pt-3 opacity-0 transition-all duration-200 ease-out group-hover:visible group-hover:scale-100 group-hover:opacity-100 group-focus-within:visible group-focus-within:scale-100 group-focus-within:opacity-100">
+    <div className="absolute left-0 top-full z-[70] w-64 pt-2">
       <div className="rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
         {item.links.map((link) => (
-          <Link key={link.label} href={link.href} className="block rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-teal-700">
+          <Link prefetch={false} key={link.label} href={link.href} className="block rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-teal-700">
             {link.label}
           </Link>
         ))}
@@ -129,6 +129,9 @@ export default function Navbar() {
   ];
   const pathname = usePathname();
   const { openModal } = useHmsModals();
+  const toggle = useRef<HTMLButtonElement>(null);
+  const drawer = useRef<HTMLElement>(null);
+  const [desktopMenu, setDesktopMenu] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileDrawerMounted, setMobileDrawerMounted] = useState(false);
   const [expandedMenu, setExpandedMenu] = useState<string | null>(null);
@@ -152,18 +155,33 @@ export default function Navbar() {
   }, []);
 
   useEffect(() => {
-    if (!mobileOpen) return;
+    if (!mobileOpen || !mobileDrawerMounted) return;
+    const trigger = toggle.current;
+    const desktop = window.matchMedia("(min-width: 1280px)");
+    const collapse = () => setMobileOpen(false);
+    desktop.addEventListener("change", collapse);
+    drawer.current?.querySelector("button")?.focus();
     const originalOverflow = document.body.style.overflow;
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") setMobileOpen(false);
+      if (event.key !== "Tab" || !drawer.current) return;
+      const items = Array.from(drawer.current.querySelectorAll<HTMLElement>("a[href],button:not(:disabled)"))
+        .filter(item => item.getClientRects().length);
+      const edge = event.shiftKey ? items[0] : items.at(-1);
+      if (document.activeElement === edge) {
+        event.preventDefault();
+        (event.shiftKey ? items.at(-1) : items[0])?.focus();
+      }
     };
     document.body.style.overflow = "hidden";
     document.addEventListener("keydown", closeOnEscape);
     return () => {
+      desktop.removeEventListener("change", collapse);
       document.body.style.overflow = originalOverflow;
+      trigger?.focus({ preventScroll: true });
       document.removeEventListener("keydown", closeOnEscape);
     };
-  }, [mobileOpen]);
+  }, [mobileOpen, mobileDrawerMounted]);
 
   const closeMenu = () => {
     setMobileOpen(false);
@@ -186,8 +204,8 @@ export default function Navbar() {
 
   return (
     <header className={`sticky top-0 z-50 border-b border-slate-200/80 bg-white xl:bg-white/90 xl:backdrop-blur-md transition-shadow duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${isScrolled ? "shadow-[0_4px_20px_-8px_rgba(15,23,42,0.1)]" : "shadow-none"}`}>
-      <div className="section-wrap flex h-16 items-center justify-between gap-4 sm:h-[76px]">
-        <Link
+      <div className="section-wrap flex h-16 items-center justify-between gap-4 sm:h-[72px]">
+        <Link prefetch={false}
           href="/"
           aria-label="Fatma Hospital home"
           aria-current={pathname === "/" ? "page" : undefined}
@@ -204,27 +222,55 @@ export default function Navbar() {
               (item.label === "Centres of Excellence" && pathname === "/") ||
               (item.label === "Specialities" && pathname === "/specialities");
             return (
-              <div className="group relative" key={item.label}>
+              <div
+                className="relative"
+                key={item.label}
+                onPointerEnter={event => { if (event.pointerType === "mouse") setDesktopMenu(item.label); }}
+                onPointerLeave={event => {
+                  if (event.pointerType !== "mouse") return;
+                  if (!event.currentTarget.matches(":focus-within") || event.currentTarget.querySelector("button") === document.activeElement) setDesktopMenu(null);
+                }}
+                onBlur={event => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) setDesktopMenu(null);
+                }}
+                onKeyDown={event => {
+                  if (event.key === "Escape") {
+                    setDesktopMenu(null);
+                    event.currentTarget.querySelector("button")?.focus();
+                  }
+                }}
+              >
                 <button
                   type="button"
-                  aria-haspopup="true"
+                  aria-expanded={desktopMenu === item.label}
+                  onKeyDown={event => {
+                    if (event.key === "ArrowDown") {
+                      event.preventDefault();
+                      const menu = event.currentTarget.nextElementSibling;
+                      setDesktopMenu(item.label);
+                      requestAnimationFrame(() => menu?.querySelector("a")?.focus());
+                    }
+                  }}
+                  onClick={() => setDesktopMenu(item.label)}
                   aria-current={isActive ? "page" : undefined}
                   className={`relative inline-flex items-center gap-1 rounded-lg px-2.5 py-2.5 text-[13px] font-semibold transition-colors hover:bg-slate-100/80 hover:text-teal-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700 ${isActive ? "bg-teal-50/80 text-teal-800 after:absolute after:bottom-1 after:left-1/2 after:h-1 after:w-1 after:-translate-x-1/2 after:rounded-full after:bg-teal-600" : "text-slate-700"}`}
                 >
                   {item.label}<ChevronDown size={14} aria-hidden="true" />
                 </button>
-                {item.label === "About Us" ? (
-                  <AboutMenu item={item} />
-                ) : (
-                  <MegaMenu items={menuItems} onBook={() => openModal("appointment")} />
-                )}
+                <div hidden={desktopMenu !== item.label} onClick={() => setDesktopMenu(null)}>
+                  {item.label === "About Us" ? (
+                    <AboutMenu item={item} />
+                  ) : (
+                    <MegaMenu items={menuItems} onBook={() => openModal("appointment")} />
+                  )}
+                </div>
               </div>
             );
           })}
-          <Link aria-current={pathname === "/doctors" ? "page" : undefined} className={`rounded-lg px-2.5 py-2.5 text-[13px] font-semibold transition-colors hover:bg-slate-100/80 hover:text-teal-700 ${pathname === "/doctors" ? "bg-teal-50/80 text-teal-800" : "text-slate-700"}`} href="/doctors">Doctors</Link>
-          <Link aria-current={pathname === "/blogs" || pathname?.startsWith("/blogs/") ? "page" : undefined} className={`rounded-lg px-2.5 py-2.5 text-[13px] font-semibold transition-colors hover:bg-slate-100/80 hover:text-teal-700 ${pathname === "/blogs" || pathname?.startsWith("/blogs/") ? "bg-teal-50/80 text-teal-800" : "text-slate-700"}`} href="/blogs">Health Blog</Link>
-          <Link className="rounded-lg px-2.5 py-2.5 text-[13px] font-semibold text-slate-700 transition hover:bg-slate-100/80 hover:text-teal-700" href="/#health-packages">Packages</Link>
-          <Link aria-current={pathname === "/contact" ? "page" : undefined} className={`rounded-lg px-2.5 py-2.5 text-[13px] font-semibold transition-colors hover:bg-slate-100/80 hover:text-teal-700 ${pathname === "/contact" ? "bg-teal-50/80 text-teal-800" : "text-slate-700"}`} href="/contact">Contact Us</Link>
+          <Link prefetch={false} aria-current={pathname === "/doctors" ? "page" : undefined} className={`rounded-lg px-2.5 py-2.5 text-[13px] font-semibold transition-colors hover:bg-slate-100/80 hover:text-teal-700 ${pathname === "/doctors" ? "bg-teal-50/80 text-teal-800" : "text-slate-700"}`} href="/doctors">Doctors</Link>
+          <Link prefetch={false} aria-current={pathname === "/blogs" || pathname?.startsWith("/blogs/") ? "page" : undefined} className={`rounded-lg px-2.5 py-2.5 text-[13px] font-semibold transition-colors hover:bg-slate-100/80 hover:text-teal-700 ${pathname === "/blogs" || pathname?.startsWith("/blogs/") ? "bg-teal-50/80 text-teal-800" : "text-slate-700"}`} href="/blogs">Health Blog</Link>
+          <Link prefetch={false} className="rounded-lg px-2.5 py-2.5 text-[13px] font-semibold text-slate-700 transition hover:bg-slate-100/80 hover:text-teal-700" href="/#health-packages">Packages</Link>
+          <Link prefetch={false} aria-current={pathname === "/contact" ? "page" : undefined} className={`rounded-lg px-2.5 py-2.5 text-[13px] font-semibold transition-colors hover:bg-slate-100/80 hover:text-teal-700 ${pathname === "/contact" ? "bg-teal-50/80 text-teal-800" : "text-slate-700"}`} href="/contact">Contact Us</Link>
         </nav>
 
         <div className="hidden shrink-0 items-center gap-2 xl:flex">
@@ -244,10 +290,11 @@ export default function Navbar() {
           </button>
           <button
             type="button"
+            ref={toggle}
             aria-label="Open navigation menu"
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen(true)}
-            className="rounded-lg p-2 text-slate-700 transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
+            className="grid size-11 place-items-center rounded-lg text-slate-700 transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
           >
             <Menu size={24} />
           </button>
@@ -260,10 +307,10 @@ export default function Navbar() {
           inert={!mobileOpen}
           className={`fixed inset-0 z-[60] transition-opacity duration-200 xl:hidden ${mobileOpen ? "opacity-100" : "pointer-events-none opacity-0"}`}
         >
-          <button aria-label="Close navigation menu" onClick={closeMenu} className="absolute inset-0 cursor-default bg-slate-950/45 transition-opacity duration-200" />
-          <aside className={`absolute right-0 top-0 flex h-full w-[min(90vw,420px)] flex-col bg-white shadow-2xl transition-all duration-200 ease-out ${mobileOpen ? "animate-modalIn translate-x-0 scale-100 opacity-100" : "translate-x-2 scale-[.98] opacity-0"}`} aria-label="Mobile navigation">
+          <button tabIndex={-1} aria-hidden="true" aria-label="Close navigation menu" onClick={closeMenu} className="absolute inset-0 cursor-default bg-slate-950/45 transition-opacity duration-200" />
+          <aside role="dialog" aria-modal="true" ref={drawer} className={`absolute right-0 top-0 flex h-full w-[min(90vw,420px)] flex-col bg-white shadow-2xl transition-all duration-200 ease-out ${mobileOpen ? "animate-modalIn translate-x-0 scale-100 opacity-100" : "translate-x-2 scale-[.98] opacity-0"}`} aria-label="Mobile navigation">
             <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-              <Link href="/" onClick={closeMenu} className="flex items-center gap-3">
+              <Link prefetch={false} href="/" onClick={closeMenu} className="flex items-center gap-3">
                 <BrandEmblem />
               </Link>
               <button type="button" onClick={closeMenu} aria-label="Close navigation menu" className="rounded-lg p-2 text-slate-600 transition hover:bg-slate-100">
@@ -305,7 +352,7 @@ export default function Navbar() {
                 </div>
               ))}
               {[["Doctors Directory", "/doctors"], ["Health Blog", "/blogs"], ["Health Packages", "/#health-packages"], ["Contact Us", "/contact"]].map(([label, href]) => (
-                <Link
+                <Link prefetch={false}
                   onClick={closeMenu}
                   key={label}
                   href={href}
@@ -319,7 +366,7 @@ export default function Navbar() {
                 <FileText size={16} className="text-teal-700" /> Lab Reports
               </Link>
             </nav>
-            <div className="grid grid-cols-2 gap-3 border-t border-slate-200 bg-white p-4">
+            <div className="grid grid-cols-2 gap-3 border-t border-slate-200 bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
               <a href={`tel:${HOSPITAL_CONFIG.emergencyPhone}`} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 text-xs font-bold text-red-700 transition hover:bg-red-100">
                 <Phone size={15} aria-hidden="true" /> Call Emergency
               </a>

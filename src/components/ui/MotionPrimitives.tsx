@@ -56,7 +56,7 @@ type AnimatedCounterProps = {
 
 export function AnimatedCounter({ value, className = "" }: AnimatedCounterProps) {
   const elementRef = useRef<HTMLSpanElement>(null);
-  const [count, setCount] = useState(0);
+  const [count, setCount] = useState<number | null>(null);
   const match = /^(\d+(?:\.\d+)?)(.*)$/.exec(value);
   const target = match ? Number(match[1]) : 0;
   const suffix = match?.[2] ?? "";
@@ -103,7 +103,7 @@ export function AnimatedCounter({ value, className = "" }: AnimatedCounterProps)
 
   return (
     <span ref={elementRef} className={className} aria-label={value}>
-      {count}{suffix}
+      {count ?? target}{suffix}
     </span>
   );
 }
