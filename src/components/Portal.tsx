@@ -19,7 +19,8 @@ import {
   type User,
 } from "@/lib/store";
 import { DATA_SCOPES } from "./portal/admin/permissions";
-import { sections, defaults } from "@/lib/catalog";
+import { localReview } from "@/lib/portraitReview";
+import { sections, defaults, upgrade } from "@/lib/catalog";
 import Editor from "./Editor";
 import "./portal.css";
 
@@ -599,11 +600,18 @@ export default async function Portal({
                 )}
               </datalist>
             )}
+            {history[0]?.content && ["DOCTORS", "management", "clinicalStaff"].includes(section) && (
+              <p className="mb-3 text-sm text-slate-700">This saved revision takes precedence over the default roster. Compare permanent IDs and review custom fields before publishing.</p>
+            )}
+            {localReview && ["DOCTORS", "management", "clinicalStaff"].includes(section) && (
+              <a className="mb-4 inline-block font-semibold text-teal-800 underline" href={"/admin/preview/" + (section === "DOCTORS" ? "doctors" : "about")}>Preview saved profiles</a>
+            )}
             <Editor
               key={section + ":" + history[0]?.id}
               area={area}
               section={section}
-              initial={history[0]?.content ?? JSON.stringify(defaults[section])}
+              template={JSON.stringify(defaults[section])}
+              initial={history[0]?.content ? JSON.stringify(upgrade(section, JSON.parse(history[0].content))) : JSON.stringify(defaults[section])}
               publish={can(a, "cms.publish")}
             />
             <h2 className="mb-3 mt-8 font-bold">Revision history</h2>

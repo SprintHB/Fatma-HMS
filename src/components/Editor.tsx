@@ -1,7 +1,9 @@
 "use client";
+import TeamSection from "./about/TeamSection";
+import { teamProfile, type TeamProfile } from "@/lib/teamProfiles";
 import { doctorOptions } from "@/lib/doctorServices";
 import { useState } from "react";
-import { defaults, upgrade, type Section } from "@/lib/catalog";
+import type { Section } from "@/lib/catalog";
 
 type Value = string | number | boolean | Value[] | { [key: string]: Value };
 function Field({
@@ -17,6 +19,7 @@ function Field({
   template?: Value;
   preview: boolean;
 }) {
+  const team = label === "clinicalStaff" || label === "management";
   if (value === null)
     return (
       <label>
@@ -33,18 +36,19 @@ function Field({
         {value.map((item, i) => {
           const title =
             item && typeof item === "object" && !Array.isArray(item)
-              ? item.title ||
+              ? (label === "DOCTORS" ? item.name : item.title) ||
                 item.name ||
                 item.heading ||
                 item.question ||
                 item.label
               : "";
+          const archived = item && typeof item === "object" && !Array.isArray(item) && item.archived;
           const sample = Array.isArray(template) ? template[0] : undefined;
           const body = (
             <Field
               value={item}
               label={String(i + 1)}
-              preview={preview}
+              preview={preview || (label === "DOCTORS" && !!item && typeof item === "object" && !Array.isArray(item) && item.id === "dr-sumit-kumar")}
               template={sample}
               change={(v) => change(value.map((x, n) => (n === i ? v : x)))}
             />
@@ -54,7 +58,7 @@ function Field({
               {typeof item === "object" ? (
                 <details>
                   <summary>
-                    {i + 1}. {String(title || label)}
+                    {i + 1}. {String(title || label)}{archived ? " (archived)" : ""}
                   </summary>
                   {body}
                 </details>
@@ -71,26 +75,26 @@ function Field({
                         const copy = [...value];
                         copy.splice(i, 1);
                         copy.splice(i - 1, 0, item);
-                        change(copy);
+                        change(team ? (copy as TeamProfile[]).map((p, index) => ({ ...p, displayOrder: index + 1 })) : copy);
                       }}
                     >
                       Move up
                     </button>
                   )}
-                  {label !== "DOCTORS" && <button
+                  {!team && label !== "DOCTORS" && <button
                     type="button"
                     className="secondary"
                     onClick={() => change([...value, item])}
                   >
                     Duplicate
                   </button>}
-                  <button
+                  {label !== "DOCTORS" && !team && <button
                     type="button"
                     className="secondary"
                     onClick={() => change(value.filter((_, n) => n !== i))}
                   >
                     Remove
-                  </button>
+                  </button>}
                 </div>
               )}
             </div>
@@ -103,7 +107,8 @@ function Field({
             onClick={() =>
               change([
                 ...value,
-                label === "DOCTORS"
+                team ? teamProfile(crypto.randomUUID(), Math.max(0, ...(value as TeamProfile[]).map(p => p.displayOrder)) + 1)
+                  : label === "DOCTORS"
                   ? { ...doctorOptions, published: false, onlineBooking: false, id: "", name: "", title: "", departmentId: "", qualification: "", schedule: "", image: "", highlights: [] }
                   : Array.isArray(template)
                   ? (template[0] ?? "")
@@ -132,7 +137,12 @@ function Field({
                 ? template[key]
                 : undefined
             }
-            change={(next) => change({ ...value, [key]: next })}
+            change={(next) => change({
+              ...value, [key]: next,
+              ...(key === "archived" && next ? { published: false, ...("onlineBooking" in value ? { onlineBooking: false } : {}) } : {}),
+              ...("approved" in value && !["displayOrder","approved","published","archived"].includes(key)
+                ? { approved: false, published: false } : {}),
+            })}
           />
         ))}
       </div>
@@ -171,14 +181,16 @@ export default function Editor({
   area,
   section,
   initial,
+  template,
   publish,
 }: {
   area: string;
   section: Section;
   initial: string;
+  template: string;
   publish: boolean;
 }) {
-  const [value, set] = useState<Value>(() => upgrade(section, JSON.parse(initial)) as Value);
+  const [value, set] = useState<Value>(() => JSON.parse(initial) as Value);
   const [preview, toggle] = useState(false);
   return (
     <form className="panel grid gap-5" action="/api/portal" method="post">
@@ -197,17 +209,22 @@ export default function Editor({
         </button>
       </div>
       {section === "HOSPITAL_CONFIG" && <p>Public contacts only. Confirm changed numbers with FH before marking verified. Keep emergency and helpline visible. Choose one WhatsApp destination.</p>}
-      {section === "DOCTORS" && <p>Use one permanent ID per doctor. Select all verified services. Leave unconfirmed classifications unchecked. Use a department ID and a public media path for the portrait.</p>}
+      {section === "DOCTORS" && <p>Use one permanent ID per doctor. The title is the specialty and the first highlight is the designation. Dr. Sumit Kumar is archived for historical reference. Select all verified services. Leave unconfirmed classifications unchecked. Use a department ID and a public media path for the portrait. Confirm details and portrait approval before publishing.</p>}
+      {(section === "clinicalStaff" || section === "management") && <p>Private portraits are review-only. Replace with an approved public path before publishing. Preview fields includes unpublished profiles. Use a local media path for the photo. Management requires a designation. Clinical support requires a designation or qualifications. Department and biography are optional. Local display of the supplied profiles does not record client approval. Mark approved only after FH confirms the details and portrait. Select published to show on About Us. Move up renumbers the list.</p>}
       {section === "awards" && <p>For the Corona Warrior Award, enter the exact certificate title, recipients, issuer and year once verified.</p>}
       {section === "institution" && <p>Use leadership for the founder’s message and additional approved messages. The signature is optional.</p>}
       {section === "hospitalImages" && <p>Choose an approved photograph from public media or enter its path, then describe the image in heroAlt.</p>}
       {["ivf", "institution", "awards"].includes(section) && <p>Only mark completed, client-approved items as published. Use public media paths for photographs and logos.</p>}
+      {preview && (section === "clinicalStaff" || section === "management") && (
+        <TeamSection title={section === "clinicalStaff" ? "Clinical Support Team" : "Leadership & Management Team"}
+          profiles={[...(value as TeamProfile[])].sort((a,b) => a.displayOrder - b.displayOrder)} />
+      )}
       <Field
         value={value}
         change={set}
         label={section}
         preview={preview}
-        template={JSON.parse(JSON.stringify(defaults[section]))}
+        template={JSON.parse(template)}
       />
       <div className="sticky bottom-0 flex flex-wrap items-end gap-3 border-t bg-white py-3">
         <button name="action" value="draft">

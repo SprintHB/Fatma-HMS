@@ -113,7 +113,7 @@ try{
  ivf.overview="SyntheticServiceMarker";
  await publish("ivf",ivf);
  assert.ok(!(await (await fetch(origin+"/")).text()).includes(ivf.overview));
- for(const key of Object.keys(ivf))if(key!=="logo"&&key!=="published")ivf[key]="SyntheticServiceMarker";
+ for(const key of Object.keys(ivf))if(!["logo","published","image","imageAlt","doctorId"].includes(key))ivf[key]="SyntheticServiceMarker";
  await publish("ivf",{...ivf,published:true});
  assert.match(await page("/"),/SyntheticServiceMarker/);
  const institutional=await content("institution");
@@ -141,12 +141,78 @@ try{
  const contact=await page("/contact");
  assert.ok(!contact.includes(config.contacts.opd.number));
  assert.doesNotMatch(contact,/https:\/\/wa\.me/);
+ for(const cookie of ["",staff,p1]){
+  const res=await fetch(origin+"/admin/preview/about",{headers:{cookie}});
+  assert.doesNotMatch(await res.text(),/Private preview|Shobha Topno|Talha Salim/);
+  const photo=await fetch(origin+"/api/portraits/shobha-topno",{headers:{cookie}});
+  assert.equal(photo.status,404);
+  assert.match(photo.headers.get("cache-control"),/no-store/);
+ }
+ const teamPreview=await page("/admin/preview/about",admin);
+ for(const label of ["Head of Nursing","Administrator","Senior Accountant Manager","TPA Coordinator cum Billing Executive","Marketing Manager","Hospital Operations &amp; Patient Care","DMLT, DMRT, BEMS"])
+  assert.ok(teamPreview.includes(label),label);
+ for(const path of ["/","/doctors"])
+  assert.doesNotMatch(await (await fetch(origin+path)).text(),/api\/portraits|Shobha Topno|Talha Salim/);
+ await post({action:"create",kind:"appointments",dept,detail:"Historical doctor dr-sumit-kumar"},p1);
  const doctors=await content("DOCTORS");
- assert.equal(doctors.length,12);
+ const listed=doctors.filter(d=>d.published);
+ assert.equal(listed.length,13);
+ assert.equal(listed[8].id,"dr-satish-kumar");
+ assert.deepEqual(listed.filter(d=>!d.onlineBooking).map(d=>d.id),["dr-satish-kumar","dr-pradeep-kumar"]);
+ for(const route of ["/","/doctors"]){
+  const html=await page(route);
+  assert.doesNotMatch(html,/Dr\. Sumit Kumar/);
+  for(const d of listed)assert.ok(html.includes(d.name),d.id);
+ }
+ for(const d of doctors.filter(d=>!d.onlineBooking)){
+  const request=new FormData();
+  for(const [key,value] of Object.entries({source:"Appointment",doctor:d.id,department:d.departmentId,name:"Test",phone:"0000000000"}))request.set(key,value);
+  assert.equal((await fetch(origin+"/api/enquiry",{method:"POST",headers:{origin},body:request})).status,400,d.id);
+ }
+ assert.deepEqual(doctors.filter(d=>!d.published && !d.onlineBooking && !d.showInDirectory && !d.showOnHomepage).map(d=>d.id),["dr-sumit-kumar"]);
+ for(const section of ["clinicalStaff","management"]){
+  const profiles=await content(section);
+  assert.equal(profiles.length,section==="management"?6:1);
+  assert.ok(profiles.every(p=>!p.approved));
+  await post({section,action:"publish",content:JSON.stringify(profiles)},staff,"Access denied");
+  const initial=await page("/about");
+  for(const p of profiles){
+   assert.equal(initial.includes(p.name),p.published);
+   if(p.published){
+    const image=await fetch(origin+p.photo);
+    assert.equal(image.status,200);
+    assert.equal(image.headers.get("content-type"),"image/webp");
+   }
+  }
+  await publish(section,profiles.map(p=>({...p,published:false})));
+  for(const p of profiles) assert.ok(!(await page("/about")).includes(p.name));
+  await publish(section,profiles);
+  const republished=await page("/about");
+  for(const p of profiles)assert.equal(republished.includes(p.name),p.published);
+  await publish(section,profiles.map(p=>({...p,published:true,biography:"Unapproved edit"})),"Complete");
+  await publish(section,profiles.map(p=>({...p,approved:true,published:true,designation:"",qualifications:""})),"Complete");
+  const sample=profiles.map((p,i)=>({...p,name:"TestTeam"+i+section,photo:"/images/Fatma_Hospital.webp",designation:"Test role",department:"Test department",approved:true,published:true,displayOrder:profiles.length-i}));
+  await publish(section,sample.map((p,i)=>i===0?{...p,photo:"/api/portraits/"+p.id}:p),"Complete");
+  await publish(section,sample);
+  const rendered=await page("/about");
+  assert.match(rendered,/TestTeam0/);
+  if(sample.length>1) assert.ok(rendered.indexOf("TestTeam5")<rendered.indexOf("TestTeam0"));
+  assert.doesNotMatch(await page("/doctors"),/TestTeam/);
+  await publish(section,sample.map(p=>({...p,archived:true})));
+  assert.doesNotMatch(await page("/about"),/TestTeam/);
+  await publish(section,sample.map(p=>({...p,published:false})));
+  assert.doesNotMatch(await page("/about"),/TestTeam/);
+ }
  await publish("DOCTORS",[...doctors,doctors[0]],"Check duplicate");
- const legacy=doctors.map(d=>Object.fromEntries(Object.entries(d).filter(([key])=>!["services","availability","showInDirectory","showOnHomepage","onlineBooking","published"].includes(key))));
+ await publish("DOCTORS",doctors.map(d=>d.id==="dr-satish-kumar"?{...d,onlineBooking:true}:d),"Complete");
+ const archived=doctors.find(d=>d.id==="dr-sumit-kumar");
+ assert.ok(archived.archived);
+ await publish("DOCTORS",doctors.map(d=>d===archived?{...d,published:true,onlineBooking:true,archived:false}:d));
+ assert.doesNotMatch(await page("/doctors"),/Dr\. Sumit Kumar/);
+ assert.match(await page("/patient?tab=appointments",p1),/Historical doctor dr-sumit-kumar/);
+ const legacy=listed.map(d=>Object.fromEntries(Object.entries(d).filter(([key])=>!["services","availability","showInDirectory","showOnHomepage","onlineBooking","published"].includes(key))));
  await publish("DOCTORS",legacy);
- assert.ok((await content("DOCTORS")).every(d=>d.published&&d.onlineBooking&&d.showOnHomepage&&d.showInDirectory));
+ assert.ok((await content("DOCTORS")).every(d=>d.published&&d.onlineBooking===listed.find(profile=>profile.id===d.id).onlineBooking&&d.showOnHomepage&&d.showInDirectory));
  const doctor=doctors.find(d=>d.id==="dr-manoj-gupta");
  doctor.services.onCall=doctor.services.duty=true;
  doctor.onlineBooking=false;

@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowDown, ArrowRight, CalendarDays, ClipboardPlus, FileText, HeartPulse, ShieldCheck } from "lucide-react";
-import Image from "next/image";
+import HeroCarousel from "./HeroCarousel";
 import { useHmsModals } from "@/components/modals/HmsModals";
 import { useSite } from "@/lib/site-context";
 
@@ -42,29 +42,7 @@ export default function HeroSection() {
             </div>
           </div>
 
-          <div className="relative mx-auto w-full max-w-[610px] lg:max-w-none">
-            <div className="absolute -left-6 top-14 hidden h-36 w-36 rounded-full bg-teal-100/70 lg:block" />
-            <div style={{ animationDelay: "240ms" }} className="motion-safe:animate-fadeIn relative h-48 overflow-hidden rounded-2xl bg-slate-200 shadow-card sm:h-64 sm:rounded-[1.7rem] lg:h-full lg:min-h-[490px]">
-              <Image
-                src={hospitalImages.hero}
-                alt={hospitalImages.heroAlt}
-                fill
-                priority
-                quality={68} sizes="(max-width: 1023px) 100vw, (max-width: 1280px) 50vw, 620px"
-                className="object-cover object-center"
-              />
-              <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-transparent to-slate-950/20" />
-              <div className="absolute inset-x-0 bottom-0 bg-slate-950/65 px-4 py-3 text-white sm:px-6 sm:py-4">
-                <p className="text-xs font-bold uppercase tracking-[.18em] text-teal-100">Care that puts you first</p>
-                <p className="mt-1 max-w-sm text-base font-bold leading-snug sm:mt-2 sm:text-2xl">A team by your side, every step of the way.</p>
-              </div>
-              <div className="absolute right-3 top-3 flex items-center gap-2 rounded-xl bg-white px-2 py-1.5 sm:py-2.5 shadow-md sm:right-6 sm:top-6 sm:px-4">
-                <span className="hidden h-9 w-9 items-center justify-center rounded-lg bg-teal-50 text-brand-700 sm:flex"><HeartPulse size={19} /></span>
-                <span><strong className="block text-sm text-slate-900">24/7</strong><span className="text-[11px] text-slate-500">Emergency care</span></span>
-              </div>
-            </div>
-            <a href="#about" aria-label="Learn more about our hospital" className="absolute -bottom-5 left-5 flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-md hover:text-brand-700 sm:left-8"><ArrowDown size={19} /></a>
-          </div>
+          <HeroCarousel key={hospitalImages.hero} hero={hospitalImages.hero} heroAlt={hospitalImages.heroAlt} />
         </div>
 
         <div className="relative z-10 mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">

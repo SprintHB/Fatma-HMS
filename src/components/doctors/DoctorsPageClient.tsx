@@ -48,7 +48,9 @@ export default function DoctorsPageClient() {
       const matchesSearch =
         !normalizedSearch ||
         doctor.name.toLowerCase().includes(normalizedSearch) ||
-        doctor.qualification.toLowerCase().includes(normalizedSearch);
+        doctor.qualification.toLowerCase().includes(normalizedSearch) ||
+        doctor.title.toLowerCase().replace("anaest", "anest").includes(normalizedSearch.replace("anaest", "anest")) ||
+        doctor.highlights.some(text => text.toLowerCase().includes(normalizedSearch));
       return matchesSpecialty && matchesSearch && (!service || doctor.services[service as keyof typeof serviceLabels]);
     });
   }, [DOCTORS, activeSpecialty, search, service]);
@@ -77,7 +79,7 @@ export default function DoctorsPageClient() {
                 Filter Doctors by Specialty
               </h2>
               <span className="shrink-0 rounded-full border border-teal-100 bg-teal-50 px-3 py-1.5 text-xs font-bold text-[#0F766E]" aria-live="polite">
-                Showing {filteredDoctors.length} of {DOCTORS.length} Specialists
+                Showing {filteredDoctors.length} of {DOCTORS.length} Doctors
               </span>
             </div>
             <div className="mt-3 flex flex-col gap-3 lg:flex-row lg:items-center">
@@ -116,7 +118,7 @@ export default function DoctorsPageClient() {
                   type="search"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search by doctor name or qualification..."
+                  placeholder="Search by name, specialty or qualification..."
                   className="search-control"
                 />
               </label>
@@ -133,18 +135,18 @@ export default function DoctorsPageClient() {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid auto-rows-fr grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {filteredDoctors.map((doctor, index) => (
                 <Reveal key={doctor.id} delay={(index % 4) as 0 | 75 | 150 | 225} className="h-full">
                   <article id={doctor.id} className="scroll-mt-28 clinical-card group flex h-full flex-col overflow-hidden">
-                    <div className="relative aspect-[4/3.8] overflow-hidden bg-slate-100 ring-1 ring-inset ring-slate-900/5">
+                    <div className="relative aspect-square overflow-hidden bg-slate-100 ring-1 ring-inset ring-slate-900/5">
                       {doctor.image ? (
                         <Image
-                          src={doctor.image}
+                          unoptimized={doctor.image.startsWith("/api/portraits/")} src={doctor.image}
                           alt={`Portrait of ${doctor.name}`}
                           fill
                           sizes="(min-width: 1280px) 290px, (min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-                          className="object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
+                          className="object-contain object-top"
                         />
                       ) : (
                         <DoctorMonogram name={doctor.name} />
@@ -157,8 +159,8 @@ export default function DoctorsPageClient() {
                     </div>
                     <div className="flex flex-1 flex-col p-5">
                       <h3 className="text-lg font-bold text-[#0F172A]">{doctor.name}</h3>
-                      <p className="mt-1 text-xs font-medium text-slate-600">{doctor.qualification}</p>
-                      <p className="mt-3 w-fit rounded-full border border-teal-600/15 bg-teal-50 px-3 py-1 text-xs font-semibold text-[#0F766E]">{doctor.title}</p>
+                      {doctor.qualification && <p className="mt-1 text-xs font-medium text-slate-600">{doctor.qualification}</p>}
+                      <p className="mt-2 w-fit rounded-full border border-teal-600/15 bg-teal-50 px-3 py-1 text-xs font-semibold text-[#0F766E]">{doctor.title}</p>
                       <p className="mt-3 rounded-lg bg-teal-50 px-3 py-2 text-xs font-semibold leading-5 text-[#0F766E]">
                         {doctor.highlights[0]}
                       </p>
@@ -166,10 +168,10 @@ export default function DoctorsPageClient() {
                         <span key={key} className="mt-2 text-xs font-semibold text-teal-800">{serviceLabels[key as keyof typeof serviceLabels]}</span>
                       ))}
                       <div className="mt-auto pt-4">
-                        <div className="flex items-center gap-2 border-t border-slate-100 pt-4 text-xs text-slate-600">
+                        {(doctor.availability || doctor.schedule) && <div className="flex items-center gap-2 border-t border-slate-100 pt-4 text-xs text-slate-600">
                           <Clock3 size={15} className="shrink-0 text-[#0F766E]" />
                           <span className="font-numeric">{doctor.availability || doctor.schedule}</span>
-                        </div>
+                        </div>}
                         {doctor.onlineBooking ? <button
                           type="button"
                           onClick={() => openModal("appointment", doctor.id)}

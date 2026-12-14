@@ -8,6 +8,7 @@ type CarouselControlsProps = {
   itemCount: number;
   itemLabel: string;
   resetKey?: string;
+  responsive?: boolean;
 };
 
 function getScrollBehavior(): ScrollBehavior {
@@ -19,7 +20,9 @@ export default function CarouselControls({
   itemCount,
   itemLabel,
   resetKey,
+  responsive = false,
 }: CarouselControlsProps) {
+  const [positions, setPositions] = useState(itemCount);
   const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
@@ -46,12 +49,25 @@ export default function CarouselControls({
       setActiveIndex(nearestIndex);
     };
 
+    const resize = () => {
+      const first = track.firstElementChild;
+      if (!first) return;
+      const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+      const step = first.getBoundingClientRect().width + gap;
+      setPositions(1 + Math.round((track.scrollWidth - track.clientWidth) / step));
+      updateActiveIndex();
+    };
     track.addEventListener("scroll", updateActiveIndex, { passive: true });
-    updateActiveIndex();
-    return () => track.removeEventListener("scroll", updateActiveIndex);
+    const observer = new ResizeObserver(resize);
+    observer.observe(track);
+    resize();
+    return () => {
+      observer.disconnect();
+      track.removeEventListener("scroll", updateActiveIndex);
+    };
   }, [itemCount, resetKey, trackRef]);
 
-  if (itemCount < 1) return null;
+  if (itemCount < 1 || positions <= 1) return null;
 
   const scrollToIndex = (index: number) => {
     const card = trackRef.current?.children[index];
@@ -72,19 +88,19 @@ export default function CarouselControls({
   };
 
   return (
-    <div role="group" className="mt-3 flex items-center justify-between gap-3 md:hidden" aria-label={`${itemLabel} carousel controls`}>
-      <div className="flex flex-1 items-center justify-center gap-1.5">
-        {Array.from({ length: itemCount }, (_, index) => (
+    <div role="group" className={`mt-3 flex items-center justify-between gap-3 ${responsive ? "" : "md:hidden"}`} aria-label={`${itemLabel} carousel controls`}>
+      <div className="flex min-w-0 flex-1 items-center justify-center overflow-x-auto">
+        {Array.from({ length: positions }, (_, index) => (
           <button
             key={index}
             type="button"
-            aria-label={`Show ${itemLabel} ${index + 1} of ${itemCount}`}
+            aria-label={`Show ${itemLabel} group ${index + 1} of ${positions}`}
             aria-pressed={activeIndex === index}
             onClick={() => scrollToIndex(index)}
-            className={`h-2 rounded-full transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] motion-reduce:transition-none ${
-              activeIndex === index ? "w-5 bg-teal-700" : "w-2 bg-slate-300 hover:bg-slate-400"
-            }`}
-          />
+            className="grid size-8 shrink-0 place-items-center rounded-full"
+          >
+            <span className={`h-2 rounded-full ${activeIndex === index ? "w-5 bg-teal-700" : "w-2 bg-slate-300"}`} />
+          </button>
         ))}
       </div>
       <div className="flex shrink-0 items-center gap-2">
@@ -100,7 +116,7 @@ export default function CarouselControls({
         <button
           type="button"
           aria-label={`Next ${itemLabel}`}
-          disabled={activeIndex >= itemCount - 1}
+          disabled={activeIndex >= positions - 1}
           onClick={() => scrollByCard(1)}
           className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-teal-600 hover:text-teal-700 active:scale-[0.98] motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-40"
         >

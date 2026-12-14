@@ -95,8 +95,8 @@ export default async function HomePage() {
             </h1>
           )}
           {sections.includes("AboutTrustSection") && <AboutTrustSection />}
-          {ivf.published && <FertilityHighlight service={ivf} />}
           {sections.includes("CentresOfExcellence") && <CentresOfExcellence />}
+          {ivf.published && <FertilityHighlight />}
           {sections.includes("HospitalStatsBar") && <HospitalStatsBar />}
           {sections.includes("DoctorsDirectory") && DOCTORS.some(d => d.showOnHomepage) && <DoctorsDirectory />}
           {sections.includes("CallbackBanner") && <CallbackBanner />}
@@ -107,10 +107,6 @@ export default async function HomePage() {
               total={GALLERY_IMAGES.length}
             />
           )}
-          {sections.includes("TestimonialsAndTPA") && <TestimonialsAndTPA />}
-          {sections.includes("HealthBlogPreview") && <HealthBlogPreview />}
-          {sections.includes("FaqSection") && <FaqSection />}
-          {sections.includes("InsuranceAndTPA") && <InsuranceAndTPA />}
           {sections.includes("Gallery") && gallery.length > 0 && (
             <section className="section-wrap grid gap-4 py-10 md:grid-cols-3">
               {gallery.map((src) => (
@@ -126,6 +122,10 @@ export default async function HomePage() {
               ))}
             </section>
           )}
+          {sections.includes("TestimonialsAndTPA") && <TestimonialsAndTPA />}
+          {sections.includes("HealthBlogPreview") && <HealthBlogPreview />}
+          {sections.includes("FaqSection") && <FaqSection />}
+          {sections.includes("InsuranceAndTPA") && <InsuranceAndTPA />}
         </main>
       </SiteProvider>
       <Footer />

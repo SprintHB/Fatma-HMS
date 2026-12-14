@@ -1,3 +1,4 @@
+import TeamSection from "@/components/about/TeamSection";
 import { Awards, LeadershipMessages } from "@/components/about/HospitalContent";
 import { site } from "@/lib/store";
 import { pageMetadata } from "@/lib/seo";
@@ -80,7 +81,7 @@ const infrastructure = [
 ];
 
 export default async function AboutPage() {
-  const { institution, awards, HOSPITAL_CONFIG: hospital, DOCTORS } = await site();
+  const { clinicalStaff, management, institution, awards, HOSPITAL_CONFIG: hospital, DOCTORS } = await site();
   const general = hospital.phoneDisplay || hospital.helplineDisplay;
   const values = commitments.map(item => {
     const entry = item.icon === Heart ? institution.mission : item.icon === Eye ? institution.vision : null;
@@ -219,6 +220,8 @@ export default async function AboutPage() {
             ))}
           </div>
         </section>}
+        <TeamSection title="Leadership &amp; Management Team" profiles={management} />
+        <TeamSection title="Clinical Support Team" profiles={clinicalStaff} />
         <Awards items={awards} />
         {/* Future 16:9 Hospital & Leadership Video Section */}
 

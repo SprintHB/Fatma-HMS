@@ -1,6 +1,6 @@
 # Fatma Hospital Project Memory
 
-**Status as of 2026-12-13 (IST)** · Fatma Hospital, Purnea. This file covers the local working tree, the last verified release and the approved scope. Inventory entries below describe seed content unless stated otherwise. Published CMS revisions can override it.
+**Status as of 2026-12-14 (IST)** · Fatma Hospital, Purnea. This file covers the local working tree, the last verified release and the approved scope. Inventory entries below describe seed content unless stated otherwise. Published CMS revisions can override it.
 
 | State | Scope |
 |---|---|
@@ -12,12 +12,54 @@
 
 **Next action:** Obtain the database password through secure local input, then perform read-only checks on the designated project. Keep SQLite selected until the target is verified and prepared. Continue collecting approved content. No production readiness claim is warranted.
 
+### Local profile review · 14 December 2026
+
+The client confirmed two roster corrections for local review. Existing draft IDs were retained. Dr. Satish Kumar is ninth, replacing Dr. Sumit Kumar. Dr. Pradeep Kumar is thirteenth. Both appear on the homepage and in the directory with contact links. Their department IDs are `anaesthesiology-critical-care` and `oral-maxillofacial-surgery`. Qualifications, schedules, service classifications and booking authorization remain outstanding. There are 11 eligible doctors. The archived `dr-sumit-kumar` keeps its own profile, ID, photograph and historical references. Never reassign its appointments.
+
+**Local publication completed on 14 December 2026.** The [normal local website](http://127.0.0.1:3123/) and [About Us page](http://127.0.0.1:3123/about) are available without sign-in on the isolated SQLite review server. The six management profiles and Md. Talha Salim were previously drafts. They are now published locally through two CMS revisions with seven published flags and zero client approval flags. They remain outside doctor listings, booking and the homepage. Hospital leadership and clinical support use separate sections with no appointment controls. Clinical support displays his name, portrait and DMLT, DMRT, BEMS only. No provisional department labels are displayed.
+
+**Doctor portrait publication completed locally.** All six supplied doctor WebPs now appear without login on the [homepage carousel](http://127.0.0.1:3123/) and [Doctors directory](http://127.0.0.1:3123/doctors). The doctor catalog also supplies author references and directory structured data. There were no saved DOCTORS revisions in either local database. No doctor records or existing CMS revisions were overwritten. The roster remains 13 active, 11 bookable and one archived. The seven [About Us](http://127.0.0.1:3123/about) profiles retain their local publication.
+
+All 13 local public copies are byte-identical to the protected 800 × 800 WebPs under `.hms/portraits/`. Six doctor copies are in `public/images/assets/doctor/`, six management copies in `public/images/management/` and one clinical support copy in `public/images/clinical-staff/`. All 13 are individually excluded from Git. The server-only mapping in `src/lib/localPortraits.ts` resolves existing copies for local SQLite, preserving the original doctor fallback paths outside that environment. Static URLs are locally public even when a card is hidden. Exclude these copies from manual deployment packages until production approval. No independent approval was recorded.
+
+Latest verification passed TypeScript, ESLint, production build, isolated SQLite portal and booking regressions, SEO for 14 sitemap URLs, and Git whitespace checks. Signed-out Chrome verified the three public pages at 320, 390, 768, 1024, 1280, 1440 and 1920 px. All 13 supplied image mappings and original bytes matched, with no broken images, horizontal overflow or browser console errors. Both doctor lists had 11 booking buttons. No remote database, production site, commit, push or deployment was involved.
+
+Local SQLite defaults permit only the supplied team records and matching static paths to display without an independent client approval. Changes to the content require normal approval. Publication requires an authorized CMS publisher, a name, public photo, alt text and a management designation or clinical designation/qualifications. Departments are optional. For future Netlify release, secure actual client approval, include the authorized static WebPs in the deployment, verify the URLs, then publish approved CMS records with those paths. Never copy local-only flags into production. No persistent Netlify filesystem is required.
+
+| Profile | Private original | Supplied or existing information |
+|---|---|---|
+| Dr. Manoj Gupta | dr-manoj-gupta-professional.webp | Nephrology, MBBS, DNB (Internal Medicine), MNAMS, DNB (Nephrology) |
+| Dr. Om Prakash Bharti | dr-om-prakash-bharti-simple.webp | Neurosurgery, MBBS, MS (Neurosurgery) |
+| Dr. Pradeep Kumar | dr-pradeep-kumar.webp | Oral and Maxillofacial Surgeon, Oral & Maxillofacial Surgery |
+| Dr. Rajeev Kumar | dr-rajeev.webp | Emergency & General Medicine, MBBS (RMO) |
+| Dr. Satish Kumar | dr-satish-kumar.webp | Anesthesiologist, Anesthesiology |
+| Dr. Shyam Kishor | dr-shyam-kishore.webp | General & Internal Medicine, MBBS, MD (General Medicine) |
+| Mr. Abhinaba Chanda | mr-abhinaba-chanda.webp | Administrator |
+| Mr. Ajay Prasad Rai | ajay-prasad-rai-no-logo.webp | Hospital Operations & Patient Care, Sr. Consultant – Fatma Hospital |
+| Gopal Kumar Mishra | gopal-kumar-mishra.webp | Senior Accountant Manager |
+| Raman Kumar Jha | raman-kumar-jha.webp | TPA Coordinator cum Billing Executive |
+| Umesh Kumar | umesh-kumar.webp | Marketing Manager |
+| Shobha Topno | shobha-topno.webp | Head of Nursing. Confirm the official Nursing department label. |
+| Md. Talha Salim | md-talha-salim.webp | DMLT, DMRT, BEMS. Confirm qualifications, designation and department. |
+
+Confirm all management titles, departments and portrait permissions before publication. No independent approved staff roster was available. Keep originals in owner-only, Git-ignored `.hms/portraits/` outside public and build tracing. Preserve a secure hospital-controlled backup before moving workspaces. The local SQLite preview uses section permissions, fixed IDs, no-store responses and unoptimized private image requests. Release requires separately approved public media paths and CMS validation. Private originals are never deployment inputs.
+
+Use the same loopback host for sign-in and preview. This review instance uses disposable SQLite on port 3123. Do not store login credentials in project files.
+
+- [Admin](http://127.0.0.1:3123/admin) → Website CMS → [DOCTORS](http://127.0.0.1:3123/admin?tab=cms&section=DOCTORS), [management](http://127.0.0.1:3123/admin?tab=cms&section=management), [clinicalStaff](http://127.0.0.1:3123/admin?tab=cms&section=clinicalStaff).
+- [Carousel](http://127.0.0.1:3123/admin/preview/home), [Directory](http://127.0.0.1:3123/admin/preview/doctors), [About Us teams](http://127.0.0.1:3123/admin/preview/about). These section previews read the latest saved revisions including drafts.
+- Before this publication neither local database had saved revisions for these sections. The isolated review instance now has management and clinicalStaff revisions. Before any remote release, inspect latest saved and live revisions, compare by permanent ID, flag name and ID conflicts, retain customized fields, order and booking restrictions, merge confirmed changes into a draft, review the diff and preview before publishing. Preserve revision history and archived IDs. Do not reset the CMS.
+
+Verified on the local production build with isolated SQLite and Chrome at 320, 390, 768, 1024, 1280, 1440 and 1920 px. All three previews showed equal-height cards within groups, no horizontal overflow, broken portraits or console errors. Management used 1/2/3 columns. The 13 private responses matched 682,346 original bytes. Anonymous, old static and optimizer image requests failed. Signed-out preview pages returned a streamed not-found shell without private content. Checks passed for both department filters, search, 11 appointment selections, three booking rejections, synthetic history preservation, publication, archival, access control, patient isolation, enquiries and SEO across 14 sitemap URLs.
+
+The previously pending production rebuild and portal regression run passed with the final CMS safeguards and local team publication changes. TypeScript, ESLint, Git whitespace checks, SEO across 14 sitemap URLs and public interactions passed. Verified the signed-out About Us page at 320, 390, 768, 1024, 1280, 1440 and 1920 px in Chrome. All seven images decoded, management rows were equal height, and no overflow, broken portraits, booking buttons on team cards or browser console errors appeared. The management grid used one, two and three columns respectively across phone, tablet and desktop. Before the later local doctor publication, the six doctor portraits also passed private-only access checks. Their separate public copies are now intentionally accessible locally. Isolated tests passed for restricted publishing, unapproved edits, publication, unpublication, archiving, 13 active doctors, 11 bookable doctors, one archived doctor, patient isolation and enquiries. No commit, push, deployment or production database access. Other browsers, physical devices, client authorization for production and remote reconciliation remain outstanding.
+
 ### Git and deployment history
 
 - `3a0f202` merged the public site and portal work on 2026-12-12. `df6d1a4` refined SEO and structured data. The production exception (digest `2977340932`) was reproducible with an unwritable SQLite path on both sides of the SEO change. The exact live stack was unavailable.
 - `54f08bc` separated Netlify public rendering from local SQLite. When production storage is unconfigured, the public catalog renders and storage-dependent APIs return HTTP 503. The newer patient-facing phone fallback is local.
 - `c9d2c6c` isolated development output in `.next-dev` from production `.next`. Previously a production build could clear active development CSS and JavaScript. Seven development assets stayed available before, during and after the concurrent build test.
-- Last pushed commit and current local `HEAD` and cached `origin/main` are `c9d2c6cf369c5a7fa9a153d6241358fbef7bfd5e`. The branch is `main` with pending tracked and untracked changes and nothing staged. No fresh remote fetch or live request was made for this update.
+- Earlier deployment baseline was `c9d2c6cf369c5a7fa9a153d6241358fbef7bfd5e`. Local HEAD and cached origin/main now show `7bc4148`. The branch is `main` with pending tracked and untracked changes and nothing staged. No fresh remote fetch or live request was made for this update.
 - Last observed [Netlify deployment](https://fatma-hms.netlify.app/) after that push returned HTTP 200 for 19 page URLs. Two CSS, 26 JavaScript and 11 font assets passed. The public media probe returned the explicit storage-unavailable 503. No subsequent local work has been deployed. Preserve the entire working tree, including the new untracked files.
 
 ### Dr. Fatma’s review register
@@ -104,7 +146,7 @@ Package scripts:
 
 - Completed the UI/UX refinement across 16 public URLs, including the six blog articles and the gallery. The three authenticated portals are separate from this count.
 - Standardized padding, margins, section spacing, container alignment, typography, forms, cards and responsive layouts. Shared rules live in `src/app/globals.css`.
-- The homepage uses manual carousels for 17 specialty listings and 12 doctors. Specialty links use `/#centre-<id>` to select a detail panel. Section 8 records earlier responsive measurements.
+- The homepage uses manual carousels for 17 specialty listings and 13 locally listed doctors. Specialty links use `/#centre-<id>` to select a detail panel. Section 8 records earlier responsive measurements.
 - The merged UI reads published CMS data through the site provider. The five new enquiry-only centres remain outside the doctor filters and appointment selectors.
 - The proposed header and top navbar redesign was discussed and cancelled. Retain the existing design.
 
@@ -194,7 +236,7 @@ Configured homepage metrics:
 | Metric | Label |
 |---|---|
 | `12` | Clinical Departments & Specialities |
-| `12` | Specialist Doctors |
+| `13` | Specialist Doctors, derived from the visible local directory |
 | `150+` | Hospital Beds & ICU/NICU |
 | `24/7` | Trauma & Emergency |
 
@@ -212,7 +254,7 @@ Configured rating presentation:
 | `/` | `src/app/page.tsx` | Main homepage |
 | `/about` | `src/app/about/page.tsx` | Hospital overview, accreditation, infrastructure, and OPD CTA |
 | `/gallery` | `src/app/gallery/page.tsx` | Filterable hospital gallery and image viewer |
-| `/doctors` | `src/app/doctors/page.tsx` | Searchable/filterable 12-doctor directory |
+| `/doctors` | `src/app/doctors/page.tsx` | Searchable/filterable 13-doctor local directory |
 | `/specialities` | `src/app/specialities/page.tsx` plus layout | Eight interactive speciality detail panels |
 | `/contact` | `src/app/contact/page.tsx` | Contact information, map and enquiry submission |
 | `/blogs` | `src/app/blogs/page.tsx` | Searchable/category-filtered health article listing |
@@ -327,7 +369,7 @@ Each department includes:
 
 ### Doctor Roster
 
-`DOCTORS` is the strict 12-member active roster:
+Current local active roster of 13 doctors in display order, plus a separate archived record in the CMS.
 
 | ID | Name | Title |
 |---|---|---|
@@ -339,10 +381,11 @@ Each department includes:
 | `dr-nishit-anand` | Dr. Nishit Anand | Paediatrics & Neonatology |
 | `dr-nikhil-arya` | Dr. Nikhil Arya | Paediatrics & Neonatology |
 | `dr-sp-jha` | Dr. S. P. Jha | Orthopaedics & Trauma |
-| `dr-sumit-kumar` | Dr. Sumit Kumar | Anaesthesiology & Critical Care |
+| `dr-satish-kumar` | Dr. Satish Kumar | Anesthesiology |
 | `dr-akhlaqur-rahman` | Dr. Akhlaqur Rahman | Emergency & General Medicine (RMO) |
 | `dr-rajeev-kumar` | Dr. Rajeev Kumar | Emergency & General Medicine (RMO) |
 | `dr-amitabh-chakravarti` | Dr. Amitabh Chakravarti | Ophthalmology & General Specialist Care |
+| `dr-pradeep-kumar` | Dr. Pradeep Kumar | Oral & Maxillofacial Surgery |
 
 Special profile details:
 
@@ -350,13 +393,13 @@ Special profile details:
 - Dr. Nikhat Fatma: `MBBS, DNB, DGO`, Managing Director, with 18,000+ successful surgeries and an award milestone.
 - Dr. Amitabh Chakravarti: `MBBS, MS (Ophth, Kol), DFM (UK), IPPC (Sydney), PGDGM, PGDHHM`; Sunday free eye camp 10:00 AM–2:00 PM with ₹20 registration and Ayushman Bharat free eye surgery messaging.
 
-Doctor records include qualifications, department mappings, highlights, schedules, optional Director/Managing Director roles, and portrait paths. All 12 seed portraits are local PNGs. FH still needs to confirm mappings and publication rights.
+Doctor records include qualifications, department mappings, highlights, schedules, optional Director/Managing Director roles, and portrait paths. The original PNGs remain available. New WebPs require publication permission.
 
 **Phase 3C local controls.** `src/lib/doctorServices.ts` supplies independent regular OPD, on-call, duty and visiting consultant flags. Existing classifications are unchecked pending roster verification. One permanent doctor ID can hold multiple classifications. Preserve the original order, photographs, qualifications and leadership roles. New templates start unpublished with booking disabled. Duplicate ID and normalized name checks apply. Reassign authored blogs before unpublishing a doctor.
 
 `availability` supplements the schedule. `onlineBooking`, `showOnHomepage`, `showInDirectory` and `published` are separate controls. The directory combines service and specialty filters with search. Doctor JSON-LD uses directory-visible published profiles. Booking selectors and `POST /api/enquiry` check doctor eligibility and department matching. Only published profiles qualify. Older revisions are upgraded on read without rewriting stored history.
 
-Dr. Pradeep Kumar is not in the active roster and must not be assumed to be a current specialist without a separate approved update.
+The 14 December correction supersedes the earlier exclusion of Dr. Pradeep Kumar. See the local review below for eligibility.
 
 ### Careers
 
@@ -534,7 +577,7 @@ The baseline was commit `69e4820`. Both measurements used General & Laparoscopic
 ### `DoctorsDirectory.tsx`
 
 - The homepage replaced its desktop and tablet grids and earlier phone scroller with a single manual carousel. It shows four cards from 1376px, three from 1024px, two from 640px and one with a next-card preview below 640px when multiple matches exist. No autoplay or looping.
-- All 12 doctors retain their original order, photographs, names, titles, qualifications, highlights and schedules. Top-aligned 4:3 Next.js portraits, equal card heights, aligned appointment buttons and the Director and Managing Director badges use the shared doctor data.
+- At the original carousel review, all 12 doctors retained their original order, photographs, names, titles, qualifications, highlights and schedules. Top-aligned 4:3 Next.js portraits, equal card heights, aligned appointment buttons and the Director and Managing Director badges use the shared doctor data.
 - A specialty dropdown replaces the horizontal filter pills. Changing the specialty resets to the first match. A live range counts fully visible doctors. Previous and next buttons, touch scrolling, Left, Right, Home and End support navigation. View All Doctors opens the searchable `/doctors` directory.
 - The homepage section reserves space for the fixed contact buttons where necessary. No shared controls, other sections, routes or booking logic changed in this pass.
 - Chrome checks at 22 widths from 320px to 1920px verified the card count, equal heights, button alignment and no page overflow. Tested all specialty options, reset behavior, navigation limits and keyboard controls at four widths. Verified simulated swipe and the directory link. All 12 portraits, profile details and appointment doctor/department selections passed at both 390px and 1440px without form submission.
@@ -748,7 +791,7 @@ Used main image references:
 
 ### Doctor portraits
 
-All 12 are under `/images/assets/doctor/`:
+The 12 historical PNGs are under `/images/assets/doctor/`:
 
 - `dr_md_tanweer_alam.png`
 - `dr_nikhat_fatma.png`
@@ -929,7 +972,7 @@ Earlier content checks still requiring approval:
 - Verify dedicated doctor assignments for the five new services before enabling appointment selection for them.
 - Exact bed count and accreditation certificate details.
 - OPD desk number and doctor schedules/fees.
-- 12 specialist portraits and profile mappings.
+- Original 12-doctor mappings are historical. See the 14 December review for current portraits.
 - Blood bank and ophthalmology desk details.
 - Cashless/TPA empanelment and eligibility language.
 - Health package names, test lists, and prices.

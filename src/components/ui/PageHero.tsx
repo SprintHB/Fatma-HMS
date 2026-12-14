@@ -22,7 +22,7 @@ export default function PageHero({
   breadcrumbLabel,
   variant,
 }: PageHeroProps) {
-  const { HOSPITAL_CONFIG } = useSite();
+  const { HOSPITAL_CONFIG, DOCTORS, departments } = useSite();
   const { openModal } = useHmsModals();
   const [specialitiesImageFailed, setSpecialitiesImageFailed] = useState(false);
 
@@ -180,11 +180,11 @@ export default function PageHero({
               <p className="text-xs font-bold uppercase tracking-[.14em] text-teal-800">{variant === "specialities" ? "Clinical services" : "Care team at a glance"}</p>
               <div className="mt-3 grid grid-cols-2 gap-3">
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                  <strong className="block font-numeric text-2xl text-[#0F172A]">12</strong>
-                  <span className="mt-1 block text-xs text-slate-600">{variant === "specialities" ? "Clinical Specialities" : "Specialist Doctors"}</span>
+                  <strong className="block font-numeric text-2xl text-[#0F172A]">{variant === "specialities" ? departments.length : DOCTORS.filter(d => d.showInDirectory).length}</strong>
+                  <span className="mt-1 block text-xs text-slate-600">{variant === "specialities" ? "Clinical Specialities" : "Doctors"}</span>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                  <strong className="block font-numeric text-2xl text-[#0F172A]">{variant === "specialities" ? "24/7" : "12"}</strong>
+                  <strong className="block font-numeric text-2xl text-[#0F172A]">{variant === "specialities" ? "24/7" : departments.length}</strong>
                   <span className="mt-1 block text-xs text-slate-600">{variant === "specialities" ? "Trauma & Emergency" : "Departments & Specialities"}</span>
                 </div>
               </div>

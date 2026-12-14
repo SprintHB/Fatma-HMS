@@ -1,18 +1,23 @@
 import Image from "next/image";
-import type { Content } from "@/lib/catalog";
+import { site } from "@/lib/store";
 import AppointmentCta from "./AppointmentCta";
 
-export function FertilityHighlight({ service }: { service: Content["ivf"] }) {
+import type { Content } from "@/lib/catalog";
+
+export async function FertilityHighlight({ detail = false }: { detail?: boolean }) {
+  const { ivf: service, DOCTORS } = await site();
+  const doctor = DOCTORS.find(d => d.showInDirectory && d.id === service.doctorId);
+  const Heading = detail ? "h1" : "h2";
   if (!service.published) return null;
   return (
     <section id="ivf" aria-labelledby="ivf-title" className="section-compact bg-teal-800 text-white">
       <div className="section-wrap grid items-center gap-5 md:grid-cols-[1fr_auto]">
         <div className="min-w-0">
-          <h2 id="ivf-title" className="font-display text-2xl font-bold sm:text-3xl">IVF and Fertility Services</h2>
+          <Heading id="ivf-title" className="font-display text-2xl font-bold sm:text-3xl">IVF &amp; Fertility Care</Heading>
           <p className="mt-2 font-semibold text-teal-50">In association with {service.associatedCentre}</p>
           <p className="mt-2 max-w-3xl text-sm leading-6">{service.overview}</p>
-          <details className="mt-2 max-w-3xl text-sm leading-6">
-            <summary className="cursor-pointer py-3 font-bold">Treatment and consultation details</summary>
+          {doctor && <a className="mt-3 block font-semibold underline" href={"/doctors#" + doctor.id}>{doctor.name} · {doctor.title}</a>}
+          {detail ? <div className="mt-5 max-w-3xl text-sm leading-6">
             <dl className="grid gap-4 sm:grid-cols-2">
               {[
                 ["Treatment", service.treatment],
@@ -26,11 +31,12 @@ export function FertilityHighlight({ service }: { service: Content["ivf"] }) {
                 </div>
               ))}
             </dl>
-          </details>
+          </div> : <a className="mt-3 inline-block py-2 font-bold underline underline-offset-4" href="/ivf">Treatment and consultation details →</a>}
         </div>
         <div className="grid max-w-xs justify-items-start gap-3 md:justify-items-center">
+          {service.image && <Image src={service.image} alt={service.imageAlt} width={320} height={180} sizes="320px" className="aspect-video w-full rounded-xl object-cover" />}
           {service.logo && <Image src={service.logo} alt={service.associatedCentre} width={160} height={72} className="h-16 rounded-xl bg-white object-contain p-2" />}
-          <AppointmentCta label={service.appointmentCTA} />
+          <AppointmentCta label={service.appointmentCTA} doctorId={doctor?.onlineBooking ? doctor.id : undefined} />
         </div>
       </div>
     </section>

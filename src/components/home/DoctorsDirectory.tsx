@@ -20,14 +20,14 @@ function DoctorCard({ doctor }: { doctor: Doctor }) {
   const { openModal } = useHmsModals();
   return (
     <article aria-labelledby={doctor.id} className="clinical-card group flex min-w-0 snap-start flex-col overflow-hidden">
-      <div className="relative aspect-[4/3] shrink-0 overflow-hidden bg-slate-100">
+      <div className="relative mx-auto aspect-square w-full max-w-64 shrink-0 overflow-hidden bg-slate-100">
         {doctor.image ? (
           <Image
-            src={doctor.image}
+            unoptimized={doctor.image.startsWith("/api/portraits/")} src={doctor.image}
             alt={`Portrait of ${doctor.name}`}
             fill
-            sizes="(min-width: 1376px) 296px, (min-width: 1280px) 400px, (min-width: 1024px) calc(33.33vw - 27px), (min-width: 640px) calc(50vw - 32px), calc(100vw - 72px)"
-            className="object-cover object-top"
+            sizes="(max-width: 328px) calc(100vw - 72px), 256px"
+            className="object-contain object-center"
           />
         ) : (
           <DoctorMonogram name={doctor.name} />
@@ -41,12 +41,12 @@ function DoctorCard({ doctor }: { doctor: Doctor }) {
       <div className="flex flex-1 flex-col p-4">
         <h3 id={doctor.id} className="font-display text-lg font-bold leading-6 text-slate-900">{doctor.name}</h3>
         <p className="mt-1 text-sm font-semibold leading-5 text-brand-700">{doctor.title}</p>
-        <p className="mt-1 text-xs leading-[1.125rem] text-slate-600">{doctor.qualification}</p>
+        {doctor.qualification && <p className="mt-1 text-xs leading-[1.125rem] text-slate-600">{doctor.qualification}</p>}
         <p className="mb-3 mt-2 text-[13px] leading-[1.125rem] text-slate-600">{doctor.highlights.join(" · ")}</p>
-        <div className="mt-auto flex min-h-12 items-center gap-2 border-t border-slate-100 pt-3 text-xs leading-[1.125rem] text-slate-600">
+        {(doctor.availability || doctor.schedule) && <div className="mt-auto flex min-h-12 items-center gap-2 border-t border-slate-100 pt-3 text-xs leading-[1.125rem] text-slate-600">
           <Clock3 size={15} className="shrink-0 text-brand-700" aria-hidden="true" />
           <span className="font-numeric">{doctor.availability || doctor.schedule}</span>
-        </div>
+        </div>}
         {doctor.onlineBooking ? <button
           type="button"
           aria-label={`Book appointment with ${doctor.name}`}
@@ -54,7 +54,7 @@ function DoctorCard({ doctor }: { doctor: Doctor }) {
           className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-teal-700 px-2 py-2 text-sm font-bold text-teal-800 transition-colors group-hover:bg-brand-700 group-hover:text-white focus-visible:bg-brand-700 focus-visible:text-white active:bg-brand-800"
         >
           <CalendarDays size={16} aria-hidden="true" /> Book appointment
-        </button> : <a className="btn-secondary mt-3 w-full" href="/contact">Contact the hospital</a>}
+        </button> : <a className="btn-secondary mt-auto w-full" href="/contact">Contact the hospital</a>}
       </div>
     </article>
   );

@@ -54,7 +54,7 @@ export const hospitalStats = [
 ] as const;
 
 export const hospitalImages = {
-  hero: "/images/fatma-consultation.png",
+  hero: "/images/home_hero/fatma-hospital-entrance.webp",
   about: "/images/fatma_hospital_front.webp",
   consultation: "/images/fatma-consultation.png",
 } as const;
@@ -729,14 +729,15 @@ export const DOCTORS: readonly Doctor[] = [
     image: "/images/assets/doctor/dr_sp_jha.png",
   },
   {
-    id: "dr-sumit-kumar",
-    name: "Dr. Sumit Kumar",
-    title: "Anaesthesiology & Critical Care",
-    qualification: "MBBS, MD (Anaesthesiology)",
+    id: "dr-satish-kumar",
+    name: "Dr. Satish Kumar",
+    title: "Anesthesiology",
     departmentId: "anaesthesiology-critical-care",
-    highlights: ["Perioperative & ICU Critical Care Specialist"],
-    schedule: "Call to confirm OPD timings",
-    image: "/images/assets/doctor/dr_sumit_kumar.png",
+    qualification: "",
+    schedule: "",
+    onlineBooking: false,
+    highlights: ["Anesthesiologist"],
+    image: "",
   },
   {
     id: "dr-akhlaqur-rahman",
@@ -769,6 +770,31 @@ export const DOCTORS: readonly Doctor[] = [
     ],
     schedule: "Call to confirm OPD timings",
     image: "/images/assets/doctor/dr_amitabh_chakravarti.png",
+  },
+  {
+    id: "dr-pradeep-kumar",
+    name: "Dr. Pradeep Kumar",
+    title: "Oral & Maxillofacial Surgery",
+    departmentId: "oral-maxillofacial-surgery",
+    qualification: "",
+    schedule: "",
+    onlineBooking: false,
+    highlights: ["Oral and Maxillofacial Surgeon"],
+    image: "",
+  },
+];
+
+export const archivedDoctors: readonly Doctor[] = [
+  {
+    id: "dr-sumit-kumar",
+    archived: true, published: false, onlineBooking: false, showInDirectory: false, showOnHomepage: false,
+    name: "Dr. Sumit Kumar",
+    title: "Anaesthesiology & Critical Care",
+    qualification: "MBBS, MD (Anaesthesiology)",
+    departmentId: "anaesthesiology-critical-care",
+    highlights: ["Perioperative & ICU Critical Care Specialist"],
+    schedule: "Call to confirm OPD timings",
+    image: "/images/assets/doctor/dr_sumit_kumar.png",
   },
 ];
 

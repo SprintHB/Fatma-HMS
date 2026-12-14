@@ -1,3 +1,4 @@
+import { canDisplay } from "./teamDefaults";
 import { defaults, type Content, type Section } from "./catalog";
 export class Invalid extends Error {}
 export function check(
@@ -61,6 +62,7 @@ function shape(value: unknown, example: unknown, key = "", depth = 0) {
         check(/^(\/(?![\/\\])|#|https:\/\/|tel:|mailto:)/.test(value), error);
       if (/^(hero|signature|photos)$/i.test(key) && value)
         check(/^\/(images|api\/media)\/[a-zA-Z0-9_&./ -]+$/.test(value) && !value.includes(".."), error);
+      if (key === "photo" && /^\/api\/portraits\/[a-z0-9-]+$/.test(value)) return;
       if (/^(image|logo|coverImage|photo|gallery)$/i.test(key) && value)
         check(
           /^\/(images|api\/media)\/|^https:\/\/images\.unsplash\.com\//.test(
@@ -102,8 +104,15 @@ export function validate(section: Section, value: unknown, data: Content, publis
     if (next.hospitalImages.hero !== defaults.hospitalImages.hero)
       check(next.hospitalImages.heroAlt !== defaults.hospitalImages.heroAlt, "Describe the selected hero photograph.");
   }
-  if (section === "ivf" && publishing && next.ivf.published)
-    check(Object.entries(next.ivf).every(([k,v]) => k === "logo" || k === "published" || String(v).trim()), "Complete the IVF partnership details before publishing.");
+  if (section === "ivf" && publishing && next.ivf.published) {
+    const service = next.ivf;
+    check([service.overview, service.associatedCentre, service.treatment, service.consultationProcess,
+      service.hospitalResponsibilities, service.partnerResponsibilities, service.appointmentCTA].every(v => v.trim()),
+      "Complete the IVF partnership details before publishing.");
+    check(!service.image || service.imageAlt.trim(), "Describe the IVF image.");
+    check(!service.doctorId || next.DOCTORS.some(d => d.id === service.doctorId && d.published && d.showInDirectory),
+      "Choose a published directory doctor or leave the IVF doctor ID blank.");
+  }
   if (section === "awards" && publishing) {
     for (const a of next.awards.filter(a => a.published))
       check(a.title.trim() && a.recipients.trim() && a.issuingOrganization.trim() && /^\d{4}$/.test(a.year) && a.description.trim() && a.photos.every(p => p.trim()), "Complete the award details before publishing.");
@@ -114,14 +123,38 @@ export function validate(section: Section, value: unknown, data: Content, publis
     for (const leader of next.institution.leadership.filter(l => l.published))
       check(leader.heading.trim() && leader.name.trim() && leader.designation.trim() && leader.message.trim() && leader.photo.trim(), "Complete the leadership message and photograph.");
   }
-  if (section === "DOCTORS" && publishing) {
+  if (section === "institution")
+    check(next.institution.leadership.every(person => !person.photo.startsWith("/api/portraits/")), "Choose a public photograph.");
+  if (section === "clinicalStaff" || section === "management") {
+    const names = new Set<string>();
+    for (const person of [...next.clinicalStaff, ...next.management]) {
+      const name = person.name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+      check(name && !names.has(name), "Check missing or duplicate team names.");
+      names.add(name);
+      check(Number.isSafeInteger(person.displayOrder) && person.displayOrder > 0, "Use a positive whole number for display order.");
+      if (person.photo && person.photo !== "/api/portraits/" + person.id) check(/^\/(images|api\/media)\/[a-zA-Z0-9_&./ -]+$/.test(person.photo) && !person.photo.includes(".."), "Choose a local portrait.");
+      if (publishing && person.published && !person.archived && next[section].includes(person))
+        check(canDisplay(section, person),
+          "Complete the team profile and confirm client approval for the details and portrait.");
+    }
+  }
+  if (section === "DOCTORS") {
     check(next.DOCTORS.every(d => !/\d{10}/.test(d.schedule + d.availability)), "Use {hospitalPhone} instead of a number in availability or schedules.");
     const names = new Set<string>();
     for (const d of next.DOCTORS) {
       const name = d.name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "").replace(/^dr/, "");
       check(name && !names.has(name), "Check for missing or duplicate doctor names.");
       names.add(name);
-      if (d.published) check(d.title.trim() && d.qualification.trim() && (d.schedule.trim() || d.availability.trim()), "Complete each published doctor profile.");
+      if (publishing && d.published) {
+        // Only the two confirmed, contact-only listings may omit credentials and hours.
+        const confirmed = defaults.DOCTORS.find(profile =>
+          profile.id === d.id && profile.published && !profile.onlineBooking);
+        const contactOnly = !d.onlineBooking && confirmed && confirmed.name === d.name &&
+          confirmed.departmentId === d.departmentId && confirmed.title === d.title &&
+          confirmed.highlights[0] === d.highlights[0];
+        check(contactOnly || (d.title.trim() && d.qualification.trim() &&
+          (d.schedule.trim() || d.availability.trim())), "Complete each published doctor profile.");
+      }
     }
   }
   const departments = [...next.SPECIALITIES, ...next.CENTRES_OF_EXCELLENCE];
@@ -137,7 +170,7 @@ export function validate(section: Section, value: unknown, data: Content, publis
   );
   check(
     next.DOCTORS.every((d) =>
-      departments.some((dep) => !dep.enquiryOnly && dep.id === d.departmentId),
+      (!d.published && !d.departmentId) || departments.some((dep) => !dep.enquiryOnly && dep.id === d.departmentId),
     ),
     "A doctor references a missing department.",
   );

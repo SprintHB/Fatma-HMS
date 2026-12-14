@@ -1,4 +1,4 @@
-import { CASHLESS_PARTNERS, departments, DOCTORS } from "@/data/hospitalData";
+import { archivedDoctors, CASHLESS_PARTNERS, departments, DOCTORS } from "@/data/hospitalData";
 
 export interface PatientAppointment {
   id: string;
@@ -165,7 +165,7 @@ export const patientDashboardData: PatientDashboardData = {
 };
 
 export const patientDoctor = (doctorId: string) =>
-  DOCTORS.find((doctor) => doctor.id === doctorId);
+  DOCTORS.find((doctor) => doctor.id === doctorId) ?? archivedDoctors.find((doctor) => doctor.id === doctorId);
 
 export const patientDepartment = (departmentId: string) =>
   departments.find((department) => department.id === departmentId);

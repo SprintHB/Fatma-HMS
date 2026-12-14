@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       "/admin",
+      "/admin/preview/:path*",
+      "/api/portraits/:path*",
       "/staff",
       "/patient",
       "/api/report/:path*",
@@ -25,8 +27,10 @@ const nextConfig: NextConfig = {
     ];
   },
   reactStrictMode: true,
+  outputFileTracingExcludes: { "/*": ["./.hms/portraits/**/*"] },
   outputFileTracingRoot: process.cwd(),
   images: {
+    qualities: [55, 75],
     // Match the capped card, column and full-width photo slots.
     imageSizes: [32, 48, 64, 96, 128, 160, 256, 320, 384, 420, 560],
     deviceSizes: [640, 750, 828, 1080, 1200, 1440, 1920, 2048, 3840],

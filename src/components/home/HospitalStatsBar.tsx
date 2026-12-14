@@ -10,7 +10,7 @@ const statIcons = {
 };
 
 export default async function HospitalStatsBar() {
-  const { hospitalStats } = (await site());
+  const { hospitalStats, DOCTORS } = (await site());
   const revealDelays = [0, 75, 150, 225] as const;
 
   return (
@@ -18,6 +18,7 @@ export default async function HospitalStatsBar() {
       <div className="section-wrap grid grid-cols-2 gap-6 lg:grid-cols-4">
         {hospitalStats.map(({ value, label, icon }, index) => {
           const Icon = statIcons[icon];
+          const count = icon === "stethoscope" ? String(DOCTORS.filter(d => d.showInDirectory).length) : value;
           return (
             <Reveal key={label} delay={revealDelays[index] ?? 0}>
               <article className="flex items-center gap-3 sm:gap-4">
@@ -25,7 +26,7 @@ export default async function HospitalStatsBar() {
                   <Icon size={21} aria-hidden="true" />
                 </span>
                 <div>
-                  <p className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl"><AnimatedCounter value={value} /></p>
+                  <p className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl"><AnimatedCounter value={count} /></p>
                   <p className="mt-0.5 text-xs leading-5 text-slate-600 sm:text-sm">{label}</p>
                 </div>
               </article>

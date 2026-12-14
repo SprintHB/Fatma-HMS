@@ -12,3 +12,18 @@ coverage
 .hms/
 .next-test/
 /.verification-screenshots/
+
+# Local portrait publication – release individual assets only after client approval.
+/public/images/management/mr-abhinaba-chanda.webp
+/public/images/management/ajay-prasad-rai-no-logo.webp
+/public/images/management/gopal-kumar-mishra.webp
+/public/images/management/raman-kumar-jha.webp
+/public/images/management/umesh-kumar.webp
+/public/images/management/shobha-topno.webp
+/public/images/clinical-staff/md-talha-salim.webp
+/public/images/assets/doctor/dr-manoj-gupta-professional.webp
+/public/images/assets/doctor/dr-om-prakash-bharti-simple.webp
+/public/images/assets/doctor/dr-pradeep-kumar.webp
+/public/images/assets/doctor/dr-rajeev.webp
+/public/images/assets/doctor/dr-satish-kumar.webp
+/public/images/assets/doctor/dr-shyam-kishore.webp

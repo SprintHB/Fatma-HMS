@@ -2,9 +2,14 @@ import * as seed from "@/data/hospitalData";
 
 import { defaultConfig, editableConfig, publicConfig } from "./contacts";
 import { doctorOptions } from "./doctorServices";
+import { localPortrait } from "./localPortraits";
+import { clinicalStaff, management, visibleTeam } from "./teamDefaults";
 
 export const defaults = {
+  clinicalStaff,
+  management,
   ivf: {
+    image: "", imageAlt: "", doctorId: "",
     published: false, overview: "", associatedCentre: "", logo: "",
     treatment: "", consultationProcess: "", hospitalResponsibilities: "",
     partnerResponsibilities: "", appointmentCTA: "",
@@ -49,9 +54,11 @@ export const defaults = {
   legal: { privacy: "", terms: "" },
   HOSPITAL_CONFIG: defaultConfig,
   hospitalStats: seed.hospitalStats,
-  hospitalImages: { ...seed.hospitalImages, heroAlt: "Senior doctor consulting with a family at Fatma Hospital Purnia" },
+  hospitalImages: { ...seed.hospitalImages, heroAlt: "Fatma Hospital entrance with an ambulance outside" },
   hospitalMilestones: seed.hospitalMilestones,
-  DOCTORS: seed.DOCTORS.map(d => ({ ...doctorOptions, ...d })),
+  DOCTORS: [...seed.DOCTORS, ...seed.archivedDoctors].map(d => ({
+    ...doctorOptions, ...d, image: localPortrait(d.id) ?? d.image,
+  })),
   CENTRES_OF_EXCELLENCE: seed.CENTRES_OF_EXCELLENCE,
   SPECIALITIES: seed.SPECIALITIES,
   CAREER_OPENINGS: seed.CAREER_OPENINGS,
@@ -68,15 +75,25 @@ export type Content = typeof defaults;
 
 // Older revisions have no classification, hero alt text or structured contacts.
 export function upgrade(section: Section, value: unknown) {
+  if ((section === "management" || section === "clinicalStaff") && Array.isArray(value))
+    return value.map(p => ({ archived: false, ...p }));
+  if (section === "ivf" && value && typeof value === "object")
+    return { image: "", imageAlt: "", doctorId: "", ...value };
   if (section === "DOCTORS" && Array.isArray(value))
     return value.map(d => ({
-      ...doctorOptions, ...d,
+      ...doctorOptions,
+      onlineBooking: seed.DOCTORS.find(profile => profile.id === d?.id)?.onlineBooking ?? doctorOptions.onlineBooking,
+      ...d,
+      ...(d?.archived || seed.archivedDoctors.some(profile => profile.id === d?.id)
+        ? { archived: true, published: false, onlineBooking: false, showInDirectory: false, showOnHomepage: false }
+        : {}),
+      services: { ...doctorOptions.services, ...d?.services },
       schedule: typeof d?.schedule === "string"
         ? d.schedule.replace(seed.HOSPITAL_CONFIG.phoneDisplay, "{hospitalPhone}")
         : d?.schedule,
     }));
   if (section === "hospitalImages" && value && typeof value === "object")
-    return { heroAlt: defaults.hospitalImages.heroAlt, ...value };
+    return { heroAlt: "Fatma Hospital", ...value };
   if (section === "HOSPITAL_CONFIG" && value && typeof value === "object" && !("contacts" in value))
     return editableConfig({ ...seed.HOSPITAL_CONFIG, ...value });
   return value;
@@ -85,13 +102,15 @@ export function upgrade(section: Section, value: unknown) {
 export function catalog(overrides: Partial<Content> = {}) {
   const data = { ...defaults, ...overrides };
   const config = publicConfig(data.HOSPITAL_CONFIG);
-  const doctors = data.DOCTORS.filter(d => d.published).map(d => ({
+  const doctors = data.DOCTORS.filter(d => !d.archived && d.published).map(d => ({
     ...d,
     availability: d.availability.replaceAll("{hospitalPhone}", config.phoneDisplay || config.helplineDisplay),
     schedule: d.schedule.replaceAll("{hospitalPhone}", config.phoneDisplay || config.helplineDisplay),
   }));
   return {
     ...data,
+    management: visibleTeam("management", data.management),
+    clinicalStaff: visibleTeam("clinicalStaff", data.clinicalStaff),
     HOSPITAL_CONFIG: config,
     DOCTORS: doctors,
     BLOG_POSTS: data.BLOG_POSTS.filter(post => doctors.some(d => d.id === post.authorId)),
