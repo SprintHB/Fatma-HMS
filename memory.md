@@ -1,6 +1,6 @@
 # Fatma Hospital Project Memory
 
-**Status as of 2026-12-14 (IST)** · Fatma Hospital, Purnea. This file covers the local working tree, the last verified release and the approved scope. Inventory entries below describe seed content unless stated otherwise. Published CMS revisions can override it.
+**Status as of 2026-12-15 (IST)** · Fatma Hospital, Purnea. This file covers the local working tree, the last verified release and the approved scope. Inventory entries below describe seed content unless stated otherwise. Published CMS revisions can override it.
 
 | State | Scope |
 |---|---|
@@ -12,7 +12,28 @@
 
 **Next action:** Obtain the database password through secure local input, then perform read-only checks on the designated project. Keep SQLite selected until the target is verified and prepared. Continue collecting approved content. No production readiness claim is warranted.
 
-### Local profile review · 14 December 2026
+### 2026 medical team · Local review, 15 December 2026
+
+The [directory](http://127.0.0.1:3123/doctors) and [homepage](http://127.0.0.1:3123/) now share 23 live local profiles. The [doctor CMS](http://127.0.0.1:3123/admin?tab=cms&section=DOCTORS) uses the existing section and IDs. This entry supersedes earlier roster sizes, credentials and carousel positions. All changes are local. HEAD at review was `0beb8dc`. No commit, push, deployment or remote database access was performed.
+
+- Verified 13 consultants from CONSULTANT LIST-2026.pdf and ten distinct clinicians from RMO List 2026.xlsx. Sheet 2 repeats Dr. Rajeev Kumar and Dr. Akhalaqur Rahman. Rajeev’s registration was blank on sheet 1 and present on sheet 2. Both sheets agree on names, qualifications, roles and councils. Comparing council/registration pairs in memory yielded 13 and 10 distinct pairs respectively with no cross-list overlap. No registration numbers, personal identifiers or source documents were saved in the project.
+- Dr. Kumar Sumit (MBBS, Intensivist) has separate ID `dr-kumar-sumit`, initials and contact-only eligibility. Archived Dr. Sumit Kumar (`dr-sumit-kumar`, MBBS, MD Anaesthesiology) lacks a matching registration reference in the project. Confirm identity with FH before any merge. No history or photograph was reassigned.
+- The consultant document governs displayed credentials. Compare prior CMS qualifications for Tanweer Alam (FMAS), Nikhat Fatma (DNB), Om Prakash Bharti (previous MS Neurosurgery versus MS and MCh Neuro), Shri Prakash Jha (expanded orthopaedic credentials), Amitabha Chakraborty (additional former ophthalmology credentials), Manoj Gupta (MNAMS and DNB wording) and Shyam Kishore (prior MD versus current DNB General Medicine). Keep older qualifications in the authorized CMS pending FH confirmation. The document spellings for Shri Prakash Jha, Amitabha Chakraborty, Pradeep Kumar Das, Akhalaqur Rahman, Shyam Kishore and Tanweer Alam use existing matching clinical profiles and legacy IDs. Confirm expanded names and portrait associations before production.
+- Public directory groups are Consultant Doctors, Resident Medical Officers and Intensivist / Critical Care Team. The homepage statistic is Medical Team. Both lists use specialty filtering, and directory search matches names, titles and qualifications. Only 11 previously enabled profiles permit booking. The ten new records plus Satish Kumar and Pradeep Kumar Das use Contact Hospital. Preserve two leadership badges. Verified employment fields and earlier credentials remain internal. Do not infer permanent availability. No saved DOCTORS revisions existed in either local database. Reconcile any separate production revision by ID before release.
+- All 13 existing WebPs remain mapped. Ten missing portraits use initials, marked below. Six management and one clinical support profile remain published locally. Existing protected originals, ignored public copies and approval restrictions remain in force.
+- TypeScript, lint, production build, whitespace, isolated SQLite portal regressions, private-field checks and SEO for 14 sitemap entries passed. Chrome verified names, category counts, initials, 13 portraits, both specialty controls, search, seven About Us cards, 11 booking pre-selections and 12 contact links. Server tests rejected ineligible and archived IDs, preserved synthetic history and checked CMS editing. Zero browser errors or page overflow in the tested layouts.
+
+| Width (px) | Previous homepage doctor section (px) | 23-member carousel (px) |
+|---:|---:|---:|
+| 320 | 883 | 714 |
+| 390 | 838 | 700 |
+| 768 | 787 | 649 |
+| 1024 | 827 | 685 |
+| 1280 | 810 | 692 |
+| 1440 | 851 | 709 |
+| 1920 | 851 | 709 |
+
+### Historical local profile review · 14 December 2026
 
 The client confirmed two roster corrections for local review. Existing draft IDs were retained. Dr. Satish Kumar is ninth, replacing Dr. Sumit Kumar. Dr. Pradeep Kumar is thirteenth. Both appear on the homepage and in the directory with contact links. Their department IDs are `anaesthesiology-critical-care` and `oral-maxillofacial-surgery`. Qualifications, schedules, service classifications and booking authorization remain outstanding. There are 11 eligible doctors. The archived `dr-sumit-kumar` keeps its own profile, ID, photograph and historical references. Never reassign its appointments.
 
@@ -171,7 +192,7 @@ Package scripts:
 
 - Completed the UI/UX refinement across 16 public URLs, including the six blog articles and the gallery. The three authenticated portals are separate from this count.
 - Standardized padding, margins, section spacing, container alignment, typography, forms, cards and responsive layouts. Shared rules live in `src/app/globals.css`.
-- The homepage uses manual carousels for 17 specialty listings and 13 locally listed doctors. Specialty links use `/#centre-<id>` to select a detail panel. Section 8 records earlier responsive measurements.
+- The homepage uses manual carousels for 17 specialty listings and 23 locally listed doctors. Specialty links use `/#centre-<id>` to select a detail panel. Section 8 records earlier responsive measurements.
 - The merged UI reads published CMS data through the site provider. The five new enquiry-only centres remain outside the doctor filters and appointment selectors.
 - The proposed header and top navbar redesign was discussed and cancelled. Retain the existing design.
 
@@ -261,7 +282,7 @@ Configured homepage metrics:
 | Metric | Label |
 |---|---|
 | `12` | Clinical Departments & Specialities |
-| `13` | Specialist Doctors, derived from the visible local directory |
+| `23` | Medical Team, derived from the visible local directory |
 | `150+` | Hospital Beds & ICU/NICU |
 | `24/7` | Trauma & Emergency |
 
@@ -279,7 +300,7 @@ Configured rating presentation:
 | `/` | `src/app/page.tsx` | Main homepage |
 | `/about` | `src/app/about/page.tsx` | Hospital overview, accreditation, infrastructure, and OPD CTA |
 | `/gallery` | `src/app/gallery/page.tsx` | Filterable hospital gallery and image viewer |
-| `/doctors` | `src/app/doctors/page.tsx` | Searchable/filterable 13-doctor local directory |
+| `/doctors` | `src/app/doctors/page.tsx` | Searchable 23-doctor local directory in three groups |
 | `/specialities` | `src/app/specialities/page.tsx` plus layout | Eight interactive speciality detail panels |
 | `/contact` | `src/app/contact/page.tsx` | Contact information, map and enquiry submission |
 | `/blogs` | `src/app/blogs/page.tsx` | Searchable/category-filtered health article listing |
@@ -394,37 +415,35 @@ Each department includes:
 
 ### Doctor Roster
 
-Current local active roster of 13 doctors in display order, plus a separate archived record in the CMS.
+Current 2026 local roster in display order. The first 13 are consultants, followed by nine RMOs and one intensivist. Dr. Tanweer Alam is Director and Dr. Nikhat Fatma is Managing Director.
 
-| ID | Name | Title |
-|---|---|---|
-| `dr-md-tanweer-alam` | Dr. Md. Tanweer Alam | General & Laparoscopic Surgery & Urology |
-| `dr-nikhat-fatma` | Dr. Nikhat Fatma | Obstetrics & Gynaecology |
-| `dr-manoj-gupta` | Dr. Manoj Gupta | Nephrology |
-| `dr-om-prakash-bharti` | Dr. Om Prakash Bharti | Neurosurgery |
-| `dr-shyam-kishor` | Dr. Shyam Kishor | General & Internal Medicine |
-| `dr-nishit-anand` | Dr. Nishit Anand | Paediatrics & Neonatology |
-| `dr-nikhil-arya` | Dr. Nikhil Arya | Paediatrics & Neonatology |
-| `dr-sp-jha` | Dr. S. P. Jha | Orthopaedics & Trauma |
-| `dr-satish-kumar` | Dr. Satish Kumar | Anesthesiology |
-| `dr-akhlaqur-rahman` | Dr. Akhlaqur Rahman | Emergency & General Medicine (RMO) |
-| `dr-rajeev-kumar` | Dr. Rajeev Kumar | Emergency & General Medicine (RMO) |
-| `dr-amitabh-chakravarti` | Dr. Amitabh Chakravarti | Ophthalmology & General Specialist Care |
-| `dr-pradeep-kumar` | Dr. Pradeep Kumar | Oral & Maxillofacial Surgery |
+| Permanent ID | Doctor | Qualifications | Specialty or clinical role | Image | Action |
+|---|---|---|---|---|---|
+| `dr-md-tanweer-alam` | Dr. Tanweer Alam | MBBS, MS | General Surgery | Portrait | Booking |
+| `dr-nikhat-fatma` | Dr. Nikhat Fatma | MBBS, DGO | Obstetrics & Gynaecology | Portrait | Booking |
+| `dr-om-prakash-bharti` | Dr. Om Prakash Bharti | MBBS, MS, MCh (Neuro) | Neurosurgery | Portrait | Booking |
+| `dr-satish-kumar` | Dr. Satish Kumar | MBBS, MD | Anesthesiology | Portrait | Contact |
+| `dr-nishit-anand` | Dr. Nishit Anand | MBBS, MD | Paediatrics | Portrait | Booking |
+| `dr-sp-jha` | Dr. Shri Prakash Jha | MBBS, D. Ortho, DNB (Ortho) | Orthopaedics | Portrait | Booking |
+| `dr-amitabh-chakravarti` | Dr. Amitabha Chakraborty | MBBS, MS | Ophthalmology | Portrait | Booking |
+| `dr-manoj-gupta` | Dr. Manoj Gupta | MBBS, DNB General Medicine, DNB Nephrology | Nephrology | Portrait | Booking |
+| `dr-bageshwar-kumar` | Dr. Bageshwar Kumar | MBBS, MS | General Surgery | Initials | Contact |
+| `dr-abhishek-anand` | Dr. Abhishek Anand | MBBS, D. Anaesthesiology | Anesthesiology | Initials | Contact |
+| `dr-pradeep-kumar` | Dr. Pradeep Kumar Das | BDS, MDS | Oral & Maxillofacial Surgery | Portrait | Contact |
+| `dr-nikhil-arya` | Dr. Nikhil Arya | MBBS, MD | Paediatrics | Portrait | Booking |
+| `dr-shyam-kishor` | Dr. Shyam Kishore | MBBS, DNB General Medicine | General Medicine | Portrait | Booking |
+| `dr-amarlok-kumar` | Dr. Amarlok Kumar | MBBS | Resident Medical Officer | Initials | Contact |
+| `dr-akhlaqur-rahman` | Dr. Akhalaqur Rahman | MBBS | Resident Medical Officer | Portrait | Booking |
+| `dr-abhishek-kumar` | Dr. Abhishek Kumar | MBBS | Resident Medical Officer | Initials | Contact |
+| `dr-juhi-parag` | Dr. Juhi Parag | MBBS, DNB Medicine | Resident Medical Officer | Initials | Contact |
+| `dr-naveen-kumar-singh` | Dr. Naveen Kumar Singh | MD Physician | Resident Medical Officer | Initials | Contact |
+| `dr-naved-rafique-memon` | Dr. Naved Rafique Memon | MBBS | Resident Medical Officer | Initials | Contact |
+| `dr-santosh-kumar` | Dr. Santosh Kumar | MBBS | Resident Medical Officer | Initials | Contact |
+| `dr-amar-kumar-amrit` | Dr. Amar Kumar Amrit | MBBS | Resident Medical Officer | Initials | Contact |
+| `dr-rajeev-kumar` | Dr. Rajeev Kumar | MBBS | Resident Medical Officer | Portrait | Booking |
+| `dr-kumar-sumit` | Dr. Kumar Sumit | MBBS | Intensivist | Initials | Contact |
 
-Special profile details:
-
-- Dr. Md. Tanweer Alam: `MBBS, MS, FMAS`, Director, Urology & 360° Stone Care (PCNL, RIRS, URSL, TURP, Laser CLT), and daily OPD with slot confirmation at `9297933313`.
-- Dr. Nikhat Fatma: `MBBS, DNB, DGO`, Managing Director, with 18,000+ successful surgeries and an award milestone.
-- Dr. Amitabh Chakravarti: `MBBS, MS (Ophth, Kol), DFM (UK), IPPC (Sydney), PGDGM, PGDHHM`; Sunday free eye camp 10:00 AM–2:00 PM with ₹20 registration and Ayushman Bharat free eye surgery messaging.
-
-Doctor records include qualifications, department mappings, highlights, schedules, optional Director/Managing Director roles, and portrait paths. The original PNGs remain available. New WebPs require publication permission.
-
-**Phase 3C local controls.** `src/lib/doctorServices.ts` supplies independent regular OPD, on-call, duty and visiting consultant flags. Existing classifications are unchecked pending roster verification. One permanent doctor ID can hold multiple classifications. Preserve the original order, photographs, qualifications and leadership roles. New templates start unpublished with booking disabled. Duplicate ID and normalized name checks apply. Reassign authored blogs before unpublishing a doctor.
-
-`availability` supplements the schedule. `onlineBooking`, `showOnHomepage`, `showInDirectory` and `published` are separate controls. The directory combines service and specialty filters with search. Doctor JSON-LD uses directory-visible published profiles. Booking selectors and `POST /api/enquiry` check doctor eligibility and department matching. Only published profiles qualify. Older revisions are upgraded on read without rewriting stored history.
-
-The 14 December correction supersedes the earlier exclusion of Dr. Pradeep Kumar. See the local review below for eligibility.
+The archived record remains in CMS history. Internal service classifications, availability, scheduling, visibility and booking eligibility are independent. Do not reuse IDs. The booking form and enquiry API require a published eligible doctor in the selected department. Reassign blog authors before unpublishing a doctor. See the 14 December history for the earlier roster and portrait cleanup.
 
 ### Careers
 
@@ -668,7 +687,7 @@ The doctors baseline included the updated Centres of Excellence carousel. Both m
 
 - `DoctorsPageClient.tsx`
 - Search by name or qualification.
-- Combined specialty and service classification filters.
+- Common search and specialty filtering. Employment and service classifications are internal only.
 - Reset and empty states.
 - 12 responsive cards.
 - Local portrait images or monogram fallback.

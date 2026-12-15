@@ -35,7 +35,7 @@ export default function BlogDetailClient({
   relatedPosts,
 }: {
   post: BlogPost;
-  doctor: Doctor;
+  doctor: Pick<Doctor, "name" | "id" | "qualification" | "image" | "onlineBooking">;
   departmentName: string;
   relatedPosts: BlogCardPost[];
 }) {
@@ -154,13 +154,13 @@ export default function BlogDetailClient({
                 <Stethoscope size={16} className="mt-1 shrink-0 text-teal-700" aria-hidden="true" />
                 <span>{departmentName}</span>
               </div>
-              <button
+              {doctor.onlineBooking ? <button
                 type="button"
                 onClick={() => openModal("appointment", doctor.id)}
                 className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 py-3 text-sm font-bold text-white transition-all duration-200 hover:bg-teal-800 active:scale-[0.98]"
               >
                 Book OPD Consultation
-              </button>
+              </button> : <Link prefetch={false} className="btn-secondary mt-5 w-full" href="/contact">Contact Hospital</Link>}
             </section>
 
             <Link prefetch={false} href="/blogs" className="inline-flex items-center gap-2 text-sm font-semibold text-teal-800 transition-colors hover:text-teal-900">

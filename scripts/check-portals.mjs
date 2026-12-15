@@ -156,9 +156,19 @@ try{
  await post({action:"create",kind:"appointments",dept,detail:"Historical doctor dr-sumit-kumar"},p1);
  const doctors=await content("DOCTORS");
  const listed=doctors.filter(d=>d.published);
- assert.equal(listed.length,13);
- assert.equal(listed[8].id,"dr-satish-kumar");
- assert.deepEqual(listed.filter(d=>!d.onlineBooking).map(d=>d.id),["dr-satish-kumar","dr-pradeep-kumar"]);
+ assert.equal(listed.length,23);
+ assert.equal(new Set(listed.map(d=>d.id)).size,23);
+ assert.deepEqual(listed.slice(0,2).map(d=>d.role),["Director","Managing Director"]);
+ assert.deepEqual(["consultant","resident","intensivist"].map(group=>listed.filter(d=>d.medicalTeam===group).length),[13,9,1]);
+ assert.equal(listed.filter(d=>d.employment==="Full Time").length,11);
+ assert.equal(listed.filter(d=>d.employment==="Part Time").length,2);
+ assert.deepEqual(listed.filter(d=>d.onlineBooking).map(d=>d.id).sort(),[
+  "dr-md-tanweer-alam","dr-nikhat-fatma","dr-manoj-gupta","dr-om-prakash-bharti",
+  "dr-shyam-kishor","dr-nishit-anand","dr-nikhil-arya","dr-sp-jha",
+  "dr-akhlaqur-rahman","dr-rajeev-kumar","dr-amitabh-chakravarti"
+ ].sort());
+ assert.equal(listed.filter(d=>!d.image).length,10);
+ assert.ok(listed.find(d=>d.id==="dr-kumar-sumit" && !d.onlineBooking && !d.image));
  for(const route of ["/","/doctors"]){
   const html=await page(route);
   assert.doesNotMatch(html,/Dr\. Sumit Kumar/);
@@ -210,7 +220,7 @@ try{
  await publish("DOCTORS",doctors.map(d=>d===archived?{...d,published:true,onlineBooking:true,archived:false}:d));
  assert.doesNotMatch(await page("/doctors"),/Dr\. Sumit Kumar/);
  assert.match(await page("/patient?tab=appointments",p1),/Historical doctor dr-sumit-kumar/);
- const legacy=listed.map(d=>Object.fromEntries(Object.entries(d).filter(([key])=>!["services","availability","showInDirectory","showOnHomepage","onlineBooking","published"].includes(key))));
+ const legacy=listed.map(d=>Object.fromEntries(Object.entries(d).filter(([key])=>!["medicalTeam","employment","priorQualification","services","availability","showInDirectory","showOnHomepage","onlineBooking","published"].includes(key))));
  await publish("DOCTORS",legacy);
  assert.ok((await content("DOCTORS")).every(d=>d.published&&d.onlineBooking===listed.find(profile=>profile.id===d.id).onlineBooking&&d.showOnHomepage&&d.showInDirectory));
  const doctor=doctors.find(d=>d.id==="dr-manoj-gupta");
@@ -219,7 +229,12 @@ try{
  doctor.showOnHomepage=false;
  doctor.availability="SyntheticAvailability";
  await publish("DOCTORS",doctors);
- assert.match(await page("/doctors"),/SyntheticAvailability/);
+ assert.match(await page("/admin?tab=doctors",admin),/SyntheticAvailability/);
+ assert.ok((await content("DOCTORS")).find(d=>d.id===doctor.id).services.onCall);
+ for(const path of ["/","/doctors","/about"]){
+  const html=await (await fetch(origin+path)).text();
+  assert.doesNotMatch(html,/SyntheticAvailability|priorQualification|Full Time|Part Time|Visiting Consultant|On-call Doctor|Duty Doctor|Filter by service/i);
+ }
  assert.doesNotMatch(await page("/"),/SyntheticAvailability/);
  const blocked=new FormData();
  for (const [k,v] of Object.entries({source:"Appointment",doctor:doctor.id,department:doctor.departmentId,name:"Test",phone:"0000000000"})) blocked.set(k,v);

@@ -1,3 +1,4 @@
+import { medicalTeams } from "./doctorServices";
 import { canDisplay } from "./teamDefaults";
 import { defaults, type Content, type Section } from "./catalog";
 export class Invalid extends Error {}
@@ -145,15 +146,12 @@ export function validate(section: Section, value: unknown, data: Content, publis
       const name = d.name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "").replace(/^dr/, "");
       check(name && !names.has(name), "Check for missing or duplicate doctor names.");
       names.add(name);
+      check(Object.hasOwn(medicalTeams, d.medicalTeam), "Select a medical team.");
       if (publishing && d.published) {
-        // Only the two confirmed, contact-only listings may omit credentials and hours.
-        const confirmed = defaults.DOCTORS.find(profile =>
-          profile.id === d.id && profile.published && !profile.onlineBooking);
-        const contactOnly = !d.onlineBooking && confirmed && confirmed.name === d.name &&
-          confirmed.departmentId === d.departmentId && confirmed.title === d.title &&
-          confirmed.highlights[0] === d.highlights[0];
-        check(contactOnly || (d.title.trim() && d.qualification.trim() &&
-          (d.schedule.trim() || d.availability.trim())), "Complete each published doctor profile.");
+        check(!/\b(?:visiting consultant|(?:full|part)[ -]time|on[ -]call|duty doctor)\b/i.test(
+          [d.name, d.title, d.qualification, d.role].join(" ")), "Keep employment details internal.");
+        check(d.title.trim() && d.qualification.trim() &&
+          (!d.onlineBooking || d.schedule.trim() || d.availability.trim()), "Complete each published doctor profile.");
       }
     }
   }

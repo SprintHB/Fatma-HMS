@@ -89,7 +89,7 @@ export default async function AboutPage() {
   });
   const leaders = leadership.flatMap(person => {
     const profile = DOCTORS.find(d => d.id === person.id);
-    return profile ? [{ ...person, image: profile.image || person.image }] : [];
+    return profile ? [{ ...person, name: profile.name, qualifications: profile.qualification, speciality: profile.title, image: profile.image || person.image }] : [];
   });
   return (
     <>
@@ -184,7 +184,7 @@ export default async function AboutPage() {
               href="/doctors"
               className="inline-flex w-fit items-center gap-2 text-sm font-semibold text-teal-800 transition hover:text-teal-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-700"
             >
-              Meet All Specialists <span aria-hidden="true">→</span>
+              Meet Our Medical Team <span aria-hidden="true">→</span>
             </Link>
           </div>
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

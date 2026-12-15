@@ -1,9 +1,9 @@
 "use client";
-import { serviceLabels } from "@/lib/doctorServices";
+import { medicalTeams } from "@/lib/doctorServices";
 
 import { useMemo, useState } from "react";
 import Image from "next/image";
-import { CalendarDays, Clock3, RotateCcw, Search, Stethoscope } from "lucide-react";
+import { CalendarDays, RotateCcw, Search, Stethoscope } from "lucide-react";
 import { useSite } from "@/lib/site-context";
 import { useHmsModals } from "@/components/modals/HmsModals";
 import { Reveal } from "@/components/ui/MotionPrimitives";
@@ -30,7 +30,6 @@ function DoctorMonogram({ name }: { name: string }) {
 export default function DoctorsPageClient() {
   const { DOCTORS: profiles } = useSite();
   const DOCTORS = useMemo(() => profiles.filter(d => d.showInDirectory), [profiles]);
-  const [service, setService] = useState("");
   const { openModal } = useHmsModals();
   const [activeSpecialty, setActiveSpecialty] = useState("All Specialties");
   const [search, setSearch] = useState("");
@@ -50,22 +49,22 @@ export default function DoctorsPageClient() {
         doctor.name.toLowerCase().includes(normalizedSearch) ||
         doctor.qualification.toLowerCase().includes(normalizedSearch) ||
         doctor.title.toLowerCase().replace("anaest", "anest").includes(normalizedSearch.replace("anaest", "anest")) ||
-        doctor.highlights.some(text => text.toLowerCase().includes(normalizedSearch));
-      return matchesSpecialty && matchesSearch && (!service || doctor.services[service as keyof typeof serviceLabels]);
+        (doctor.medicalTeam === "resident" && "rmo".includes(normalizedSearch)) ||
+        (doctor.medicalTeam === "intensivist" && "critical care".includes(normalizedSearch));
+      return matchesSpecialty && matchesSearch;
     });
-  }, [DOCTORS, activeSpecialty, search, service]);
+  }, [DOCTORS, activeSpecialty, search]);
 
   const resetFilters = () => {
     setActiveSpecialty("All Specialties");
     setSearch("");
-    setService("");
   };
 
   return (
     <>
       <PageHero
         eyebrow="FATMA HOSPITAL CARE TEAM"
-        title="Our Specialists &amp; Doctors Panel"
+        title="Our Medical Team"
         subtitle="Seemanchal's First NABH Entry-Level Pre-Accredited Hospital"
         breadcrumbLabel="Doctors"
         variant="doctors"
@@ -107,10 +106,6 @@ export default function DoctorsPageClient() {
                   </button>
                 ))}
               </div>
-              <select className="form-control w-full lg:max-w-48" aria-label="Filter by service" value={service} onChange={e => setService(e.target.value)}>
-                <option value="">All service types</option>
-                {Object.entries(serviceLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-              </select>
               <label className="relative block w-full lg:w-[330px]">
                 <span className="sr-only">Search doctors</span>
                 <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={17} />
@@ -128,64 +123,63 @@ export default function DoctorsPageClient() {
           {filteredDoctors.length === 0 ? (
             <div className="rounded-2xl border border-slate-200 bg-[#F8FAFC] px-5 py-14 text-center">
               <Stethoscope className="mx-auto text-[#0F766E]" size={30} />
-              <h3 className="mt-3 text-lg font-bold text-[#0F172A]">No specialists found</h3>
+              <h3 className="mt-3 text-lg font-bold text-[#0F172A]">No doctors found</h3>
               <p className="mt-2 text-sm text-slate-600">Try a different name, qualification or specialty.</p>
               <button type="button" onClick={resetFilters} className="mx-auto mt-5 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-[#0F766E] hover:border-[#0F766E]">
                 <RotateCcw size={16} /> Reset Filters
               </button>
             </div>
           ) : (
-            <div className="grid auto-rows-fr grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {filteredDoctors.map((doctor, index) => (
-                <Reveal key={doctor.id} delay={(index % 4) as 0 | 75 | 150 | 225} className="h-full">
-                  <article id={doctor.id} className="scroll-mt-28 clinical-card group flex h-full flex-col overflow-hidden">
-                    <div className="relative aspect-square overflow-hidden bg-slate-100 ring-1 ring-inset ring-slate-900/5">
-                      {doctor.image ? (
-                        <Image
-                          unoptimized={doctor.image.startsWith("/api/portraits/")} src={doctor.image}
-                          alt={`Portrait of ${doctor.name}`}
-                          fill
-                          sizes="(min-width: 1280px) 290px, (min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-                          className="object-contain object-center"
-                        />
-                      ) : (
-                        <DoctorMonogram name={doctor.name} />
-                      )}
-                      {"role" in doctor && doctor.role && (
-                        <span className="absolute bottom-3 left-3 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[#0F766E] shadow-sm">
-                          {doctor.role}
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex flex-1 flex-col p-5">
-                      <h3 className="text-lg font-bold text-[#0F172A]">{doctor.name}</h3>
-                      {doctor.qualification && <p className="mt-1 text-xs font-medium text-slate-600">{doctor.qualification}</p>}
-                      <p className="mt-2 w-fit rounded-full border border-teal-600/15 bg-teal-50 px-3 py-1 text-xs font-semibold text-[#0F766E]">{doctor.title}</p>
-                      <p className="mt-3 rounded-lg bg-teal-50 px-3 py-2 text-xs font-semibold leading-5 text-[#0F766E]">
-                        {doctor.highlights[0]}
-                      </p>
-                      {Object.entries(doctor.services).map(([key, enabled]) => enabled && (
-                        <span key={key} className="mt-2 text-xs font-semibold text-teal-800">{serviceLabels[key as keyof typeof serviceLabels]}</span>
-                      ))}
-                      <div className="mt-auto pt-4">
-                        {(doctor.availability || doctor.schedule) && <div className="flex items-center gap-2 border-t border-slate-100 pt-4 text-xs text-slate-600">
-                          <Clock3 size={15} className="shrink-0 text-[#0F766E]" />
-                          <span className="font-numeric">{doctor.availability || doctor.schedule}</span>
-                        </div>}
-                        {doctor.onlineBooking ? <button
-                          type="button"
-                          onClick={() => openModal("appointment", doctor.id)}
-                          className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-4 py-3 text-sm font-bold text-white transition-all duration-200 group-hover:bg-teal-700 active:scale-[0.98]"
-                        >
-                          <CalendarDays size={16} />
-                          Book Appointment
-                        </button> : <a className="btn-secondary mt-4 w-full" href="/contact">Contact the hospital</a>}
-                      </div>
-                    </div>
-                  </article>
-                </Reveal>
-              ))}
-            </div>
+            Object.entries(medicalTeams).map(([group, heading]) => {
+              const members = filteredDoctors.filter(d => d.medicalTeam === group);
+              if (!members.length) return null;
+              return (
+                <section key={group} aria-labelledby={group} className="mt-8 first:mt-0">
+                  <h2 id={group} className="mb-4 text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">{heading}</h2>
+                  <div className="grid auto-rows-fr grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                    {members.map((doctor, index) => (
+                      <Reveal key={doctor.id} delay={(index % 4) as 0 | 75 | 150 | 225} className="h-full">
+                        <article id={doctor.id} className="scroll-mt-28 clinical-card group flex h-full flex-col overflow-hidden">
+                          <div className="relative aspect-square overflow-hidden bg-slate-100 ring-1 ring-inset ring-slate-900/5">
+                            {doctor.image ? (
+                              <Image
+                                unoptimized={doctor.image.startsWith("/api/portraits/")} src={doctor.image}
+                                alt={`Portrait of ${doctor.name}`}
+                                fill
+                                sizes="(min-width: 1280px) 290px, (min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+                                className="object-contain object-center"
+                              />
+                            ) : (
+                              <DoctorMonogram name={doctor.name} />
+                            )}
+                            {"role" in doctor && doctor.role && (
+                              <span className="absolute bottom-3 left-3 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[#0F766E] shadow-sm">
+                                {doctor.role}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex flex-1 flex-col p-5">
+                            <h3 className="text-lg font-bold text-[#0F172A]">{doctor.name}</h3>
+                            {doctor.qualification && <p className="mt-1 text-xs font-medium text-slate-600">{doctor.qualification}</p>}
+                            <p className="mt-2 w-fit rounded-full border border-teal-600/15 bg-teal-50 px-3 py-1 text-xs font-semibold text-[#0F766E]">{doctor.title}</p>
+                            <div className="mt-auto">
+                              {doctor.onlineBooking ? <button
+                                type="button"
+                                onClick={() => openModal("appointment", doctor.id)}
+                                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-4 py-3 text-sm font-bold text-white transition-all duration-200 group-hover:bg-teal-700 active:scale-[0.98]"
+                              >
+                                <CalendarDays size={16} />
+                                Book Appointment
+                              </button> : <a className="btn-secondary mt-4 w-full" href="/contact">Contact Hospital</a>}
+                            </div>
+                          </div>
+                        </article>
+                      </Reveal>
+                    ))}
+                  </div>
+                </section>
+              );
+            })
           )}
         </section>
       </main>

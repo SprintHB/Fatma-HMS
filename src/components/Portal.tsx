@@ -6,6 +6,7 @@ import {
   can,
   adminLogin,
   current,
+  revisions,
   grants,
   kinds,
   modules,
@@ -166,7 +167,7 @@ export default async function Portal({
           "SELECT id,name,role,dept,enabled FROM hms.users WHERE role!='root' ORDER BY name",
         )
       : [];
-  const { departments, DOCTORS } = await site();
+  const { departments } = await site();
   const department = (value = "", required = false) => (
     <label>
       Department
@@ -565,12 +566,13 @@ export default async function Portal({
           </>
         )}
         {tab === "doctors" &&
-          DOCTORS.map((d) => (
+          (await revisions()).DOCTORS.filter(d => d.published && !d.archived).map((d) => (
             <article className="panel mb-3" key={d.id}>
               <strong>{d.name}</strong>
               <p>
                 {d.qualification} · {d.departmentId}
               </p>
+              <p>{d.employment}</p>
               <p>{Object.entries(d.services).filter(([, enabled]) => enabled)
                 .map(([key]) => serviceLabels[key as keyof typeof serviceLabels]).join(" · ")}</p>
               <p>{d.availability || d.schedule}</p>

@@ -1,7 +1,7 @@
 "use client";
 import TeamSection from "./about/TeamSection";
 import { teamProfile, type TeamProfile } from "@/lib/teamProfiles";
-import { doctorOptions } from "@/lib/doctorServices";
+import { doctorOptions, medicalTeams } from "@/lib/doctorServices";
 import { useState } from "react";
 import type { Section } from "@/lib/catalog";
 
@@ -147,6 +147,10 @@ function Field({
         ))}
       </div>
     );
+  if (!preview && label === "medicalTeam" && typeof value === "string")
+    return <label>Medical team<select value={value} onChange={e => change(e.target.value)}>
+      {Object.entries(medicalTeams).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+    </select></label>;
   if (preview)
     return (
       <div className="break-words">
@@ -209,7 +213,7 @@ export default function Editor({
         </button>
       </div>
       {section === "HOSPITAL_CONFIG" && <p>Public contacts only. Confirm changed numbers with FH before marking verified. Keep emergency and helpline visible. Choose one WhatsApp destination.</p>}
-      {section === "DOCTORS" && <p>Use one permanent ID per doctor. The title is the specialty and the first highlight is the designation. Dr. Sumit Kumar is archived for historical reference. Select all verified services. Leave unconfirmed classifications unchecked. Use a department ID and a public media path for the portrait. Confirm details and portrait approval before publishing.</p>}
+      {section === "DOCTORS" && <p>Use one permanent ID per doctor. Use title for the public specialty or clinical designation. Employment, services, prior qualifications, highlights and schedules are internal. Dr. Sumit Kumar is archived. Keep the separate intensivist Dr. Kumar Sumit under review until FH confirms identity. Select all verified services. Leave unconfirmed classifications unchecked. Use a department ID and a public media path for the portrait. Confirm details and portrait approval before publishing.</p>}
       {(section === "clinicalStaff" || section === "management") && <p>Private portraits are review-only. Replace with an approved public path before publishing. Preview fields includes unpublished profiles. Use a local media path for the photo. Management requires a designation. Clinical support requires a designation or qualifications. Department and biography are optional. Local display of the supplied profiles does not record client approval. Mark approved only after FH confirms the details and portrait. Select published to show on About Us. Move up renumbers the list.</p>}
       {section === "awards" && <p>For the Corona Warrior Award, enter the exact certificate title, recipients, issuer and year once verified.</p>}
       {section === "institution" && <p>Use leadership for the founder’s message and additional approved messages. The signature is optional.</p>}

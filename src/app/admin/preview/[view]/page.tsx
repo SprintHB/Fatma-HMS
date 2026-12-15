@@ -1,3 +1,4 @@
+import { publicDoctor } from "@/lib/catalog";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import TeamSection from "@/components/about/TeamSection";
@@ -32,7 +33,7 @@ export default async function Preview({ params }: {params: Promise<{view:string}
     </main></>;
   }
   const doctors = (await latestProfiles("DOCTORS")).filter(d => !d.archived).map(d => ({
-    ...d,
+    ...publicDoctor(d),
     showInDirectory: true,
     showOnHomepage: d.showOnHomepage && d.published,
     onlineBooking: d.published && d.onlineBooking,

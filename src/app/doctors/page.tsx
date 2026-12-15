@@ -8,8 +8,8 @@ import DoctorsPageClient from "@/components/doctors/DoctorsPageClient";
 
 export const metadata = pageMetadata(
   "/doctors",
-  "Find a Doctor in Purnea | Fatma Hospital",
-  "Search Fatma Hospital's doctor directory by name or speciality. View qualifications, OPD schedules and appointment options in Purnea, Bihar.",
+  "Our Medical Team | Fatma Hospital, Purnea",
+  "Search Fatma Hospital's doctor directory by name or speciality. View qualifications, clinical roles and consultation options in Purnea, Bihar.",
 );
 
 export default async function DoctorsPage() {

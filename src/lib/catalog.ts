@@ -5,6 +5,29 @@ import { doctorOptions } from "./doctorServices";
 import { localPortrait } from "./localPortraits";
 import { clinicalStaff, management, visibleTeam } from "./teamDefaults";
 
+// Source discrepancies stay in the CMS. The 2026 consultant list governs display.
+const priorQualifications: Record<string, string> = {
+  "dr-md-tanweer-alam": "MBBS, MS, FMAS",
+  "dr-nikhat-fatma": "MBBS, DNB, DGO",
+  "dr-om-prakash-bharti": "MBBS, MS (Neurosurgery)",
+  "dr-sp-jha": "MBBS, DNB",
+  "dr-amitabh-chakravarti": "MBBS, MS (Ophth, Kol), DFM (UK), IPPC (Sydney), PGDGM, PGDHHM",
+  "dr-manoj-gupta": "MBBS, DNB (Internal Medicine), MNAMS, DNB (Nephrology)",
+  "dr-shyam-kishor": "MBBS, MD (General Medicine)"
+};
+
+function internalFields(d: seed.Doctor) {
+  const consultant = !d.medicalTeam && !d.archived;
+  const partTime = ["dr-om-prakash-bharti", "dr-pradeep-kumar"].includes(d.id);
+  return {
+    ...doctorOptions,
+    employment: consultant ? (partTime ? "Part Time" : "Full Time") : "",
+    priorQualification: priorQualifications[d.id] ?? "",
+    ...d,
+    image: localPortrait(d.id) ?? d.image,
+  };
+}
+
 export const defaults = {
   clinicalStaff,
   management,
@@ -56,9 +79,7 @@ export const defaults = {
   hospitalStats: seed.hospitalStats,
   hospitalImages: { ...seed.hospitalImages, heroAlt: "Fatma Hospital entrance with an ambulance outside" },
   hospitalMilestones: seed.hospitalMilestones,
-  DOCTORS: [...seed.DOCTORS, ...seed.archivedDoctors].map(d => ({
-    ...doctorOptions, ...d, image: localPortrait(d.id) ?? d.image,
-  })),
+  DOCTORS: [...seed.DOCTORS, ...seed.archivedDoctors].map(internalFields),
   CENTRES_OF_EXCELLENCE: seed.CENTRES_OF_EXCELLENCE,
   SPECIALITIES: seed.SPECIALITIES,
   CAREER_OPENINGS: seed.CAREER_OPENINGS,
@@ -73,6 +94,13 @@ export type Section = keyof typeof defaults;
 export const sections = Object.keys(defaults) as Section[];
 export type Content = typeof defaults;
 
+function legacyFields(id: string) {
+  const existing = defaults.DOCTORS.find(d => d.id === id);
+  if (!existing) return { onlineBooking: false };
+  const { onlineBooking, medicalTeam, employment, priorQualification } = existing;
+  return { onlineBooking, medicalTeam, employment, priorQualification };
+}
+
 // Older revisions have no classification, hero alt text or structured contacts.
 export function upgrade(section: Section, value: unknown) {
   if ((section === "management" || section === "clinicalStaff") && Array.isArray(value))
@@ -82,7 +110,7 @@ export function upgrade(section: Section, value: unknown) {
   if (section === "DOCTORS" && Array.isArray(value))
     return value.map(d => ({
       ...doctorOptions,
-      onlineBooking: seed.DOCTORS.find(profile => profile.id === d?.id)?.onlineBooking ?? doctorOptions.onlineBooking,
+      ...legacyFields(d?.id),
       ...d,
       ...(d?.archived || seed.archivedDoctors.some(profile => profile.id === d?.id)
         ? { archived: true, published: false, onlineBooking: false, showInDirectory: false, showOnHomepage: false }
@@ -99,14 +127,18 @@ export function upgrade(section: Section, value: unknown) {
   return value;
 }
 
+// Whitelist fields before passing the roster to client components or JSON-LD.
+export function publicDoctor(d: Content["DOCTORS"][number]) {
+  const { id, name, title, qualification, departmentId, image, role, medicalTeam,
+    onlineBooking, showInDirectory, showOnHomepage, published } = d;
+  return { id, name, title, qualification, departmentId, image, role, medicalTeam,
+    onlineBooking, showInDirectory, showOnHomepage, published };
+}
+
 export function catalog(overrides: Partial<Content> = {}) {
   const data = { ...defaults, ...overrides };
   const config = publicConfig(data.HOSPITAL_CONFIG);
-  const doctors = data.DOCTORS.filter(d => !d.archived && d.published).map(d => ({
-    ...d,
-    availability: d.availability.replaceAll("{hospitalPhone}", config.phoneDisplay || config.helplineDisplay),
-    schedule: d.schedule.replaceAll("{hospitalPhone}", config.phoneDisplay || config.helplineDisplay),
-  }));
+  const doctors = data.DOCTORS.filter(d => !d.archived && d.published).map(publicDoctor);
   return {
     ...data,
     management: visibleTeam("management", data.management),
