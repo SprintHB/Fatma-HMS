@@ -7,14 +7,14 @@ export default function TeamSection({ title, profiles }: { title: string; profil
   return (
     <section aria-label={title} className="section-wrap section-space">
       <h2 className="text-center text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{title}</h2>
-      <div className={single ? "mx-auto mt-6 max-w-lg" : "mx-auto mt-7 grid max-w-5xl auto-rows-fr gap-5 sm:grid-cols-2 lg:grid-cols-3"}>
+      <div className={single ? "mx-auto mt-6 max-w-[328px]" : "mx-auto mt-7 grid max-w-5xl auto-rows-fr gap-5 sm:grid-cols-2 lg:grid-cols-3"}>
         {profiles.map(person => (
-          <article key={person.id} className={`overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm ${single ? "flex items-center" : "mx-auto w-full max-w-sm"}`}>
-            <div className={`relative aspect-square shrink-0 bg-slate-50 ${single ? "w-2/5" : "w-full"}`}>
+          <article key={person.id} className="mx-auto w-full max-w-sm overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="relative aspect-square w-full bg-slate-50">
               {/^\/(images|api\/media|api\/portraits)\//.test(person.photo) && (
                 <Image src={person.photo} alt={person.imageAlt || person.name} fill loading="lazy"
                   unoptimized={person.photo.startsWith("/api/portraits/")}
-                  sizes={single ? "(max-width: 540px) 40vw, 205px" : "(min-width: 1024px) 328px, (min-width: 640px) 48vw, 95vw"}
+                  sizes={single ? "(max-width: 360px) 92vw, 328px" : "(min-width: 1024px) 328px, (min-width: 640px) 48vw, 95vw"}
                   className="object-contain" />
               )}
             </div>

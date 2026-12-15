@@ -20,7 +20,7 @@ function DoctorCard({ doctor }: { doctor: Doctor }) {
   const { openModal } = useHmsModals();
   return (
     <article aria-labelledby={doctor.id} className="clinical-card group flex min-w-0 snap-start flex-col overflow-hidden">
-      <div className="relative mx-auto aspect-square w-full max-w-64 shrink-0 overflow-hidden bg-slate-100">
+      <div className="relative mx-auto aspect-square w-full max-w-64 shrink-0 overflow-hidden rounded-t-2xl bg-slate-100">
         {doctor.image ? (
           <Image
             unoptimized={doctor.image.startsWith("/api/portraits/")} src={doctor.image}

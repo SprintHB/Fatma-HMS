@@ -87,7 +87,10 @@ export default async function AboutPage() {
     const entry = item.icon === Heart ? institution.mission : item.icon === Eye ? institution.vision : null;
     return entry?.published ? { ...item, description: entry.text } : item;
   });
-  const leaders = leadership.filter(person => DOCTORS.some(d => d.id === person.id));
+  const leaders = leadership.flatMap(person => {
+    const profile = DOCTORS.find(d => d.id === person.id);
+    return profile ? [{ ...person, image: profile.image || person.image }] : [];
+  });
   return (
     <>
       <TopUtilityBar />
@@ -190,13 +193,13 @@ export default async function AboutPage() {
                 key={doctor.role}
                 className="grid overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm sm:grid-cols-[minmax(180px,0.78fr)_minmax(0,1.22fr)]"
               >
-                <div className="relative aspect-[4/3] bg-slate-100 sm:aspect-auto sm:min-h-[300px]">
+                <div className="relative aspect-square w-full self-center bg-slate-100">
                   <Image
                     src={doctor.image}
                     alt={doctor.name}
                     fill
                     sizes="(max-width: 639px) 100vw, (max-width: 1023px) 40vw, 25vw"
-                    className="object-cover object-top"
+                    className="object-contain"
                   />
                 </div>
                 <div className="flex flex-col justify-center p-5 sm:p-6">

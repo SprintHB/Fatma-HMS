@@ -146,13 +146,13 @@ export default function DoctorsPageClient() {
                           alt={`Portrait of ${doctor.name}`}
                           fill
                           sizes="(min-width: 1280px) 290px, (min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-                          className="object-contain object-top"
+                          className="object-contain object-center"
                         />
                       ) : (
                         <DoctorMonogram name={doctor.name} />
                       )}
                       {"role" in doctor && doctor.role && (
-                        <span className="absolute left-3 top-3 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[#0F766E] shadow-sm">
+                        <span className="absolute bottom-3 left-3 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[#0F766E] shadow-sm">
                           {doctor.role}
                         </span>
                       )}

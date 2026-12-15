@@ -20,9 +20,34 @@ The client confirmed two roster corrections for local review. Existing draft IDs
 
 **Doctor portrait publication completed locally.** All six supplied doctor WebPs now appear without login on the [homepage carousel](http://127.0.0.1:3123/) and [Doctors directory](http://127.0.0.1:3123/doctors). The doctor catalog also supplies author references and directory structured data. There were no saved DOCTORS revisions in either local database. No doctor records or existing CMS revisions were overwritten. The roster remains 13 active, 11 bookable and one archived. The seven [About Us](http://127.0.0.1:3123/about) profiles retain their local publication.
 
-All 13 local public copies are byte-identical to the protected 800 × 800 WebPs under `.hms/portraits/`. Six doctor copies are in `public/images/assets/doctor/`, six management copies in `public/images/management/` and one clinical support copy in `public/images/clinical-staff/`. All 13 are individually excluded from Git. The server-only mapping in `src/lib/localPortraits.ts` resolves existing copies for local SQLite, preserving the original doctor fallback paths outside that environment. Static URLs are locally public even when a card is hidden. Exclude these copies from manual deployment packages until production approval. No independent approval was recorded.
+**Portrait cleanup completed locally on 14 December 2026.** The earlier 13 direct copies are superseded by 20 optimized square 800 × 800 WebPs. The built-in image editor repaired overlays on 14 sources. The exports use original facial detail. Six clean photographs were framed and converted without generation. Visual identity and release approval still belong to FH. No remaining embedded labels or manual edits were identified during local review.
 
-Latest verification passed TypeScript, ESLint, production build, isolated SQLite portal and booking regressions, SEO for 14 sitemap URLs, and Git whitespace checks. Signed-out Chrome verified the three public pages at 320, 390, 768, 1024, 1280, 1440 and 1920 px. All 13 supplied image mappings and original bytes matched, with no broken images, horizontal overflow or browser console errors. Both doctor lists had 11 booking buttons. No remote database, production site, commit, push or deployment was involved.
+All 20 original files have protected backups in `.hms/portraits/` (13 WebPs and seven PNGs). The seven original PNGs also remain at their pre-existing site paths for fallback compatibility. The 13 doctor exports are under `public/images/assets/doctor/`, six management exports under `public/images/management/` and one clinical export under `public/images/clinical-staff/`. All 20 WebPs are individually Git-ignored. Keep them out of manual deployment packages pending release approval. The local mapping keeps permanent IDs and existing CMS revision paths. The CMS preview and About Us leadership cards now use the same selected portraits as the directory. Existing leadership badges remain rendered in HTML. Unpublishing a card does not revoke a public static URL.
+
+| Local WebP | Treatment | Source bytes | Export bytes |
+|---|---|---:|---:|
+| dr-manoj-gupta-professional.webp | Removed frame, labels and graphics where present | 50902 | 48416 |
+| dr-om-prakash-bharti-simple.webp | Removed frame, labels and graphics where present | 48378 | 44882 |
+| dr-pradeep-kumar.webp | Removed frame, labels and graphics where present | 51930 | 51562 |
+| dr-rajeev.webp | Removed frame, labels and graphics where present | 45222 | 51410 |
+| dr-satish-kumar.webp | Removed frame, labels and graphics where present | 42514 | 50400 |
+| dr-shyam-kishore.webp | Removed frame, labels and graphics where present | 65542 | 57262 |
+| dr_akhalaquar_rahman.webp | Original photograph, square framing and conversion only | 1897146 | 56252 |
+| dr_amitabh_chakravarti.webp | Original photograph, square framing and conversion only | 1893310 | 75422 |
+| dr_md_tanweer_alam.webp | Original photograph, square framing and conversion only | 2010194 | 60398 |
+| dr_nikhat_fatma.webp | Original photograph, square framing and conversion only | 1923327 | 62898 |
+| dr_nikhil_arya.webp | Removed wall slogan and graphic | 129503 | 72956 |
+| dr_nishit_anand.webp | Original photograph, square framing and conversion only | 1882824 | 59728 |
+| dr_sp_jha.webp | Original photograph, square framing and conversion only | 1926435 | 62250 |
+| ajay-prasad-rai-no-logo.webp | Removed frame, labels and graphics where present | 69572 | 79784 |
+| gopal-kumar-mishra.webp | Removed frame, labels and graphics where present | 56350 | 56320 |
+| mr-abhinaba-chanda.webp | Removed frame, labels and graphics where present | 67820 | 81394 |
+| raman-kumar-jha.webp | Removed frame, labels and graphics where present | 50824 | 50848 |
+| shobha-topno.webp | Removed frame, labels and graphics where present | 40778 | 43446 |
+| umesh-kumar.webp | Removed frame, labels and graphics where present | 50334 | 69682 |
+| md-talha-salim.webp | Removed frame, labels and graphics where present | 42180 | 49348 |
+
+The combined source size changed from 12,345,085 to 1,184,658 bytes (90.4% smaller before Next Image transformations). This is a file-size comparison, not measured network traffic. TypeScript, ESLint, production build, SQLite portal and booking regressions, SEO for 14 sitemap entries and whitespace checks passed. Signed-out Chrome verified all mappings, decoded square portraits, equal heights, badges and booking controls at 320, 390, 768, 1024, 1280, 1440 and 1920 px. Authenticated CMS previews passed at 320, 768 and 1440 px. Desktop, tablet and phone captures were inspected outside the repository. No horizontal overflow or browser errors were observed. No publication controls, client approval flags, appointments or production data changed.
 
 Local SQLite defaults permit only the supplied team records and matching static paths to display without an independent client approval. Changes to the content require normal approval. Publication requires an authorized CMS publisher, a name, public photo, alt text and a management designation or clinical designation/qualifications. Departments are optional. For future Netlify release, secure actual client approval, include the authorized static WebPs in the deployment, verify the URLs, then publish approved CMS records with those paths. Never copy local-only flags into production. No persistent Netlify filesystem is required.
 
@@ -59,7 +84,7 @@ The previously pending production rebuild and portal regression run passed with 
 - `3a0f202` merged the public site and portal work on 2026-12-12. `df6d1a4` refined SEO and structured data. The production exception (digest `2977340932`) was reproducible with an unwritable SQLite path on both sides of the SEO change. The exact live stack was unavailable.
 - `54f08bc` separated Netlify public rendering from local SQLite. When production storage is unconfigured, the public catalog renders and storage-dependent APIs return HTTP 503. The newer patient-facing phone fallback is local.
 - `c9d2c6c` isolated development output in `.next-dev` from production `.next`. Previously a production build could clear active development CSS and JavaScript. Seven development assets stayed available before, during and after the concurrent build test.
-- Earlier deployment baseline was `c9d2c6cf369c5a7fa9a153d6241358fbef7bfd5e`. Local HEAD and cached origin/main now show `7bc4148`. The branch is `main` with pending tracked and untracked changes and nothing staged. No fresh remote fetch or live request was made for this update.
+- Earlier deployment baseline was `c9d2c6cf369c5a7fa9a153d6241358fbef7bfd5e`. The previous review recorded `7bc4148`. Local HEAD at portrait cleanup was `b3f5725`. The branch is `main` with pending tracked and untracked changes and nothing staged. No fresh remote fetch or live request was made for this update.
 - Last observed [Netlify deployment](https://fatma-hms.netlify.app/) after that push returned HTTP 200 for 19 page URLs. Two CSS, 26 JavaScript and 11 font assets passed. The public media probe returned the explicit storage-unavailable 503. No subsequent local work has been deployed. Preserve the entire working tree, including the new untracked files.
 
 ### Dr. Fatma’s review register

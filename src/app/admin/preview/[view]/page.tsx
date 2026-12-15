@@ -4,8 +4,7 @@ import TeamSection from "@/components/about/TeamSection";
 import DoctorsPageClient from "@/components/doctors/DoctorsPageClient";
 import DoctorsDirectory from "@/components/home/DoctorsDirectory";
 import { SiteProvider } from "@/lib/site-context";
-import { defaults } from "@/lib/catalog";
-import { latestProfiles, mayReview, portrait } from "@/lib/portraitReview";
+import { latestProfiles, mayReview } from "@/lib/portraitReview";
 import type { TeamProfile } from "@/lib/teamProfiles";
 
 export const metadata = { title: "Private profile review", robots: { index: false, follow: false } };
@@ -32,16 +31,12 @@ export default async function Preview({ params }: {params: Promise<{view:string}
       <TeamSection title="Clinical Support Team" profiles={ordered(clinical)} />
     </main></>;
   }
-  const doctors = (await latestProfiles("DOCTORS")).filter(d => !d.archived).map(d => {
-    const original = defaults.DOCTORS.find(p => p.id === d.id);
-    return {
-      ...d,
-      showInDirectory: true,
-      showOnHomepage: d.showOnHomepage && d.published,
-      onlineBooking: d.published && d.onlineBooking,
-      image: portrait(d.id) && d.image === original?.image ? "/api/portraits/" + d.id : d.image,
-    };
-  });
+  const doctors = (await latestProfiles("DOCTORS")).filter(d => !d.archived).map(d => ({
+    ...d,
+    showInDirectory: true,
+    showOnHomepage: d.showOnHomepage && d.published,
+    onlineBooking: d.published && d.onlineBooking,
+  }));
   return <SiteProvider value={{ DOCTORS: doctors }}>{banner}
     {view === "home" ? <main><DoctorsDirectory /></main> : <DoctorsPageClient />}
   </SiteProvider>;

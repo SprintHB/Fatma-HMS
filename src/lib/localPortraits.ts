@@ -28,10 +28,22 @@ export function portrait(id: string) {
   return { group, file: files[id] + ".webp" };
 }
 
+// The original PNGs remain separate from the protected WebP preview collection.
+const convertedDoctors = new Map([
+  ["dr-akhlaqur-rahman", "dr_akhalaquar_rahman.webp"],
+  ["dr-amitabh-chakravarti", "dr_amitabh_chakravarti.webp"],
+  ["dr-md-tanweer-alam", "dr_md_tanweer_alam.webp"],
+  ["dr-nikhat-fatma", "dr_nikhat_fatma.webp"],
+  ["dr-nikhil-arya", "dr_nikhil_arya.webp"],
+  ["dr-nishit-anand", "dr_nishit_anand.webp"],
+  ["dr-sp-jha", "dr_sp_jha.webp"],
+]);
+
 // Resolve only at local catalog initialization. Never use the private API on public pages.
 export function localPortrait(id: string) {
   if (!localReview) return;
-  const entry = portrait(id);
+  const converted = convertedDoctors.get(id);
+  const entry = converted ? { group: "DOCTORS", file: converted } : portrait(id);
   if (!entry) return;
   const directory = entry.group === "DOCTORS" ? "assets/doctor" :
     entry.group === "management" ? "management" : "clinical-staff";
