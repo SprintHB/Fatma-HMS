@@ -1,0 +1,444 @@
+import "server-only";
+
+import { requireStaffPermission } from "./adminAuth";
+import { supabaseAdmin } from "./supabase/admin";
+import type {
+  BlogArticle,
+  CareerApplication,
+  CareerOpening,
+  EnquiryMessage,
+  HospitalEvent,
+  PatientBooking,
+  StaffUser,
+  Role,
+  Department,
+  Doctor,
+} from "@/types/adminSchema";
+
+type TableName =
+  | "roles" | "permissions" | "role_permissions" | "staff_users" | "activity_logs"
+  | "departments" | "doctors" | "patient_bookings" | "enquiry_messages"
+  | "career_openings" | "career_applications" | "events" | "blogs";
+
+function assertResult<T>(result: { data: T | null; error: { message: string } | null }): T {
+  if (result.error) throw new Error(result.error.message);
+  if (result.data === null) throw new Error("Supabase returned no record.");
+  return result.data;
+}
+
+function pageArgs(page = 1, pageSize = 20) {
+  const size = Math.min(100, Math.max(1, Math.trunc(Number.isFinite(pageSize) ? pageSize : 20)));
+  const current = Math.max(1, Math.trunc(Number.isFinite(page) ? page : 1));
+  return { from: (current - 1) * size, to: current * size - 1, page: current, pageSize: size };
+}
+
+function escapeSearch(value: string) {
+  return value.replace(/[%,()]/g, " ").trim();
+}
+
+async function activity(actorId: string, moduleName: string, action: string, table: TableName, id: string, metadata: Record<string, unknown> = {}) {
+  assertResult(await supabaseAdmin.from("activity_logs").insert({
+    actor_id: actorId,
+    module: moduleName,
+    action,
+    target_table: table,
+    target_id: id,
+    metadata,
+  }).select("id").single());
+}
+
+export async function getDashboardStats() {
+  const actor = await requireStaffPermission("dashboard.view");
+  const [statsResult, pendingResult, activityResult] = await Promise.all([
+    supabaseAdmin.from("v_admin_dashboard_stats").select("*").single(),
+    supabaseAdmin.from("patient_bookings")
+      .select("id,booking_ref,patient_name,patient_phone,department_id,doctor_id,preferred_date,preferred_slot,status,created_at,updated_revision")
+      .eq("status", "pending").order("created_at", { ascending: false }).limit(8),
+    supabaseAdmin.from("activity_logs")
+      .select("id,actor_id,module,action,target_table,target_id,metadata,created_at")
+      .order("created_at", { ascending: false }).limit(10),
+  ]);
+  return {
+    stats: assertResult(statsResult) as Record<string, number>,
+    pendingBookings: assertResult(pendingResult) as unknown as PatientBooking[],
+    recentActivity: assertResult(activityResult),
+    actor: { name: actor.staffUser.full_name, role: actor.role.name },
+  };
+}
+
+export async function listDepartments() {
+  await requireStaffPermission("bookings.view");
+  return assertResult(await supabaseAdmin.from("departments")
+    .select("id,slug,name,is_bookable,is_active,display_order,created_at")
+    .eq("is_active", true).order("display_order")) as Department[];
+}
+
+export async function listDoctors() {
+  await requireStaffPermission("bookings.view");
+  return assertResult(await supabaseAdmin.from("doctors")
+    .select("id,slug,department_id,full_name,qualifications,specialty_label,role_badge,opd_schedule,portrait_url,online_booking_enabled,is_active,display_order,created_at,updated_at")
+    .eq("is_active", true).order("display_order")) as Doctor[];
+}
+
+export async function listBookings(filters: {
+  status?: string; date?: string; department?: string; doctor?: string;
+  source?: string; search?: string; page?: number; pageSize?: number;
+} = {}) {
+  await requireStaffPermission("bookings.view");
+  const { from, to, page, pageSize } = pageArgs(filters.page, filters.pageSize);
+  let query = supabaseAdmin.from("patient_bookings")
+    .select("id,booking_ref,patient_name,patient_phone,patient_email,patient_age,patient_gender,department_id,doctor_id,preferred_date,preferred_slot,confirmed_date,confirmed_slot,booking_source,status,patient_notes,staff_remarks,dpdp_consent,consent_at,created_by_staff_id,confirmed_by_staff_id,confirmed_at,created_at,updated_at,updated_revision", { count: "exact" });
+  if (filters.status && filters.status !== "all") query = query.eq("status", filters.status);
+  if (filters.date) query = query.eq("preferred_date", filters.date);
+  if (filters.department) query = query.eq("department_id", filters.department);
+  if (filters.doctor) query = query.eq("doctor_id", filters.doctor);
+  if (filters.source) query = query.eq("booking_source", filters.source);
+  const search = filters.search && escapeSearch(filters.search);
+  if (search) query = query.or(`booking_ref.ilike.%${search}%,patient_name.ilike.%${search}%,patient_phone.ilike.%${search}%`);
+  const result = await query.order("created_at", { ascending: false }).range(from, to);
+  return { items: assertResult(result) as PatientBooking[], total: result.count ?? 0, page, pageSize };
+}
+
+export async function createBooking(input: Partial<PatientBooking>, actorId: string) {
+  await requireStaffPermission("bookings.create");
+  const payload = {
+    ...input,
+    booking_ref: input.booking_ref || `FH-OPD-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
+    booking_source: input.booking_source || "front_desk",
+    status: input.status || "pending",
+    created_by_staff_id: actorId,
+  };
+  const saved = assertResult(await supabaseAdmin.from("patient_bookings")
+    .insert(payload).select("id,booking_ref").single()) as { id: string; booking_ref: string };
+  await activity(actorId, "Patient Bookings", "booking.created", "patient_bookings", saved.id, { booking_ref: saved.booking_ref });
+  return saved;
+}
+
+export async function createPublicBooking(input: Partial<PatientBooking>) {
+  const saved = assertResult(await supabaseAdmin.from("patient_bookings").insert({
+    ...input,
+    booking_source: "website",
+    status: "pending",
+    booking_ref: `FH-OPD-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
+  }).select("booking_ref").single()) as { booking_ref: string };
+  return saved.booking_ref;
+}
+
+export async function confirmBooking(id: string, status: PatientBooking["status"], input: {
+  confirmed_date?: string; confirmed_slot?: string; staff_remarks?: string; revision: number;
+}, actorId: string) {
+  const permission = status === "cancelled" ? "bookings.cancel" : "bookings.confirm";
+  await requireStaffPermission(permission);
+  const result = await supabaseAdmin.from("patient_bookings").update({
+    status,
+    confirmed_date: input.confirmed_date ?? null,
+    confirmed_slot: input.confirmed_slot ?? null,
+    staff_remarks: input.staff_remarks ?? "",
+    confirmed_by_staff_id: actorId,
+    confirmed_at: status === "pending" ? null : new Date().toISOString(),
+    updated_revision: input.revision + 1,
+  }).eq("id", id).eq("updated_revision", input.revision)
+    .select("id,status,updated_revision").maybeSingle();
+  if (result.error) throw new Error(result.error.message);
+  if (!result.data) throw new Error("Booking was changed by another user. Refresh and retry.");
+  await activity(actorId, "Patient Bookings", `booking.${status}`, "patient_bookings", id, { status });
+  return result.data;
+}
+
+export async function listEnquiries(filters: {
+  type?: string; status?: string; search?: string; page?: number; pageSize?: number;
+} = {}) {
+  await requireStaffPermission("enquiries.view");
+  const { from, to, page, pageSize } = pageArgs(filters.page, filters.pageSize);
+  let query = supabaseAdmin.from("enquiry_messages")
+    .select("id,reference_code,enquiry_type,sender_name,sender_phone,sender_email,preferred_callback_time,department_id,message,dpdp_consent,status,assigned_to_staff_id,internal_notes,resolved_at,created_at,updated_at", { count: "exact" });
+  if (filters.type) query = query.eq("enquiry_type", filters.type);
+  if (filters.status) query = query.eq("status", filters.status);
+  const search = filters.search && escapeSearch(filters.search);
+  if (search) query = query.or(`reference_code.ilike.%${search}%,sender_name.ilike.%${search}%,sender_phone.ilike.%${search}%`);
+  const result = await query.order("created_at", { ascending: false }).range(from, to);
+  return { items: assertResult(result) as EnquiryMessage[], total: result.count ?? 0, page, pageSize };
+}
+
+export async function updateEnquiry(id: string, input: {
+  status?: EnquiryMessage["status"]; assigned_to_staff_id?: string | null; internal_notes?: string;
+}, actorId: string) {
+  await requireStaffPermission("enquiries.manage");
+  const result = assertResult(await supabaseAdmin.from("enquiry_messages").update({
+    ...input,
+    resolved_at: input.status === "resolved" ? new Date().toISOString() : null,
+  }).eq("id", id).select("id,status").single());
+  await activity(actorId, "Enquiry Messages", `enquiry.${input.status || "updated"}`, "enquiry_messages", id);
+  return result;
+}
+
+export async function createPublicEnquiry(input: Partial<EnquiryMessage>) {
+  const saved = assertResult(await supabaseAdmin.from("enquiry_messages").insert({
+    ...input,
+    reference_code: `FH-MSG-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
+    status: "new",
+  }).select("reference_code").single()) as { reference_code: string };
+  return saved.reference_code;
+}
+
+export async function listStaffUsers(search = "") {
+  await requireStaffPermission("users.manage");
+  let query = supabaseAdmin.from("staff_users")
+    .select("id,auth_user_id,role_id,staff_code,full_name,email,phone,designation,is_active,last_login_at,created_at,updated_at,roles(name,slug)")
+    .order("full_name");
+  const term = search && escapeSearch(search);
+  if (term) query = query.or(`staff_code.ilike.%${term}%,full_name.ilike.%${term}%,email.ilike.%${term}%,phone.ilike.%${term}%`);
+  return assertResult(await query) as unknown as (StaffUser & { roles: Pick<Role, "name" | "slug"> })[];
+}
+
+export async function listEnquiryAssignees() {
+  await requireStaffPermission("enquiries.manage");
+  return assertResult(await supabaseAdmin.from("staff_users")
+    .select("id,full_name")
+    .eq("is_active", true)
+    .order("full_name")) as { id: string; full_name: string }[];
+}
+
+export async function createStaffUser(input: Partial<StaffUser> & { password: string }, actorId: string) {
+  await requireStaffPermission("users.manage");
+  if (!input.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email)) {
+    throw new Error("Enter a valid staff email address.");
+  }
+  if (!input.password || input.password.length < 8) throw new Error("Staff passwords must be at least 8 characters.");
+  if (!input.full_name?.trim() || !input.phone?.trim() || !input.designation?.trim() || !input.staff_code?.trim() || !input.role_id) {
+    throw new Error("Complete all required staff profile fields.");
+  }
+  const { data: createdData, error: createError } = await supabaseAdmin.auth.admin.createUser({
+    email: input.email,
+    password: input.password,
+    email_confirm: true,
+    user_metadata: { full_name: input.full_name },
+  });
+  if (createError) throw new Error(createError.message);
+  if (!createdData.user) throw new Error("Supabase Auth did not return the new user.");
+  const created = createdData.user;
+  const inserted = await supabaseAdmin.from("staff_users").insert({
+    auth_user_id: created.id,
+    role_id: input.role_id,
+    staff_code: input.staff_code,
+    full_name: input.full_name,
+    email: input.email,
+    phone: input.phone,
+    designation: input.designation,
+    is_active: true,
+  }).select("id").single();
+  if (inserted.error) {
+    const cleanup = await supabaseAdmin.auth.admin.deleteUser(created.id);
+    if (cleanup.error) throw new Error(`${inserted.error.message}; failed to remove the unlinked auth account: ${cleanup.error.message}`);
+    throw new Error(inserted.error.message);
+  }
+  const staff = assertResult(inserted) as { id: string };
+  await activity(actorId, "Access Management", "staff.created", "staff_users", staff.id);
+  return staff.id;
+}
+
+export async function setStaffActive(id: string, isActive: boolean, actorId: string) {
+  await requireStaffPermission("users.manage");
+  const staff = assertResult(await supabaseAdmin.from("staff_users")
+    .update({ is_active: isActive }).eq("id", id)
+    .select("id,auth_user_id").single()) as Pick<StaffUser, "id" | "auth_user_id">;
+  if (staff.auth_user_id) {
+    const result = await supabaseAdmin.auth.admin.updateUserById(staff.auth_user_id, {
+      ban_duration: isActive ? "none" : "876000h",
+    });
+    if (result.error) throw new Error(result.error.message);
+  }
+  await activity(actorId, "Access Management", isActive ? "staff.activated" : "staff.deactivated", "staff_users", id);
+}
+
+export async function resetStaffPassword(id: string, password: string, actorId: string) {
+  await requireStaffPermission("users.manage");
+  if (password.length < 8) throw new Error("Passwords must be at least 8 characters.");
+  const staff = assertResult(await supabaseAdmin.from("staff_users")
+    .select("id,auth_user_id").eq("id", id).single()) as Pick<StaffUser, "id" | "auth_user_id">;
+  if (!staff.auth_user_id) throw new Error("Staff account is not linked to Supabase Auth.");
+  const result = await supabaseAdmin.auth.admin.updateUserById(staff.auth_user_id, { password });
+  if (result.error) throw new Error(result.error.message);
+  await activity(actorId, "Access Management", "staff.password_reset", "staff_users", id);
+}
+
+export async function listRoles() {
+  await requireStaffPermission("roles.manage");
+  const result = await supabaseAdmin.from("roles")
+    .select("id,slug,name,description,is_system,created_at,updated_at,role_permissions(permission_id,permissions(code))")
+    .order("name");
+  return assertResult(result) as unknown as (Role & { role_permissions: { permission_id: string; permissions: { code: string } }[] })[];
+}
+
+export async function listAssignableRoles() {
+  await requireStaffPermission("users.manage");
+  return assertResult(await supabaseAdmin.from("roles")
+    .select("id,slug,name,description,is_system,created_at,updated_at")
+    .order("name")) as Role[];
+}
+
+export async function upsertRole(input: Partial<Role> & { permission_ids?: string[] }, actorId: string) {
+  await requireStaffPermission("roles.manage");
+  const saved = assertResult(await supabaseAdmin.from("roles").upsert({
+    id: input.id || undefined,
+    slug: input.slug,
+    name: input.name,
+    description: input.description ?? "",
+    is_system: input.is_system ?? false,
+  }).select("id").single()) as { id: string };
+  if (input.permission_ids) {
+    const removed = await supabaseAdmin.from("role_permissions").delete().eq("role_id", saved.id);
+    if (removed.error) throw new Error(removed.error.message);
+    if (input.permission_ids.length) {
+      const added = await supabaseAdmin.from("role_permissions").insert(
+        input.permission_ids.map(permission_id => ({ role_id: saved.id, permission_id })),
+      );
+      if (added.error) throw new Error(added.error.message);
+    }
+  }
+  await activity(actorId, "Access Management", "role.updated", "roles", saved.id);
+  return saved.id;
+}
+
+export async function deleteRole(id: string, actorId: string) {
+  await requireStaffPermission("roles.manage");
+  const role = assertResult(await supabaseAdmin.from("roles").select("id,is_system").eq("id", id).single()) as Pick<Role, "id" | "is_system">;
+  if (role.is_system) throw new Error("System roles cannot be deleted.");
+  const assigned = assertResult(await supabaseAdmin.from("staff_users").select("id").eq("role_id", id).limit(1)) as {id:string}[];
+  if (assigned.length) throw new Error("Reassign staff before deleting this role.");
+  const result = await supabaseAdmin.from("roles").delete().eq("id", id);
+  if (result.error) throw new Error(result.error.message);
+  await activity(actorId, "Access Management", "role.deleted", "roles", id);
+}
+
+export async function listCareerOpenings(filters: { status?: string; search?: string; page?: number; pageSize?: number } = {}) {
+  await requireStaffPermission("careers.manage");
+  const {from,to,page,pageSize}=pageArgs(filters.page,filters.pageSize);
+  let query=supabaseAdmin.from("career_openings").select("id,slug,title,category,department_name,qualification,experience_range,shift_type,location,summary,responsibilities,status,application_deadline,created_by_staff_id,published_at,created_at,updated_at",{count:"exact"});
+  if(filters.status)query=query.eq("status",filters.status);
+  const term=filters.search&&escapeSearch(filters.search);
+  if(term)query=query.or(`title.ilike.%${term}%,slug.ilike.%${term}%`);
+  const result=await query.order("created_at",{ascending:false}).range(from,to);
+  return {items:assertResult(result) as CareerOpening[],total:result.count??0,page,pageSize};
+}
+
+export async function upsertCareerOpening(input: Partial<CareerOpening>, actorId: string) {
+  await requireStaffPermission("careers.manage");
+  const result=assertResult(await supabaseAdmin.from("career_openings").upsert({
+    ...input,
+    created_by_staff_id: input.created_by_staff_id ?? actorId,
+    published_at: input.status === "open" ? input.published_at ?? new Date().toISOString() : input.published_at,
+  }).select("id,status").single()) as {id:string;status:string};
+  await activity(actorId,"Announcements",result.status==="open"?"career.published":"career.updated","career_openings",result.id);
+  return result.id;
+}
+
+export async function deleteCareerOpening(id: string, actorId: string) {
+  await requireStaffPermission("careers.manage");
+  const applications = assertResult(await supabaseAdmin.from("career_applications")
+    .select("id").eq("opening_id", id).limit(1)) as { id: string }[];
+  if (applications.length) throw new Error("This opening has applications. Close it instead of deleting it.");
+  const result = await supabaseAdmin.from("career_openings").delete().eq("id", id).select("id").maybeSingle();
+  if (result.error) throw new Error(result.error.message);
+  if (!result.data) throw new Error("Career opening was not found.");
+  await activity(actorId, "Announcements", "career.deleted", "career_openings", id);
+}
+
+export async function listCareerApplications(page=1,pageSize=20) {
+  await requireStaffPermission("applications.view");
+  const {from,to,...pagination}=pageArgs(page,pageSize);
+  const result=await supabaseAdmin.from("career_applications")
+    .select('id,application_ref,opening_id,is_talent_pool,applicant_name,applicant_phone,applicant_email,"current_role",experience_years,resume_url,cover_note,status,reviewed_by_staff_id,hr_notes,created_at,updated_at',{count:"exact"})
+    .order("created_at",{ascending:false}).range(from,to);
+  return {items:assertResult(result) as CareerApplication[],total:result.count??0,...pagination};
+}
+
+export async function updateCareerApplication(id:string,input:Partial<CareerApplication>,actorId:string) {
+  await requireStaffPermission("applications.view");
+  const result=assertResult(await supabaseAdmin.from("career_applications").update({
+    ...input,
+    reviewed_by_staff_id: actorId,
+  }).eq("id",id)
+    .select('id,status,"current_role"').single());
+  await activity(actorId,"Announcements","career_application.updated","career_applications",id);
+  return result;
+}
+
+export async function createPublicCareerApplication(input: Partial<CareerApplication>) {
+  const reference=input.is_talent_pool
+    ? `FH-TP-${crypto.randomUUID().slice(0,8).toUpperCase()}`
+    : `FH-HR-${crypto.randomUUID().slice(0,8).toUpperCase()}`;
+  const result=assertResult(await supabaseAdmin.from("career_applications").insert({
+    ...input,
+    application_ref:reference,
+    status:"received",
+  }).select("application_ref").single()) as {application_ref:string};
+  return result.application_ref;
+}
+
+export async function listEvents(filters:{status?:string;search?:string;page?:number;pageSize?:number}={}) {
+  await requireStaffPermission("events.manage");
+  const {from,to,page,pageSize}=pageArgs(filters.page,filters.pageSize);
+  let query=supabaseAdmin.from("events").select("id,slug,title,event_type,summary,description,banner_image_url,venue,starts_at,ends_at,is_featured,status,created_by_staff_id,published_at,created_at,updated_at",{count:"exact"});
+  if(filters.status)query=query.eq("status",filters.status);
+  const term=filters.search&&escapeSearch(filters.search);
+  if(term)query=query.or(`title.ilike.%${term}%,slug.ilike.%${term}%`);
+  const result=await query.order("starts_at",{ascending:false}).range(from,to);
+  return {items:assertResult(result) as HospitalEvent[],total:result.count??0,page,pageSize};
+}
+
+export async function upsertEvent(input:Partial<HospitalEvent>,actorId:string) {
+  await requireStaffPermission(input.status==="published"?"events.publish":"events.manage");
+  const result=assertResult(await supabaseAdmin.from("events").upsert({
+    ...input,
+    created_by_staff_id: input.created_by_staff_id ?? actorId,
+    published_at: input.status === "published" ? input.published_at ?? new Date().toISOString() : input.published_at,
+  }).select("id,status").single()) as {id:string;status:string};
+  await activity(actorId,"Announcements",result.status==="published"?"event.published":"event.updated","events",result.id);
+  return result.id;
+}
+
+export async function deleteEvent(id:string,actorId:string) {
+  await requireStaffPermission("events.manage");
+  const result=await supabaseAdmin.from("events").delete().eq("id",id).select("id").maybeSingle();
+  if(result.error)throw new Error(result.error.message);
+  if(!result.data)throw new Error("Event was not found.");
+  await activity(actorId,"Announcements","event.deleted","events",id);
+}
+
+export async function listBlogs(filters:{status?:string;category?:string;search?:string;page?:number;pageSize?:number}={}) {
+  await requireStaffPermission("blogs.manage");
+  const {from,to,page,pageSize}=pageArgs(filters.page,filters.pageSize);
+  let query=supabaseAdmin.from("blogs").select("id,slug,title,category,summary,read_time,cover_image_url,author_doctor_id,key_takeaways,content_sections,status,created_by_staff_id,updated_by_staff_id,published_at,created_at,updated_at",{count:"exact"});
+  if(filters.status)query=query.eq("status",filters.status);
+  if(filters.category)query=query.eq("category",filters.category);
+  const term=filters.search&&escapeSearch(filters.search);
+  if(term)query=query.or(`title.ilike.%${term}%,slug.ilike.%${term}%`);
+  const result=await query.order("updated_at",{ascending:false}).range(from,to);
+  return {items:assertResult(result) as BlogArticle[],total:result.count??0,page,pageSize};
+}
+
+export async function upsertBlog(input:Partial<BlogArticle>,actorId:string) {
+  await requireStaffPermission(input.status==="published"?"blogs.publish":"blogs.manage");
+  const result=assertResult(await supabaseAdmin.from("blogs").upsert({
+    ...input,
+    created_by_staff_id: input.created_by_staff_id ?? actorId,
+    updated_by_staff_id: actorId,
+    published_at: input.status === "published" ? input.published_at ?? new Date().toISOString() : input.published_at,
+  }).select("id,status").single()) as {id:string;status:string};
+  await activity(actorId,"Blogs",result.status==="published"?"blog.published":"blog.updated","blogs",result.id);
+  return result.id;
+}
+
+export async function deleteBlog(id:string,actorId:string) {
+  await requireStaffPermission("blogs.manage");
+  const result=await supabaseAdmin.from("blogs").delete().eq("id",id).select("id").maybeSingle();
+  if(result.error)throw new Error(result.error.message);
+  if(!result.data)throw new Error("Blog was not found.");
+  await activity(actorId,"Blogs","blog.deleted","blogs",id);
+}
+
+export async function listPermissions() {
+  await requireStaffPermission("roles.manage");
+  return assertResult(await supabaseAdmin.from("permissions").select("id,code,module,description").order("module").order("code"));
+}

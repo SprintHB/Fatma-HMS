@@ -1,5 +1,4 @@
-import { site } from "@/lib/store";
-import { publicOnly } from "@/lib/database";
+import { catalog } from "@/lib/catalog";
 import { SiteProvider } from "@/lib/site-context";
 export const dynamic = "force-dynamic";
 import type { Metadata } from "next";
@@ -41,15 +40,16 @@ export default async function RootLayout({
     centreListings,
     CENTRES_OF_EXCELLENCE,
     SPECIALITIES,
-  } = await site();
+  } = catalog();
   return (
     <html lang="en-IN">
       <body
+        suppressHydrationWarning
         className={`${inter.variable} ${jakarta.variable} font-sans antialiased`}
       >
         <SiteProvider
           value={{
-            publicOnly,
+            publicOnly: false,
             HOSPITAL_CONFIG,
             departments,
             DOCTORS,

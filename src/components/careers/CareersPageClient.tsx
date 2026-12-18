@@ -52,6 +52,7 @@ function ApplyModal({
     resume: "",
   });
   const [reference, setReference] = useState("");
+  const [submitError, setSubmitError] = useState("");
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -73,9 +74,29 @@ function ApplyModal({
       setDetails((current) => ({ ...current, [field]: event.target.value }));
     };
 
-  const submitApplication = (event: FormEvent<HTMLFormElement>) => {
+  const submitApplication = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setReference(`FH-HR-${Math.floor(1000 + Math.random() * 9000)}`);
+    setSubmitError("");
+    setReference("");
+    const form = new FormData();
+    form.set("source", "CareerApplication");
+    form.set("opening", opening.id);
+    form.set("name", details.fullName);
+    form.set("phone", details.mobile);
+    form.set("email", details.email);
+    form.set("qualification", details.qualification);
+    form.set("experience", details.experience);
+    form.set("resume", details.resume);
+    try {
+      const response = await fetch("/api/enquiry", { method: "POST", body: form });
+      if (response.ok) {
+        const result = await response.json() as { id: string };
+        setReference(result.id);
+      } else {
+        const result = await response.json() as { error?: string };
+        setSubmitError(result.error || "We couldn't submit your application. Please try again.");
+      }
+    } catch { setSubmitError("We couldn't reach the hospital. Please try again."); }
   };
 
   const mailtoUrl = useMemo(() => {
@@ -138,6 +159,7 @@ function ApplyModal({
           </div>
         ) : (
           <form onSubmit={submitApplication} className="mt-5 grid gap-4 sm:grid-cols-2">
+            {submitError && <p role="alert" className="text-sm text-red-700 sm:col-span-2">{submitError}</p>}
             <label className="form-label sm:col-span-2">
               Position
               <input className="form-control" value={opening.title} readOnly />
@@ -210,6 +232,7 @@ function TalentPoolModal({ onClose }: { onClose: () => void }) {
     summary: "",
   });
   const [trackingId, setTrackingId] = useState("");
+  const [submitError, setSubmitError] = useState("");
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -231,9 +254,29 @@ function TalentPoolModal({ onClose }: { onClose: () => void }) {
       setDetails((current) => ({ ...current, [field]: event.target.value }));
     };
 
-  const submitProfile = (event: FormEvent<HTMLFormElement>) => {
+  const submitProfile = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setTrackingId(`FH-TP-${Math.floor(1000 + Math.random() * 9000)}`);
+    setSubmitError("");
+    setTrackingId("");
+    const form = new FormData();
+    form.set("source", "TalentPool");
+    form.set("name", details.fullName);
+    form.set("phone", details.mobile);
+    form.set("track", details.track);
+    form.set("qualification", details.qualification);
+    form.set("experience", details.experience);
+    form.set("cvLink", details.cvLink);
+    form.set("summary", details.summary);
+    try {
+      const response = await fetch("/api/enquiry", { method: "POST", body: form });
+      if (response.ok) {
+        const result = await response.json() as { id: string };
+        setTrackingId(result.id);
+      } else {
+        const result = await response.json() as { error?: string };
+        setSubmitError(result.error || "We couldn't submit your profile. Please try again.");
+      }
+    } catch { setSubmitError("We couldn't reach the hospital. Please try again."); }
   };
 
   const emailUrl = useMemo(() => {
@@ -324,6 +367,7 @@ function TalentPoolModal({ onClose }: { onClose: () => void }) {
           </div>
         ) : (
           <form onSubmit={submitProfile} className="mt-5 grid gap-4 sm:grid-cols-2">
+            {submitError && <p role="alert" className="text-sm text-red-700 sm:col-span-2">{submitError}</p>}
             <label className="form-label">
               Full Name
               <input ref={nameInputRef} className="form-control" value={details.fullName} onChange={updateField("fullName")} required />

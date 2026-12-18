@@ -1,57 +1,130 @@
-import { unavailableService, db, published, random } from "@/lib/store";
+import { NextResponse } from "next/server";
+import { createPublicBooking, createPublicCareerApplication, createPublicEnquiry } from "@/lib/adminRepository";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 
-export async function POST(req: Request) {
-  const origin = req.headers.get("origin");
-  if (
-    !origin ||
-    new URL(origin).host !== req.headers.get("host") ||
-    Number(req.headers.get("content-length")) > 20000
-  )
-    return new Response(null, { status: 403 });
-  const unavailable = unavailableService();
-  if (unavailable) return unavailable;
-  const data = await req.formData();
-  const type = data.get("source");
-  if (
-    !["Appointment", "Admission", "Callback", "Contact"].includes(
-      String(type),
-    ) ||
-    !data.get("name") ||
-    !/^\+?[0-9 ()-]{7,20}$/.test(
-      String(data.get("phone") || data.get("mobile")),
-    )
-  )
-    return new Response(null, { status: 400 });
-  const id = "FH-" + random().slice(0, 12).toUpperCase();
-  const detail = [
-    id + " · " + type,
-    ...Array.from(data)
-      .filter(
-        ([k, v]) =>
-          !["source", "consent"].includes(k) && typeof v === "string" && v,
-      )
-      .map(([k, v]) => k + ": " + v),
-  ].join("\n");
-  if (detail.length > 4000) return new Response(null, { status: 400 });
-  const department = data.get("department");
-  const catalog = department ? await published() : undefined;
-  const dept = catalog?.departments.find(d => d.id === department || d.name === department);
-  if (type === "Appointment" && (!dept || !catalog?.DOCTORS.some(
-    d => d.onlineBooking && d.departmentId === dept.id && d.id === data.get("doctor"),
-  ))) return new Response(null, { status: 400 });
-  const { changes } = await db
-    .prepare("INSERT INTO hms.records VALUES(?,?,?,?,?,?,?,?,?,NULL)")
-    .run(
-      id,
-      "leads",
-      "",
-      dept?.id ?? "",
-      "website",
-      "",
-      detail,
-      "New",
-      Date.now(),
-    );
-  if (changes !== 1) return new Response(null, { status: 503 });
-  return Response.json({ id });
+const allowedTypes = new Set([
+  "Appointment", "Admission", "Callback", "Contact", "HealthPackage", "Feedback",
+  "CareerApplication", "TalentPool",
+]);
+const text = (form: FormData, key: string, max = 500) =>
+  String(form.get(key) ?? "").trim().slice(0, max);
+const isDateOnly = (value: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+};
+
+export async function POST(request: Request) {
+  const origin = request.headers.get("origin");
+  let validOrigin = false;
+  try {
+    validOrigin = !!origin && new URL(origin).host === request.headers.get("host");
+  } catch {
+    validOrigin = false;
+  }
+  if (!validOrigin) {
+    return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
+  }
+  const length = Number(request.headers.get("content-length") || 0);
+  if (length > 20_000) {
+    return NextResponse.json({ error: "Request is too large." }, { status: 413 });
+  }
+
+  let form: FormData;
+  try {
+    form = await request.formData();
+  } catch {
+    return NextResponse.json({ error: "Expected form data." }, { status: 400 });
+  }
+
+  const source = text(form, "source", 40);
+  const name = text(form, "name", 120);
+  const phone = text(form, "phone", 20) || text(form, "mobile", 20);
+  const email = text(form, "email", 254);
+  if (!allowedTypes.has(source) || !name || !/^\+?[0-9 ()-]{7,20}$/.test(phone) || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+    return NextResponse.json({ error: "Please check the submitted contact details." }, { status: 400 });
+  }
+
+  try {
+    if (source === "CareerApplication" || source === "TalentPool") {
+      const openingId = text(form, "opening", 100);
+      if (source === "CareerApplication") {
+        if (!openingId) return NextResponse.json({ error: "Choose an open position." }, { status: 400 });
+        const opening = await supabaseAdmin.from("career_openings")
+          .select("id").eq("id", openingId).eq("status", "open").maybeSingle();
+        if (opening.error) throw new Error(opening.error.message);
+        if (!opening.data) return NextResponse.json({ error: "This position is no longer accepting applications." }, { status: 409 });
+      }
+      const id = await createPublicCareerApplication({
+        opening_id: source === "CareerApplication" ? openingId : null,
+        is_talent_pool: source === "TalentPool",
+        applicant_name: name,
+        applicant_phone: phone,
+        applicant_email: email,
+        current_role: text(form, "qualification", 200) || text(form, "track", 200),
+        experience_years: Number(text(form, "experience", 20).replace(/[^0-9]/g, "")) || null,
+        resume_url: text(form, "resume", 1000) || text(form, "cvLink", 1000),
+        cover_note: text(form, "summary", 2000) || text(form, "availability", 500),
+      });
+      return NextResponse.json({ id });
+    }
+
+    const departmentId = text(form, "department", 120);
+    if (source === "Appointment") {
+      const doctorId = text(form, "doctor", 120);
+      const preferredDate = text(form, "date", 20);
+      const preferredSlot = text(form, "time", 80);
+      if (!departmentId || !doctorId || !isDateOnly(preferredDate) || !preferredSlot) {
+        return NextResponse.json({ error: "Select a department, doctor, date and time." }, { status: 400 });
+      }
+      const [department, doctor] = await Promise.all([
+        supabaseAdmin.from("departments").select("id").eq("id", departmentId).eq("is_active", true).eq("is_bookable", true).maybeSingle(),
+        supabaseAdmin.from("doctors").select("id").eq("id", doctorId).eq("department_id", departmentId).eq("is_active", true).eq("online_booking_enabled", true).maybeSingle(),
+      ]);
+      if (department.error) throw new Error(department.error.message);
+      if (doctor.error) throw new Error(doctor.error.message);
+      if (!department.data || !doctor.data) return NextResponse.json({ error: "That department or doctor is not available for online booking." }, { status: 400 });
+      const id = await createPublicBooking({
+        patient_name: name,
+        patient_phone: phone,
+        patient_email: email,
+        department_id: departmentId,
+        doctor_id: doctorId,
+        preferred_date: preferredDate,
+        preferred_slot: preferredSlot,
+        patient_notes: text(form, "notes", 1000) || text(form, "package", 150),
+        dpdp_consent: form.has("consent"),
+        consent_at: form.has("consent") ? new Date().toISOString() : null,
+      });
+      return NextResponse.json({ id });
+    }
+
+    const type = source === "Admission" ? "admission"
+      : source === "Callback" ? "callback"
+      : source === "HealthPackage" ? "health_package"
+      : source === "Feedback" ? "feedback"
+      : "general";
+    const department = departmentId
+      ? await supabaseAdmin.from("departments").select("id").eq("id", departmentId).maybeSingle()
+      : null;
+    if (department?.error) throw new Error(department.error.message);
+    const id = await createPublicEnquiry({
+      enquiry_type: type,
+      sender_name: name,
+      sender_phone: phone,
+      sender_email: email,
+      preferred_callback_time: text(form, "callbackTime", 200),
+      department_id: department?.data?.id ?? null,
+      message: [
+        text(form, "message", 3000),
+        text(form, "type", 200),
+        text(form, "package", 200),
+      ].filter(Boolean).join("\n"),
+      dpdp_consent: form.has("consent"),
+    });
+    return NextResponse.json({ id });
+  } catch (error) {
+    console.error("Could not save public hospital enquiry.", error);
+    return NextResponse.json({ error: "We could not save your request. Please call the hospital." }, { status: 503 });
+  }
 }

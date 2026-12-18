@@ -1,6 +1,21 @@
 export type DataScope = "own" | "assigned" | "department" | "all";
 
 export type PermissionCode =
+  | "dashboard.view"
+  | "enquiries.view"
+  | "enquiries.manage"
+  | "bookings.view"
+  | "bookings.create"
+  | "bookings.confirm"
+  | "bookings.cancel"
+  | "careers.manage"
+  | "applications.view"
+  | "events.manage"
+  | "events.publish"
+  | "blogs.manage"
+  | "blogs.publish"
+  | "users.manage"
+  | "roles.manage"
   | "opd.queue.read"
   | "opd.queue.write"
   | "appointments.book"
@@ -44,6 +59,21 @@ export interface AdminRole {
 export const DATA_SCOPES: readonly DataScope[] = ["own", "assigned", "department", "all"];
 
 export const PERMISSION_DEFINITIONS: readonly PermissionDefinition[] = [
+  { code: "dashboard.view", module: "Dashboard", label: "View dashboard" },
+  { code: "enquiries.view", module: "Enquiry Messages", label: "View enquiry messages" },
+  { code: "enquiries.manage", module: "Enquiry Messages", label: "Manage enquiry messages" },
+  { code: "bookings.view", module: "Patient Bookings", label: "View patient bookings" },
+  { code: "bookings.create", module: "Patient Bookings", label: "Create desk bookings" },
+  { code: "bookings.confirm", module: "Patient Bookings", label: "Confirm or reschedule bookings" },
+  { code: "bookings.cancel", module: "Patient Bookings", label: "Cancel or complete bookings" },
+  { code: "careers.manage", module: "Announcements", label: "Manage career openings" },
+  { code: "applications.view", module: "Announcements", label: "View career applications" },
+  { code: "events.manage", module: "Announcements", label: "Manage events" },
+  { code: "events.publish", module: "Announcements", label: "Publish events" },
+  { code: "blogs.manage", module: "Blogs", label: "Manage blog articles" },
+  { code: "blogs.publish", module: "Blogs", label: "Publish blog articles" },
+  { code: "users.manage", module: "Access Management", label: "Manage staff users" },
+  { code: "roles.manage", module: "Access Management", label: "Manage roles and permissions" },
   { code: "opd.queue.read", module: "OPD & Appointments", label: "Read OPD queue" },
   { code: "opd.queue.write", module: "OPD & Appointments", label: "Update OPD queue" },
   { code: "appointments.book", module: "OPD & Appointments", label: "Book appointments" },

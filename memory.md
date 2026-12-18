@@ -1,20 +1,125 @@
 # Fatma Hospital Project Memory
 
+## Repository crawl · 19 December 2026
+
+**Crawl scope:** Project source, routes, components, libraries, data, public assets, scripts, configuration, documentation and Git state. Generated directories (`node_modules/`, `.next/`, `.next-dev/`), incremental build output and private/environment data were excluded.
+
+### Current repository state
+
+- Git branch: `main`
+- Current `HEAD`: `8e3bb26` — Refactor doctor profiles and directory components
+- Working tree: only `memory.md` is modified at the start of this crawl. No source or configuration file change is pending.
+- Recent commits: `7bc4148`, `b3f5725`, `0beb8dc`, `8e3bb26`.
+- No push, remote fetch, Netlify deployment or remote Supabase database access was performed during this crawl.
+- The root package is a Next.js 15.5.29 / React 19.1.1 App Router application using TypeScript, Tailwind CSS and Lucide.
+- Local package scripts include `db:prepare`, `db:import`, `setup:admin`, `dev`, `build`, `start`, `lint`, and `typecheck`.
+- Runtime persistence dependencies include `pg` and `@types/pg`. SQLite remains the default local development mode.
+
+### Verified source inventory
+
+The application source contains:
+
+- `src/app/`: 16 public, private and dynamic route/page modules, 5 API route handlers, global layout/loading/CSS, robots and sitemap.
+- `src/components/`: 53 feature, layout, portal, modal, UI and data-adapter modules.
+- `src/lib/`: 14 server/client support modules for catalog data, contacts, database access, enquiries, SEO, store and team/portrait handling.
+- `src/data/hospitalData.ts`: seed hospital identity, departments, doctors, careers, articles, FAQs, packages, testimonials and TPA partners.
+- `scripts/`: Supabase setup/import, administrator setup, portal regression and SEO validation.
+- `docs/`: Supabase operations and the master development specification.
+- `supabase/hms.sql`: private `hms` PostgreSQL schema.
+
+Public routes currently implemented:
+
+- `/`, `/about`, `/gallery`, `/doctors`, `/specialities`, `/ivf`, `/contact`, `/blogs`, `/blogs/[slug]`, `/careers`, `/privacy`, `/terms`
+- `/admin`, `/admin/preview/[view]`, `/patient`, `/staff`
+- `/robots.txt`, `/sitemap.xml`
+
+API handlers currently implemented:
+
+- `POST /api/enquiry`
+- `POST /api/portal`
+- `GET /api/media/[id]`
+- `GET /api/portraits/[id]`
+- `GET /api/report/[id]`
+
+No routes or handlers beyond this inventory were found in `src/app/`.
+
+### Confirmed architecture
+
+- The public catalog is generated from seed data plus the latest eligible CMS revisions.
+- Netlify public rendering falls back to the bundled catalog when persistent storage is unavailable.
+- SQLite storage uses `.hms/hospital.sqlite` with WAL sidecars by default.
+- Supabase mode uses the server-side `pg` pool and the private `hms` schema.
+- Sessions are application-managed, HTTP-only, eight-hour cookies; account changes and password changes revoke sessions as implemented.
+- Public and private records are separated by role, department, assignment and patient visibility rules.
+- CMS revisions are request-time published data, not a shared HTML cache.
+- Private portrait originals and review URLs remain separate from public deployment assets.
+- Public CMS media is stored in `hms.media` and served by `/api/media/[id]`.
+- Protected reports are stored in `hms.records` and verified before PDF download.
+
+### Current content and release flags
+
+- The active seed doctor roster contains 23 active profiles: 13 consultants, 9 RMOs and 1 intensivist.
+- The directory is divided into Consultant Doctors, Resident Medical Officers and Intensivist / Critical Care Team.
+- Eleven active profiles permit booking; the other active profiles use contact-hospital actions until approved.
+- One archived Sumit Kumar profile remains in CMS history and must not be reused or reassigned.
+- The public portal currently shows 17 department/speciality listings derived from 9 centre entries and 8 speciality entries.
+- The homepage statistics still show `12` Clinical Departments & Specialities while the catalogue contains 17 listings. Reconcile this metric before release.
+- Gallery seed data contains 21 entries; 8 are featured on the homepage.
+- Six blog posts and four FAQ-style clinical/operational records are seed-backed.
+- Eleven TPA/insurance entries are active in seed data; MedSave remains inactive but retains a local asset.
+- IVF, awards, institutional leadership/vision/mission and management/clinical-staff CMS sections remain gated or awaiting approval.
+- Management and clinical-staff portraits are local-review assets unless separately approved and published.
+- Privacy and terms are CMS-backed but remain unapproved placeholders while legal text is empty.
+
+### Crawl findings requiring follow-up
+
+- The only explicit source TODO is the OPD phone sixth-digit uncertainty in `src/data/hospitalData.ts`.
+- Contact purposes and numbers are centrally controlled by `src/lib/contacts.ts`; every public contact must retain verification status.
+- Careers submissions are not persisted. The current UI prepares email/WhatsApp handoff only.
+- Appointment, callback, admission and contact forms store leads through `/api/enquiry`, but there is no automatic hospital notification or external HMS integration.
+- Lab report authentication and report ownership require final management approval and a verified data source.
+- Supabase configuration, remote schema preparation, account migration and live permissions remain unverified.
+- The default public rating (`4.8`, `1,200+`) and testimonials remain subject to live Google Profile and written approval checks.
+- Health package prices are not configured.
+- The local SQLite database, `.hms/`, private portrait originals and `.env*` files must remain outside Git and deployment tracing.
+- Footer social icons currently route to `/contact` and do not represent verified hospital social URLs.
+- The footer does not link privacy or terms, so legal routes are discoverable only if separately linked or known.
+- Browser validation evidence in this memory is based on simulated Chrome viewports; physical-device and cross-browser acceptance remains outstanding.
+
+### Scoped admin implementation · 19 December 2026
+
+- Added `src/types/adminSchema.ts` with field-for-field TypeScript contracts for the 13 administration tables.
+- Added standalone `supabase/admin_schema.sql` for future Mumbai/Supabase preparation. The SQL file was not executed, and no `.env*`, remote database or Supabase account was touched.
+- Added `src/lib/adminRepository.ts` as the SQLite-backed repository boundary for dashboard, bookings, enquiries, staff, roles, careers, applications, events and blogs.
+- Added `src/app/api/admin/route.ts` for authenticated local admin CRUD/list operations. Mutations write significant actions to `activity_logs`.
+- Replaced the authenticated `/admin` workspace with a responsive six-option interface: Dashboard, Enquiry Msg, Access Management, Patient Bookings, Announcements and Blogs.
+- Added local SQLite DDL for the 13 normalized tables and seed/compatible defaults in `src/lib/database.ts`.
+- `/api/enquiry` now separates website appointments into `patient_bookings` and other submissions into `enquiry_messages`; career and talent-pool public submissions persist through the local career application repository.
+- Supabase remains inactive. The repository boundary retains an explicit SQLite-to-`pg` swap TODO and will require adapter/signoff work before remote use.
+
+### Documentation consistency
+
+- `README.md` is a concise public feature overview and should not be used as the authority for implemented portal/CMS behavior.
+- `docs/fatma_hospital_master_project_development_specification.md` is a requirements and future-roadmap document, not evidence of implemented features.
+- `docs/supabase.md` is the operational runbook for PostgreSQL preparation and SQLite import.
+- `memory.md` is the workspace authority for verified implementation state, approval boundaries and historical verification evidence.
+
 **Status as of 2026-12-15 (IST)** · Fatma Hospital, Purnea. This file covers the local working tree, the last verified release and the approved scope. Inventory entries below describe seed content unless stated otherwise. Published CMS revisions can override it.
 
 | State | Scope |
 |---|---|
 | Last verified deployment | `main` at `c9d2c6c`. Public pages and assets loaded on Netlify. Persistent HMS services were unavailable at the last live check. |
-| Accepted and verified locally | UI/UX polish and Netlify resource optimizations. Changes remain uncommitted and undeployed. |
-| Phase 3A partially verified | SQLite works. Seoul pooler TLS passed. Supabase authentication, remote schema, permissions and persistence are blocked. |
+| Committed locally on `main` | Commits `7bc4148`, `b3f5725`, `0beb8dc`, and `8e3bb26` (current `HEAD`) are committed locally on `main` and remain undeployed. |
+| Phase 3A partially verified | SQLite works. `pg` (`^8.23.1`) and `@types/pg` are installed locally. Seoul pooler TLS passed. Supabase authentication, remote schema, permissions and persistence are blocked. |
 | Phases 3B and 3C implemented locally | CMS expansion and doctor controls passed isolated tests. New client content and roster changes await approval. |
-| Awaiting separate approval | Remote schema changes, migration, Phase 3D and later implementation, paid services, commits, pushes and deployment. |
+| Local build verification (2026-12-15) | Installed missing `pg` / `@types/pg` dependencies in `node_modules/`. `npm run typecheck`, `npm run lint`, and `npm run build` (24 routes) passed on `HEAD` (`8e3bb26`). |
+| Awaiting separate approval | Remote schema changes, migration, Phase 3D and later implementation, paid services, pushes and deployment. |
 
 **Next action:** Obtain the database password through secure local input, then perform read-only checks on the designated project. Keep SQLite selected until the target is verified and prepared. Continue collecting approved content. No production readiness claim is warranted.
 
 ### 2026 medical team · Local review, 15 December 2026
 
-The [directory](http://127.0.0.1:3123/doctors) and [homepage](http://127.0.0.1:3123/) now share 23 live local profiles. The [doctor CMS](http://127.0.0.1:3123/admin?tab=cms&section=DOCTORS) uses the existing section and IDs. This entry supersedes earlier roster sizes, credentials and carousel positions. All changes are local. HEAD at review was `0beb8dc`. No commit, push, deployment or remote database access was performed.
+The [directory](http://127.0.0.1:3123/doctors) and [homepage](http://127.0.0.1:3123/) now share 23 live local profiles. The [doctor CMS](http://127.0.0.1:3123/admin?tab=cms&section=DOCTORS) uses the existing section and IDs. This entry supersedes earlier roster sizes, credentials and carousel positions. The 23-doctor refactor was reviewed at `0beb8dc` and committed as `8e3bb26`. No push, deployment or remote database access was performed.
 
 - Verified 13 consultants from CONSULTANT LIST-2026.pdf and ten distinct clinicians from RMO List 2026.xlsx. Sheet 2 repeats Dr. Rajeev Kumar and Dr. Akhalaqur Rahman. Rajeev’s registration was blank on sheet 1 and present on sheet 2. Both sheets agree on names, qualifications, roles and councils. Comparing council/registration pairs in memory yielded 13 and 10 distinct pairs respectively with no cross-list overlap. No registration numbers, personal identifiers or source documents were saved in the project.
 - Dr. Kumar Sumit (MBBS, Intensivist) has separate ID `dr-kumar-sumit`, initials and contact-only eligibility. Archived Dr. Sumit Kumar (`dr-sumit-kumar`, MBBS, MD Anaesthesiology) lacks a matching registration reference in the project. Confirm identity with FH before any merge. No history or photograph was reassigned.
@@ -105,7 +210,7 @@ The previously pending production rebuild and portal regression run passed with 
 - `3a0f202` merged the public site and portal work on 2026-12-12. `df6d1a4` refined SEO and structured data. The production exception (digest `2977340932`) was reproducible with an unwritable SQLite path on both sides of the SEO change. The exact live stack was unavailable.
 - `54f08bc` separated Netlify public rendering from local SQLite. When production storage is unconfigured, the public catalog renders and storage-dependent APIs return HTTP 503. The newer patient-facing phone fallback is local.
 - `c9d2c6c` isolated development output in `.next-dev` from production `.next`. Previously a production build could clear active development CSS and JavaScript. Seven development assets stayed available before, during and after the concurrent build test.
-- Earlier deployment baseline was `c9d2c6cf369c5a7fa9a153d6241358fbef7bfd5e`. The previous review recorded `7bc4148`. Local HEAD at portrait cleanup was `b3f5725`. The branch is `main` with pending tracked and untracked changes and nothing staged. No fresh remote fetch or live request was made for this update.
+- Earlier deployment baseline was `c9d2c6cf369c5a7fa9a153d6241358fbef7bfd5e`. Subsequent local commits on `main` are `7bc4148` (contact/enquiry enhancements), `b3f5725` (`HeroCarousel`), `0beb8dc` (doctor images and portrait handling), and `8e3bb26` (23-doctor profile and directory refactor, current `HEAD`). Running `npm run build` updates `next-env.d.ts` between `./.next-dev/types/routes.d.ts` and `./.next/types/routes.d.ts`. Keep Git-ignored `.hms/`, `.env*`, and local portrait WebPs out of remote deployments until approved.
 - Last observed [Netlify deployment](https://fatma-hms.netlify.app/) after that push returned HTTP 200 for 19 page URLs. Two CSS, 26 JavaScript and 11 font assets passed. The public media probe returned the explicit storage-unavailable 503. No subsequent local work has been deployed. Preserve the entire working tree, including the new untracked files.
 
 ### Dr. Fatma’s review register
@@ -185,8 +290,12 @@ Package scripts:
 - `start`: `next start`
 - `lint`: `eslint .`
 - `typecheck` runs `tsc --noEmit`.
-- `npm run setup:admin` initializes the single `admin` account once per database and prints a generated password. Check the selected database first. Repeating setup does not reset an existing account. Use **My login credentials** at `/admin?tab=password` to set a personal login ID and password. The internal root ID stays stable. The login ID lives in settings, and saving revokes existing admin sessions. Never record credentials in project documentation.
+- `db:prepare`: `node scripts/supabase.mjs` (applies `supabase/hms.sql` to `SUPABASE_DB_URL`)
+- `db:import`: `node scripts/supabase.mjs --import-sqlite` (one-time transactional import from SQLite into an empty Supabase `hms` schema)
+- `setup:admin`: `node scripts/setup-admin.mjs` initializes the single `admin` account once per database and prints a generated password. Check the selected database first. Repeating setup does not reset an existing account. Use **My login credentials** at `/admin?tab=password` to set a personal login ID and password. The internal root ID stays stable. The login ID lives in settings, and saving revokes existing admin sessions. Never record credentials in project documentation.
+- Runtime dependencies (`package.json`): `next` `15.5.29`, `react` `^19.1.1`, `react-dom` `^19.1.1`, `lucide-react` `^0.468.0`, `pg` `^8.23.1` (plus `@types/pg` `^8.23.1` in devDependencies).
 - After a production build, `node scripts/check-portals.mjs` starts a temporary server with a separate database and tests role management, record visibility, report access, publishing and account revocation.
+- `node scripts/check-seo.mjs [baseUrl]` verifies `/robots.txt`, `/sitemap.xml`, canonical URLs, Open Graph/Twitter metadata, `noindex` headers/tags on portal and unpublished legal routes, and JSON-LD `@graph` types against a running server.
 
 ### Merged public website and portal changes
 
@@ -298,19 +407,31 @@ Configured rating presentation:
 | Route | Implementation | Purpose |
 |---|---|---|
 | `/` | `src/app/page.tsx` | Main homepage |
-| `/about` | `src/app/about/page.tsx` | Hospital overview, accreditation, infrastructure, and OPD CTA |
-| `/gallery` | `src/app/gallery/page.tsx` | Filterable hospital gallery and image viewer |
-| `/doctors` | `src/app/doctors/page.tsx` | Searchable 23-doctor local directory in three groups |
+| `/about` | `src/app/about/page.tsx` | Hospital overview, leadership, teams, awards, infrastructure, and OPD CTA |
+| `/gallery` | `src/app/gallery/page.tsx` | Filterable hospital gallery (21 photos) and image lightbox |
+| `/doctors` | `src/app/doctors/page.tsx` | Searchable 23-doctor local directory in three groups (`ItemList` JSON-LD) |
 | `/specialities` | `src/app/specialities/page.tsx` plus layout | Eight interactive speciality detail panels |
-| `/contact` | `src/app/contact/page.tsx` | Contact information, map and enquiry submission |
+| `/ivf` | `src/app/ivf/page.tsx` | Detailed IVF & Fertility Care page (returns 404 unless `ivf.published` is true) |
+| `/contact` | `src/app/contact/page.tsx` | Contact information, on-demand map, and enquiry submission |
 | `/blogs` | `src/app/blogs/page.tsx` | Searchable/category-filtered health article listing |
-| `/blogs/[slug]` | `src/app/blogs/[slug]/page.tsx` | Article resolved from published content |
+| `/blogs/[slug]` | `src/app/blogs/[slug]/page.tsx` | Article resolved from published content (`BlogPosting` + `BreadcrumbList` JSON-LD) |
 | `/careers` | `src/app/careers/page.tsx` | Searchable roles, application modal, and talent pool |
-| `/privacy` | `src/app/privacy/page.tsx` | Explicitly marked draft privacy placeholder |
-| `/terms` | `src/app/terms/page.tsx` | Explicitly marked draft terms placeholder |
-| `/admin` | `src/app/admin/page.tsx` | Central administration, roles, accounts, operations and CMS |
-| `/patient` | `src/app/patient/page.tsx` | Personal records and appointment requests |
-| `/staff` | `src/app/staff/page.tsx` | Assigned role determines available modules |
+| `/privacy` | `src/app/privacy/page.tsx` | CMS-backed privacy page or draft placeholder (`noindex` while CMS text is empty) |
+| `/terms` | `src/app/terms/page.tsx` | CMS-backed terms page or draft placeholder (`noindex` while CMS text is empty) |
+| `/admin` | `src/app/admin/page.tsx` | Central administration, roles, accounts, operations and Website CMS (`noindex`) |
+| `/admin/preview/[view]` | `src/app/admin/preview/[view]/page.tsx` | Authenticated local draft preview for `home`, `doctors`, and `about` (`noindex`) |
+| `/patient` | `src/app/patient/page.tsx` | Personal records and appointment requests (`noindex`) |
+| `/staff` | `src/app/staff/page.tsx` | Assigned role determines available modules (`noindex`) |
+| `/robots.txt` | `src/app/robots.ts` | Crawler directives and sitemap link |
+| `/sitemap.xml` | `src/app/sitemap.ts` | Dynamic XML sitemap across public routes and published blogs/legal pages |
+
+API route handlers (`src/app/api/`):
+
+- `POST /api/enquiry` (`src/app/api/enquiry/route.ts`): Stores `Appointment`, `Admission`, `Callback`, and `Contact` leads in `hms.records` (`kind='leads'`), validates doctor/department booking eligibility, and returns `{ id: "FH-..." }`.
+- `POST /api/portal` (`src/app/api/portal/route.ts`): Handles login/logout, role CRUD, account CRUD, password/admin-login changes, media upload (`<= 5 MB`), CMS draft/publish/restore/cancel, and operational record creation/updates.
+- `GET /api/media/[id]` (`src/app/api/media/[id]/route.ts`): Serves public CMS-uploaded images from `hms.media` (`Cache-Control: public,max-age=86400`).
+- `GET /api/portraits/[id]` (`src/app/api/portraits/[id]/route.ts`): Serves local `.hms/portraits/` WebPs only to authenticated staff/admins with `cms.<group>` permission during `localReview` (`private, no-store`).
+- `GET /api/report/[id]` (`src/app/api/report/[id]/route.ts`): Serves protected patient PDFs from `hms.records` after verifying session and `visible(actor, entry)` (`private,no-store`).
 
 ### Merge verification on 2026-12-12
 
@@ -560,33 +681,33 @@ Blog behavior:
 ### `BrandEmblem.tsx`
 
 - Shared Next.js `Image` logo component.
-- Uses `/images/fatma_hospital_logo.webp`.
+- Uses `/images/fatma_logo.webp` (`width={220}`, `height={60}`, responsive `sizes`).
 
 ### `Footer.tsx`
 
-- Light-slate enterprise footer with hospital brand, trust pills, social/route actions, departments, quick links, contact cards, OPD schedule, map preview, and legal links.
-- Uses `/images/Fatma_Hospital.webp` as a lazy reflection/background image.
-- Floating desktop call and WhatsApp dock.
+- Light-slate enterprise footer with hospital brand, trust pills, social/route actions, 17 `centreListings` links (`/#centre-<id>`), quick links (Doctors Directory, Gallery, Careers, Health Blog, Health Packages, Admission Enquiry, Patient Testimonials, FAQs), OPD schedule, map preview, and `/staff` login button.
+- Uses `/images/Fatma_Hospital.webp` as a lazy reflection/background image (`quality={55}`).
+- Floating desktop call and WhatsApp dock (hidden when `phone` / `whatsapp` are disabled in CMS).
 - Social icon links currently route to `/contact` rather than distinct social URLs.
-- Includes careers, blog, privacy, terms, staff login, emergency, and contact actions.
+- Legal links (`/privacy`, `/terms`) are not currently linked in the footer.
 
 ### `PageHero.tsx`
 
-- Shared responsive architectural sub-header for About, Doctors, Specialities, Contact, Blogs, Careers, Privacy, and Terms.
+- Shared responsive architectural sub-header for About, Doctors, Specialities, Contact, Blogs, Careers, Privacy, and Terms. (Gallery uses a dedicated header block in `src/app/gallery/page.tsx`.)
 - Includes eyebrow, title, subtitle, breadcrumb, contextual address/helpline actions, and variant-specific side panels.
 
 ## 8. Homepage Components
 
-### `HeroSection.tsx`
+### `HeroSection.tsx` & `HeroCarousel.tsx`
 
-- Accreditation callout, main consultation image, appointment and story actions.
-- Quick actions cover Admission Enquiry, Book OPD Appointment, Health Packages and Online Lab Reports.
-- The story link goes to the hospital introduction. Image and alt text come from the CMS.
+- Accreditation callout, CMS-driven heading/accent, `HeroCarousel` (5 slides: CMS `hero`/`heroAlt` plus `hero-smile`, `consultation-hero`, `infrastructure`, `happy-journey-home` under `/images/home_hero/`, with play/pause, touch swipe, Left/Right keys, IntersectionObserver pause, and reduced-motion support).
+- Appointment and story actions (`#open-appointment` fallback fragment for pre-hydration taps; `#about` story anchor).
+- Quick actions cover Admission Enquiry (`#open-admission`), Book OPD Appointment (`#open-appointment`), Health Packages (`#health-packages`), and Online Lab Reports (`/patient?tab=reports`).
 
 ### `AboutTrustSection.tsx`
 
-- Hospital overview and exterior image.
-- Four trust cards/milestones for accreditation, patient safety, trauma, and 24/7 service.
+- Server component reading `hospitalImages`, `institution`, `awards`, and `hospitalMilestones` via `site()`.
+- Hospital overview, exterior image, `LeadershipMessages`, published `vision`/`mission` cards, `Awards`, and four milestone cards.
 
 ### Homepage carousel measurements
 
@@ -649,10 +770,14 @@ The doctors baseline included the updated Centres of Excellence carousel. Both m
 - Package enquiry opens the shared appointment modal and includes the selected package name.
 - Prices are not configured.
 
+### `HospitalGallery.tsx`
+
+- Renders the homepage "Inside Fatma Hospital" grid using the 8 `featured` entries from `GALLERY_IMAGES` (with `GalleryImageCard` and `GalleryLightbox`) and links to `/gallery` (`View All 21 Photos`).
+
 ### `TestimonialsAndTPA.tsx`
 
 - Google rating summary and configured testimonials.
-- Carousel controls for testmonials.
+- Uses `CarouselControls` with `responsive` mode and keyboard Left/Right/Home/End scrolling.
 
 ### `HealthBlogPreview.tsx`
 
@@ -678,20 +803,27 @@ The doctors baseline included the updated Centres of Excellence carousel. Both m
 ### About
 
 - `src/app/about/page.tsx`
-- Exterior hospital image.
-- Accreditation and quality copy.
-- Infrastructure list: trauma centre, ICU, Level-2 NICU, dialysis, modular operating theatre.
-- Teal OPD CTA.
+- Campus image (`/images/Fatma_Hospital.webp`), `LeadershipMessages`, Mission/Vision/Core Values cards (merging published CMS `institution` overrides), Medical Leadership (`dr-md-tanweer-alam` & `dr-nikhat-fatma` resolved from `DOCTORS`), `TeamSection` (`Leadership & Management Team` & `Clinical Support Team`), `Awards`, 6 infrastructure cards (trauma centre, ICU, Level-2 NICU, 24-hour dialysis, modular OT, 24/7 diagnostics & pharmacy), `/gallery` links, and OPD CTA.
+
+### Gallery
+
+- `src/app/gallery/page.tsx` + `src/components/gallery/` (`GalleryBrowser.tsx`, `GalleryImageCard.tsx`, `GalleryLightbox.tsx`).
+- Displays 21 entries from `GALLERY_IMAGES` with category tabs (`All`, `Critical Care & Wards`, `Diagnostics & Imaging`, `Reception & Campus`) and keyboard-accessible lightbox (`Escape`, `ArrowLeft`, `ArrowRight`).
+
+### IVF
+
+- `src/app/ivf/page.tsx` + `FertilityHighlight` in `src/components/about/HospitalContent.tsx`.
+- Gated by `ivf.published` in CMS (returns `notFound()` when unpublished); displays treatment, consultation process, responsibilities, partner logo/image, and OPD booking CTA.
 
 ### Doctors
 
 - `DoctorsPageClient.tsx`
-- Search by name or qualification.
+- Search by name, specialty (handles `anaest`/`anest` spelling), qualification, `rmo` (for `resident`), or `critical care` (for `intensivist`).
 - Common search and specialty filtering. Employment and service classifications are internal only.
 - Reset and empty states.
-- 12 responsive cards.
+- 23 active directory cards grouped into three `medicalTeams` sections (`Consultant Doctors`, `Resident Medical Officers`, `Intensivist / Critical Care Team`).
 - Local portrait images or monogram fallback.
-- Preselects doctor in the shared OPD modal.
+- Preselects doctor in the shared OPD modal when `onlineBooking` is enabled, or links to `/contact`.
 
 ### Specialities
 
@@ -787,7 +919,7 @@ Global design values:
 - Emergency red: `#DC2626`
 - Standard borders: slate-200
 
-Key global CSS utilities:
+Key global CSS utilities (`src/app/globals.css`):
 
 - `.font-display`
 - `.font-numeric`
@@ -795,12 +927,13 @@ Key global CSS utilities:
 - `.btn-primary`
 - `.btn-secondary`
 - `.form-label`
-- `.form-control`
-- `.section-wrap`
+- `.form-control`, `.search-control`
+- `.section-wrap`, `.section-space`, `.section-compact`, `.hero-space`, `.dialog-panel`
 - `.no-scrollbar`
 - `.eyebrow`
 - `.quick-action`
 - `.section-title`
+- `.centre-track`, `.centre-icon`, `.centre-arrow`, `.centre-actions`
 - `.animate-fadeIn`
 - `.animate-modalIn`
 
@@ -828,27 +961,18 @@ Motion:
 
 Used main image references:
 
-- About: `/images/fatma_hospital_front.webp`
-- Hero: `/images/fatma-consultation.png`
-- Root favicon: `/images/fatma_hospital_logo.webp`
+- About section (homepage): `/images/fatma_hospital_front.webp`
+- About page (`/about`): `/images/Fatma_Hospital.webp`
+- Hero default (`hospitalImages.hero`): `/images/home_hero/fatma-hospital-entrance.webp` (`HeroCarousel` also cycles `fatma-hospital-hero-smile.webp`, `fatma-hospital-consultation-hero.webp`, `fatma-hospital-infrastructure.webp`, and `fatma-hospital-happy-journey-home.webp`; `Fatma Hospital Entrance and Ambulance.png` source asset is also in `public/images/home_hero/`)
+- Consultation fallback (`hospitalImages.consultation`): `/images/fatma-consultation.png`
+- Navbar / Footer logo (`BrandEmblem.tsx`): `/images/fatma_logo.webp`
+- Root favicon & JSON-LD hospital logo: `/images/fatma_hospital_logo.webp`
 - Footer reflection: `/images/Fatma_Hospital.webp`
 
-### Doctor portraits
+### Doctor, management & clinical-staff portraits
 
-The 12 historical PNGs are under `/images/assets/doctor/`:
-
-- `dr_md_tanweer_alam.png`
-- `dr_nikhat_fatma.png`
-- `dr_manoj_gupta.png`
-- `dr_om_prakash_bharti.png`
-- `dr_shayam_kishor.png`
-- `dr_nishit_anand.png`
-- `dr_nikhil_arya.png`
-- `dr_sp_jha.png`
-- `dr_sumit_kumar.png`
-- `dr_akhalaquar_rahman.png`
-- `dr_rajeev_kumar.png`
-- `dr_amitabh_chakravarti.png`
+- 12 historical PNGs under `/images/assets/doctor/` (including archived `dr_sumit_kumar.png`).
+- 20 locally processed, Git-ignored 800 × 800 WebPs (13 under `public/images/assets/doctor/`, 6 under `public/images/management/`, 1 under `public/images/clinical-staff/`) resolved via `src/lib/localPortraits.ts` when `localReview` is active, with protected backups in `.hms/portraits/` served only via `/api/portraits/[id]`.
 
 ### Department/speciality images
 
@@ -877,11 +1001,13 @@ The homepage `Gallery` visibility setting controls both the featured section and
 ### `next.config.ts`
 
 - React strict mode enabled.
+- `headers()` sets `X-Robots-Tag: noindex, nofollow` and `Cache-Control: private, no-store` on `/admin`, `/admin/preview/:path*`, `/api/portraits/:path*`, `/staff`, `/patient`, `/api/report/:path*`, `/api/portal`, and `/api/enquiry`.
 - Temporary redirects map `/portal/admin` to `/admin` and `/portal/patient` to `/patient`.
+- `outputFileTracingExcludes` excludes `./.hms/portraits/**/*` from all traced bundles.
 - `outputFileTracingRoot` set to `process.cwd()`.
 - Allows remote Unsplash images.
 - Optimizes Lucide package imports.
-- Responsive Next Image widths match card and photo slots. Development uses `.next-dev` and production uses `.next`. Both are ignored by Git.
+- Responsive Next Image widths (`qualities: [55, 75]`, custom `imageSizes` and `deviceSizes`) match card and photo slots. Development uses `.next-dev` (`PHASE_DEVELOPMENT_SERVER`) and production uses `.next`. Both are ignored by Git.
 
 ### `tailwind.config.ts`
 
@@ -907,20 +1033,25 @@ The homepage `Gallery` visibility setting controls both the featured section and
 - Uses Next core-web-vitals and Next TypeScript compatibility.
 - Ignores `.hms`, `.next`, `.next-dev`, `node_modules` and `next-env.d.ts`.
 
-### Other root files
+### Other root, docs, scripts & schema files
 
 - `postcss.config.js`: PostCSS plugins for the Tailwind build.
-- `next-env.d.ts`: Next.js TypeScript declarations.
+- `next-env.d.ts`: Next.js TypeScript declarations (tracks `.next` or `.next-dev` route types).
 - `global.d.ts`: declares CSS module imports for TypeScript.
 - `tsconfig.tsbuildinfo`: generated incremental build cache; not source.
-- `README.md`: current route and feature overview.
+- `netlify.toml`: Netlify build ignore rule skipping documentation-only commits (`README.md`, `memory.md`, `docs/**/*.md`).
+- `.env.example`: template for `HMS_DATABASE`, `SUPABASE_DB_URL`, `SUPABASE_DB_CA`, and `SITE_URL`.
+- `README.md`: earlier route and feature overview (predates later portal/SQLite/23-doctor updates).
+- `docs/supabase.md`: Supabase PostgreSQL setup, import, and rollback runbook.
 - `docs/fatma_hospital_master_project_development_specification.md`: comprehensive future roadmap/specification from December 2026.
+- `supabase/hms.sql`: PostgreSQL `hms` schema (`settings`, `bootstrap`, `roles`, `users`, `sessions`, `attempts`, `audit`, `revisions`, `media`, `records`) and indexes.
+- `scripts/`: `setup-admin.mjs`, `supabase.mjs`, `check-portals.mjs`, and `check-seo.mjs`.
 
-## 14. Component Inventory
+## 14. Component and Module Inventory
 
-### App routes
+### App & API routes
 
-- `src/app/layout.tsx`
+- `src/app/layout.tsx`, `src/app/loading.tsx`, `src/app/globals.css`
 - `src/app/page.tsx`
 - `src/app/about/page.tsx`
 - `src/app/blogs/page.tsx`
@@ -928,29 +1059,44 @@ The homepage `Gallery` visibility setting controls both the featured section and
 - `src/app/careers/page.tsx`
 - `src/app/contact/page.tsx`
 - `src/app/gallery/page.tsx`
+- `src/app/ivf/page.tsx`
 - `src/app/doctors/page.tsx`
 - `src/app/privacy/page.tsx`
 - `src/app/terms/page.tsx`
-- `src/app/specialities/layout.tsx`
-- `src/app/specialities/page.tsx`
-- `src/app/admin/page.tsx`
+- `src/app/specialities/layout.tsx`, `src/app/specialities/page.tsx`
+- `src/app/admin/page.tsx`, `src/app/admin/preview/[view]/page.tsx`
 - `src/app/patient/page.tsx`
 - `src/app/staff/page.tsx`
+- `src/app/robots.ts`, `src/app/sitemap.ts`
+- `src/app/api/enquiry/route.ts`
+- `src/app/api/media/[id]/route.ts`
+- `src/app/api/portal/route.ts`
+- `src/app/api/portraits/[id]/route.ts`
+- `src/app/api/report/[id]/route.ts`
+
+### Server, data & utility modules (`src/data/` & `src/lib/`)
+
+- `src/data/hospitalData.ts`
+- `src/lib/catalog.ts`, `src/lib/validate.ts`, `src/lib/contacts.ts`
+- `src/lib/database.ts`, `src/lib/connection.mjs`, `src/lib/connection.d.mts`, `src/lib/store.ts`
+- `src/lib/doctorServices.ts`, `src/lib/localPortraits.ts`, `src/lib/portraitReview.ts`, `src/lib/teamDefaults.ts`, `src/lib/teamProfiles.ts`
+- `src/lib/seo.ts`, `src/lib/centreHref.ts`, `src/lib/enquiry.ts`, `src/lib/site-context.tsx`
 
 ### Active portal code and legacy demos
 
-The routes use `src/components/Portal.tsx`. The older dashboard components and sample records listed below remain in the tree. Only the shared permission definitions and initial role templates from `permissions.ts` feed the current authorization system.
+The active routes use `src/components/Portal.tsx`, `src/components/portal.css`, and `src/components/Editor.tsx`. The older client-only dashboard components and sample records listed below remain in the tree. Only the shared permission definitions and initial role templates from `permissions.ts` feed the current authorization system.
 
 - `src/components/portal/admin/` contains `AdminDashboard.tsx`, `AdminSections.tsx`, `adminDashboardData.ts`, and `permissions.ts`.
 - `src/components/portal/patient/` contains `PatientDashboard.tsx` and `patientDashboardData.ts`.
 - `src/components/staff/` contains `StaffDashboard.tsx`, `StaffPanels.tsx`, and `staffDemoData.ts`.
 
-### Layout
+### Layout & SEO
 
 - `BrandEmblem.tsx`
 - `Footer.tsx`
 - `Navbar.tsx`
 - `TopUtilityBar.tsx`
+- `StructuredData.tsx`
 
 ### Home
 
@@ -961,22 +1107,18 @@ The routes use `src/components/Portal.tsx`. The older dashboard components and s
 - `FaqSection.tsx`
 - `HealthBlogPreview.tsx`
 - `HealthPackages.tsx`
+- `HeroCarousel.tsx`
 - `HeroSection.tsx`
+- `HospitalGallery.tsx`
 - `HospitalStatsBar.tsx`
 - `InsuranceAndTPA.tsx`
 - `TestimonialsAndTPA.tsx`
-- `HospitalGallery.tsx`
 
 ### Feature pages
 
 - `src/components/gallery/` contains `GalleryBrowser.tsx`, `GalleryImageCard.tsx` and `GalleryLightbox.tsx`.
-
-- `components/about/AppointmentCta.tsx`
-- `components/blogs/BlogArticleCard.tsx`
-- `components/blogs/BlogDetailClient.tsx`
-- `components/blogs/BlogsPageClient.tsx`
-- `components/blogs/blogPostUtils.ts`
-- `components/blogs/blogTypes.ts`
+- `components/about/`: `AppointmentCta.tsx`, `HospitalContent.tsx`, `TeamSection.tsx`
+- `components/blogs/`: `BlogArticleCard.tsx`, `BlogDetailClient.tsx`, `BlogsPageClient.tsx`, `blogPostUtils.ts`, `blogTypes.ts`
 - `components/careers/CareersPageClient.tsx`
 - `components/contact/ContactPageClient.tsx`
 - `components/doctors/DoctorsPageClient.tsx`
@@ -986,6 +1128,8 @@ The routes use `src/components/Portal.tsx`. The older dashboard components and s
 
 - `CarouselControls.tsx`
 - `DepartmentBanner.tsx`
+- `departmentIcons.ts`
+- `EnquiryFallback.tsx`
 - `MotionPrimitives.tsx`
 - `PageHero.tsx`
 - `HmsModals.tsx` manages dialog state and focus. It loads `ModalForms.tsx` on demand for appointments and admission enquiries.
@@ -1027,7 +1171,8 @@ Earlier content checks still requiring approval:
 
 Implementation gaps:
 
-- Hiding FAQs in the CMS can leave the footer link without a target.
+- Hiding FAQs in the CMS can leave the footer `#faq` link without a target.
+- `Footer.tsx` does not currently render links to `/privacy` or `/terms`.
 - Complete cross-browser and physical-device testing. The responsive checks used simulated Chrome viewports.
 - Footer social icons do not point to distinct verified social URLs.
 - No careers backend or resume upload/storage exists.
@@ -1080,3 +1225,25 @@ These routes do not exist now.
 - `docs/fatma_hospital_master_project_development_specification.md` is a future architecture and requirements specification, not proof of implemented features.
 - This `memory.md` supersedes older repository notes but should be updated whenever routes, datasets, components, assets, legal content, or integrations change.
 - Check `src/` and hospital-approved source facts, not only documentation, when they disagree.
+
+## 18. Supabase Admin Migration · 19 December 2026
+
+The local worktree now contains the Next.js 15 Supabase Auth and administration migration. This supersedes the earlier SQLite-backed admin status above; it does not mean the production Supabase project has been migrated, seeded, or tested.
+
+- Added `@supabase/supabase-js`, `@supabase/ssr`, and `server-only`. `.env.example` documents `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (with the anon-key fallback), and server-only `SUPABASE_SERVICE_ROLE_KEY`. Existing `.env` values were not printed or edited.
+- Added browser, async-cookie server, service-role, and middleware clients under `src/lib/supabase/`; the service-role module is marked `server-only`. `src/middleware.ts` refreshes auth using `getUser()`, gates admin routes and login, excludes static assets, and sets private/noindex headers.
+- `/admin` now requires an active staff row and Supabase role permissions, uses the email/password login, and exposes the six requested sections. Its admin API/repository supports dashboard, enquiries, bookings, staff/roles, careers/applications, events and blogs with server permission checks and activity logging. `/admin/preview` now uses authenticated bundled data rather than the SQLite repository.
+- `/api/enquiry` validates submissions and writes website bookings, enquiries, and career applications via the server-only Supabase client. `career_applications.current_role` is quoted in the local schema and explicitly selected in repository queries.
+- The root layout now initializes public pages from the bundled catalog; persisted public content retains a logged bundled-data fallback. This removes SQLite initialization from the `/admin` request path while keeping local SQLite code available to the separate legacy portal routes.
+- Added `scripts/seed-supabase.mjs` and `npm run seed:supabase`. The script reads canonical departments, doctors (including the archived profile), six career openings and six blogs from `hospitalData.ts`; it never seeds roles, permissions or staff. Data extraction was locally checked for duplicate IDs and missing department references. **The script was not run against Supabase**; no remote reads or writes were performed.
+- Verification on this worktree: `npm run typecheck`, `npm run lint`, `npm run build`, and `node --check scripts/seed-supabase.mjs` passed. The browser check of unauthenticated `/admin` returned the expected `/admin/login` redirect with `X-Robots-Tag` and `Cache-Control` headers; no console/page errors appeared on the login page. The development “1 Issue” badge was not reproduced, and its historical root cause is not confirmed. Removing the old SQLite-backed root-layout path and Portal admin screen addresses the most likely source, but an authenticated runtime check requires a provisioned Supabase staff account.
+- Confirmed no direct SQLite/store/database/legacy Portal imports remain in `src/app/admin`, `src/app/api/enquiry`, the new admin components, or `src/lib/adminRepository.ts`. Separate `/staff`, `/patient`, and `/api/portal` legacy flows still use their existing local portal system and were not migrated by this scope.
+- The development server used for browser validation was stopped. Port 3001 is closed; the previously requested localhost port 3000 was also found listening and closed.
+
+Before release, run the seed script only after confirming the target project and reviewing the upserted content. Validate Supabase permissions/RLS joins and exercise sign-in, staff provisioning, CRUD, and public submissions against an approved non-production project. The live schema, live staff account, and Supabase authorization behavior remain unverified.
+
+### Admin access permission failure · 19 December 2026
+
+- The reported `/admin` runtime error is PostgreSQL table-ACL denial for `public.staff_users`, not a React hydration failure. The local environment key was checked without displaying it; it is a JWT whose role claim is `service_role`.
+- The local admin schema grants `service_role` access, but local SQL does not update the existing live database. Added `supabase/admin_grants.sql` as a narrow, repeatable grant patch for only the 13 admin tables and `v_admin_dashboard_stats`. It grants nothing to `anon` or `authenticated`.
+- The grant patch was **not run remotely**. Apply it in the confirmed Supabase project's SQL Editor, then reload `/admin`. The page now shows a clear access-unavailable message rather than the raw Next.js runtime error if the lookup still fails.

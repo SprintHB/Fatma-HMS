@@ -241,7 +241,15 @@ export async function published(now = Date.now()) {
 }
 // An installation without a CMS uses the same catalog as a new database
 // with zero revisions. Never discard errors from a configured database.
-export const site = cache(async () => (publicOnly ? catalog() : published()));
+export const site = cache(async () => {
+  if (publicOnly) return catalog();
+  try {
+    return await published();
+  } catch (error) {
+    console.error("Published site content is unavailable; using bundled hospital data.", error);
+    return catalog();
+  }
+});
 
 export function unavailableService() {
   if (publicOnly) {

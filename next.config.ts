@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       "/admin",
+      "/admin/:path*",
       "/admin/preview/:path*",
       "/api/portraits/:path*",
       "/staff",

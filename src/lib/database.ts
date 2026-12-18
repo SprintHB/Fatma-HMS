@@ -25,6 +25,26 @@ function openLocal() {
  CREATE TABLE IF NOT EXISTS revisions(id INTEGER PRIMARY KEY,section TEXT,content TEXT,author TEXT,at INTEGER,live INTEGER);
  CREATE TABLE IF NOT EXISTS media(id TEXT PRIMARY KEY,name TEXT,mime TEXT,body BLOB);
  CREATE TABLE IF NOT EXISTS records(id TEXT PRIMARY KEY,kind TEXT,patient TEXT,dept TEXT,owner TEXT,assigned TEXT,detail TEXT,status TEXT,at INTEGER,file BLOB);
+ CREATE TABLE IF NOT EXISTS roles(id TEXT PRIMARY KEY,slug TEXT UNIQUE,name TEXT,description TEXT,is_system INTEGER,created_at TEXT,updated_at TEXT);
+ CREATE TABLE IF NOT EXISTS permissions(id TEXT PRIMARY KEY,code TEXT UNIQUE,module TEXT,description TEXT);
+ CREATE TABLE IF NOT EXISTS role_permissions(role_id TEXT,permission_id TEXT,PRIMARY KEY(role_id,permission_id));
+ CREATE TABLE IF NOT EXISTS staff_users(id TEXT PRIMARY KEY,auth_user_id TEXT,role_id TEXT,staff_code TEXT UNIQUE,full_name TEXT,email TEXT,phone TEXT,designation TEXT,is_active INTEGER,last_login_at TEXT,created_at TEXT,updated_at TEXT);
+ CREATE TABLE IF NOT EXISTS activity_logs(id TEXT PRIMARY KEY,actor_id TEXT,module TEXT,action TEXT,target_table TEXT,target_id TEXT,metadata TEXT,created_at TEXT);
+ CREATE TABLE IF NOT EXISTS departments(id TEXT PRIMARY KEY,slug TEXT UNIQUE,name TEXT,is_bookable INTEGER,is_active INTEGER,display_order INTEGER,created_at TEXT);
+ CREATE TABLE IF NOT EXISTS doctors(id TEXT PRIMARY KEY,slug TEXT UNIQUE,department_id TEXT,full_name TEXT,qualifications TEXT,specialty_label TEXT,role_badge TEXT,opd_schedule TEXT,portrait_url TEXT,online_booking_enabled INTEGER,is_active INTEGER,display_order INTEGER,created_at TEXT,updated_at TEXT);
+ CREATE TABLE IF NOT EXISTS patient_bookings(id TEXT PRIMARY KEY,booking_ref TEXT UNIQUE,patient_name TEXT,patient_phone TEXT,patient_email TEXT,patient_age INTEGER,patient_gender TEXT,department_id TEXT,doctor_id TEXT,preferred_date TEXT,preferred_slot TEXT,confirmed_date TEXT,confirmed_slot TEXT,booking_source TEXT,status TEXT,patient_notes TEXT,staff_remarks TEXT,dpdp_consent INTEGER,consent_at TEXT,created_by_staff_id TEXT,confirmed_by_staff_id TEXT,confirmed_at TEXT,created_at TEXT,updated_at TEXT,updated_revision INTEGER DEFAULT 0);
+ CREATE TABLE IF NOT EXISTS enquiry_messages(id TEXT PRIMARY KEY,reference_code TEXT UNIQUE,enquiry_type TEXT,sender_name TEXT,sender_phone TEXT,sender_email TEXT,preferred_callback_time TEXT,department_id TEXT,message TEXT,dpdp_consent INTEGER,status TEXT,assigned_to_staff_id TEXT,internal_notes TEXT,resolved_at TEXT,created_at TEXT,updated_at TEXT);
+ CREATE TABLE IF NOT EXISTS career_openings(id TEXT PRIMARY KEY,slug TEXT UNIQUE,title TEXT,category TEXT,department_name TEXT,qualification TEXT,experience_range TEXT,shift_type TEXT,location TEXT,summary TEXT,responsibilities TEXT,status TEXT,application_deadline TEXT,created_by_staff_id TEXT,published_at TEXT,created_at TEXT,updated_at TEXT);
+ CREATE TABLE IF NOT EXISTS career_applications(id TEXT PRIMARY KEY,application_ref TEXT UNIQUE,opening_id TEXT,is_talent_pool INTEGER,applicant_name TEXT,applicant_phone TEXT,applicant_email TEXT,current_role TEXT,experience_years INTEGER,resume_url TEXT,cover_note TEXT,status TEXT,reviewed_by_staff_id TEXT,hr_notes TEXT,created_at TEXT,updated_at TEXT);
+ CREATE TABLE IF NOT EXISTS events(id TEXT PRIMARY KEY,slug TEXT UNIQUE,title TEXT,event_type TEXT,summary TEXT,description TEXT,banner_image_url TEXT,venue TEXT,starts_at TEXT,ends_at TEXT,is_featured INTEGER,status TEXT,created_by_staff_id TEXT,published_at TEXT,created_at TEXT,updated_at TEXT);
+ CREATE TABLE IF NOT EXISTS blogs(id TEXT PRIMARY KEY,slug TEXT UNIQUE,title TEXT,category TEXT,summary TEXT,read_time TEXT,cover_image_url TEXT,author_doctor_id TEXT,key_takeaways TEXT,content_sections TEXT,status TEXT,created_by_staff_id TEXT,updated_by_staff_id TEXT,published_at TEXT,created_at TEXT,updated_at TEXT);
+ CREATE INDEX IF NOT EXISTS idx_patient_bookings_status ON patient_bookings(status);
+ CREATE INDEX IF NOT EXISTS idx_patient_bookings_date ON patient_bookings(preferred_date);
+ CREATE INDEX IF NOT EXISTS idx_enquiry_status ON enquiry_messages(status);
+ CREATE INDEX IF NOT EXISTS idx_activity_created ON activity_logs(created_at DESC);
+ CREATE INDEX IF NOT EXISTS idx_career_status ON career_openings(status);
+ CREATE INDEX IF NOT EXISTS idx_events_status ON events(status);
+ CREATE INDEX IF NOT EXISTS idx_blogs_status ON blogs(status);
  INSERT OR IGNORE INTO users SELECT 'admin','System Administrator',hash,'root','',1 FROM bootstrap;
 `);
 
