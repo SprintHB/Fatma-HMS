@@ -1,3 +1,5 @@
+import { awardTemplate, verifiedAward } from "./awards";
+import { educationCopy } from "./ivfEducation";
 import { feedbackTemplate, publicFeedback } from "./feedback";
 import { ivfCopy, ivfIssue } from "./ivf";
 import * as seed from "@/data/hospitalData";
@@ -34,16 +36,14 @@ export const defaults = {
   clinicalStaff,
   management,
   ivf: {
+    education: educationCopy(), educationApproved: false,
     heading: "", consultation: "", guidance: "", referral: "",
     image: "", imageAlt: "", doctorId: "",
     published: false, overview: "", associatedCentre: "", logo: "",
     treatment: "", consultationProcess: "", hospitalResponsibilities: "",
     partnerResponsibilities: "", appointmentCTA: "",
   },
-  awards: [{
-    published: false, title: "", recipients: "", issuingOrganization: "",
-    year: "", description: "", photos: [] as string[],
-  }],
+  awards: [awardTemplate],
   institution: {
     vision: { published: false, text: "" },
     mission: { published: false, text: "" },
@@ -108,6 +108,10 @@ function legacyFields(id: string) {
 export function upgrade(section: Section, value: unknown) {
   if ((section === "management" || section === "clinicalStaff") && Array.isArray(value))
     return value.map(p => ({ archived: false, ...p }));
+  if (section === "awards" && Array.isArray(value))
+    return value.map(item => ({ ...awardTemplate, ...item }));
+  if (section === "BLOG_POSTS" && Array.isArray(value))
+    return value.map(post => ({ ...post, coverImage: seed.resolveBlogCover(post.coverImage) }));
   if (section === "testimonials" && Array.isArray(value))
     return value.map(item => Object.fromEntries(Object.entries(feedbackTemplate).map(([key, fallback]) =>
       [key, item?.[key] ?? fallback])));
@@ -128,8 +132,15 @@ export function upgrade(section: Section, value: unknown) {
     }));
   if (section === "hospitalImages" && value && typeof value === "object")
     return { heroAlt: "Fatma Hospital", ...value };
-  if (section === "HOSPITAL_CONFIG" && value && typeof value === "object" && !("contacts" in value))
-    return editableConfig({ ...seed.HOSPITAL_CONFIG, ...value });
+  if (section === "HOSPITAL_CONFIG" && value && typeof value === "object") {
+    const config = editableConfig({ ...seed.HOSPITAL_CONFIG, ...value });
+    config.contacts = { ...defaultConfig.contacts, ...config.contacts };
+    if (config.instagramUrl === "https://www.instagram.com/fatmahospitalpurnea/")
+      config.instagramUrl = defaultConfig.instagramUrl;
+    if (config.instagramHandle === "@fatmahospitalpurnea")
+      config.instagramHandle = defaultConfig.instagramHandle;
+    return config;
+  }
   return value;
 }
 
@@ -144,16 +155,21 @@ export function publicDoctor(d: Content["DOCTORS"][number]) {
 export function catalog(overrides: Partial<Content> = {}) {
   const data = { ...defaults, ...overrides };
   const config = publicConfig(data.HOSPITAL_CONFIG);
+  const { followUp } = data.HOSPITAL_CONFIG.contacts;
   const doctors = data.DOCTORS.filter(d => !d.archived && d.published).map(publicDoctor);
   return {
     ...data,
+    awards: data.awards.filter(a => a.published === true && verifiedAward(a)),
+    CASHLESS_PARTNERS: data.CASHLESS_PARTNERS.filter(p => String(p.id) !== "pm-jay"),
+    hospitalFaqs: data.hospitalFaqs.filter(f => !/ayushman|pm-jay|आयुष्मान/i.test(f.question + f.answer)),
     testimonials: publicFeedback(data.testimonials),
     ivf: data.ivf.published === true && !ivfIssue(data.ivf)
-      ? { ...ivfCopy(data.ivf), published: true }
-      : { ...ivfCopy(defaults.ivf), published: false },
+      ? { ...ivfCopy(data.ivf), published: true, education: data.ivf.educationApproved === true ? educationCopy(data.ivf.education) : null }
+      : { ...ivfCopy(defaults.ivf), published: false, education: null },
     management: visibleTeam("management", data.management),
     clinicalStaff: visibleTeam("clinicalStaff", data.clinicalStaff),
     HOSPITAL_CONFIG: config,
+    followUpDesk: followUp.visible ? { title: followUp.purpose, number: followUp.number } : null,
     DOCTORS: doctors,
     BLOG_POSTS: data.BLOG_POSTS.filter(post => doctors.some(d => d.id === post.authorId)),
     centreListings: [...data.CENTRES_OF_EXCELLENCE, ...data.SPECIALITIES],

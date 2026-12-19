@@ -1,3 +1,4 @@
+import { publicCampaign } from "@/lib/campaignStore";
 import { site } from "@/lib/store";
 import { SiteProvider } from "@/lib/site-context";
 import { pageMetadata } from "@/lib/seo";
@@ -12,12 +13,12 @@ export const metadata = pageMetadata(
 );
 
 export default async function ContactPage() {
-  const { HOSPITAL_CONFIG } = await site();
+  const { HOSPITAL_CONFIG, ivf, followUpDesk } = await site();
   return (
     <SiteProvider value={{ HOSPITAL_CONFIG }}>
       <TopUtilityBar />
       <Navbar />
-      <ContactPageClient />
+      <ContactPageClient followUpDesk={followUpDesk} showIvf={ivf.published} showAyushman={!!await publicCampaign()} />
       <Footer />
     </SiteProvider>
   );

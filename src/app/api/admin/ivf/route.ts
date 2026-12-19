@@ -2,7 +2,8 @@ import { getCurrentStaffActor } from "@/lib/adminAuth";
 import { publicOnly } from "@/lib/database";
 import { db, revisions, site, transaction } from "@/lib/store";
 import { ivfCopy, ivfFields, type IvfCopy } from "@/lib/ivf";
-import { latestIvf } from "@/lib/ivfDraft";
+import { educationCopy } from "@/lib/ivfEducation";
+import { latestIvf, reviewEducation } from "@/lib/ivfDraft";
 import { check, Invalid, validate } from "@/lib/validate";
 
 function reply(data: unknown, status = 200) {
@@ -18,7 +19,7 @@ async function handle(request?: Request) {
     if (!request) {
       const { value, revision } = await latestIvf();
       const live = (await site()).ivf;
-      return reply({ copy: ivfCopy(value), revision, published: live.published });
+      return reply({ copy: ivfCopy(value), education: reviewEducation(value), includeEducation: value.educationApproved, revision, published: live.published });
     }
 
     const origin = request.headers.get("origin");
@@ -42,14 +43,21 @@ async function handle(request?: Request) {
       const copy: IvfCopy = input.action === "unpublish" ? ivfCopy(current.value) : input.copy;
       check(copy && Object.keys(ivfFields).every(key => typeof copy[key as keyof IvfCopy] === "string"),
         "Check the consultation fields.");
-      const value = { ...current.value, ...ivfCopy(copy), published: input.action === "publish" };
-      validate("ivf", value, data, publishing);
+      const education = educationCopy(input.action === "unpublish" || !input.education
+        ? current.value.education : input.education);
+      const educationApproved = input.action === "publish" && input.includeEducation === true;
+      if (educationApproved) {
+        check(input.clinicianApproved === true, "Confirm clinician approval of the education and illustrations.");
+        check(JSON.stringify(education) === JSON.stringify(current.value.education), "Save and review the education draft before publishing.");
+      }
+      const value = { ...current.value, ...ivfCopy(copy), education, educationApproved, published: input.action === "publish" };
+      validate("ivf", value, data, publishing, educationApproved);
       await db.prepare("INSERT INTO hms.revisions(section,content,author,at,live) VALUES(?,?,?,?,?)")
         .run("ivf", JSON.stringify(value), actor.user.id, now, publishing ? now : null);
       await db.prepare("INSERT INTO hms.audit(actor,action,subject,at) VALUES(?,?,?,?)")
         .run(actor.user.id, input.action, "ivf", now);
       const { revision } = await latestIvf();
-      return reply({ revision, copy: ivfCopy(value), published: publishing ? value.published : data.ivf.published });
+      return reply({ revision, copy: ivfCopy(value), education: reviewEducation(value), includeEducation: educationApproved, published: publishing ? value.published : data.ivf.published });
     });
   } catch (error) {
     if (error instanceof Invalid || error instanceof SyntaxError)

@@ -80,7 +80,7 @@ export default function BlogDetailClient({
             alt="Fatma Hospital patient care"
             fill
             priority
-            sizes="(max-width: 1023px) 100vw, 75vw"
+            sizes="(min-width: 1280px) 1232px, 100vw"
             className="object-cover"
           />
         </div>

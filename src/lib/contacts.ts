@@ -1,6 +1,6 @@
 import { HOSPITAL_CONFIG } from "@/data/hospitalData";
 
-type Legacy = typeof HOSPITAL_CONFIG;
+type Legacy = { [K in keyof typeof HOSPITAL_CONFIG]: (typeof HOSPITAL_CONFIG)[K] extends string ? string : (typeof HOSPITAL_CONFIG)[K] };
 function contact(purpose: string, number: string, whatsapp = false) {
   return { purpose, number, whatsapp, visible: true, verified: false };
 }
@@ -14,6 +14,7 @@ export function contactDefaults(config: Legacy) {
     blood: contact("24/7 Blood Centre", config.bloodCentrePhone),
     eye: contact("Ophthalmology & Sunday Eye Camp Desk", config.ophthalmologyDeskPhone),
     alternate: contact("Alternate ophthalmology contact", config.ophthalmologyAlternatePhone),
+    followUp: contact("Patient Follow-up Desk", "+916200325017"),
     messaging: contact("WhatsApp", "+" + config.whatsapp, true),
   };
 }
@@ -37,7 +38,7 @@ export function publicConfig(config: ReturnType<typeof editableConfig>) {
   const contacts = config.contacts;
   const number = (key: ContactKey) => contacts[key].visible ? contacts[key].number : "";
   const display = (key: ContactKey) => number(key).replace(/^\+91/, "");
-  const whatsapp = Object.values(contacts).find(c => c.visible && c.whatsapp)?.number.slice(1) ?? "";
+  const whatsapp = Object.entries(contacts).find(([key, c]) => key !== "followUp" && c.visible && c.whatsapp)?.[1].number.slice(1) ?? "";
   // Only public labels and resolved destinations go into the client context.
   const labels = Object.fromEntries(Object.entries(contacts).map(([k,c]) => [k, c.visible ? c.purpose : ""]));
   const fields = Object.fromEntries(

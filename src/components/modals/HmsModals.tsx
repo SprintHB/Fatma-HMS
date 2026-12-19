@@ -1,4 +1,5 @@
 "use client";
+import { selectChatTopic } from "@/lib/useWhatsApp";
 import dynamic from "next/dynamic";
 
 import {
@@ -56,6 +57,9 @@ export default function HmsModals({ children }: HmsModalsProps) {
     setIsClosing(false);
     setSelectedPackage(packageName ?? "");
     setSelectedDoctor(doctorId ?? "");
+    if (type === "appointment") selectChatTopic(doctorId ? { doctorId } : "opd");
+    else if (type === "ivf") selectChatTopic("ivf");
+    else selectChatTopic("general");
     setActiveModal(type);
   };
   // Native hero links retain the requested form if tapped before hydration.
@@ -64,6 +68,7 @@ export default function HmsModals({ children }: HmsModalsProps) {
     for (const form of ["appointment", "admission"] as const) {
       if (requested !== "open-" + form) continue;
       window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+      selectChatTopic(form === "appointment" ? "opd" : "general");
       setActiveModal(form);
       break;
     }

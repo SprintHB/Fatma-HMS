@@ -1,4 +1,5 @@
 "use client";
+import { selectChatTopic } from "@/lib/useWhatsApp";
 
 import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
@@ -56,6 +57,7 @@ export default function SpecialitiesPage() {
                 key={department.id}
                 onClick={(event) => {
                   setActiveId(department.id);
+                  selectChatTopic({ specialityId: department.id });
                   window.history.replaceState(window.history.state, "", `#${department.id}`);
                   const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
                   event.currentTarget.scrollIntoView({ behavior, block: "nearest" });

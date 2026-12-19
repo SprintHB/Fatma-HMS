@@ -89,7 +89,7 @@ export default function InsuranceAndTPA() {
             <p className="eyebrow">Access made simpler</p>
             <h2 className="mt-2 text-2xl font-bold tracking-tight text-[#0F172A]">Cashless &amp; TPA Empanelment</h2>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-              Explore the government scheme, health insurers and TPA partners listed by Fatma Hospital.
+              Explore the health insurers and TPA partners listed by Fatma Hospital.
             </p>
           </div>
           <div className="inline-flex items-center gap-2 text-xs text-slate-500">
@@ -103,6 +103,7 @@ export default function InsuranceAndTPA() {
             const count = filter.category === "all"
               ? CASHLESS_PARTNERS.length
               : CASHLESS_PARTNERS.filter((partner) => partner.category === filter.category).length;
+            if (!count) return null;
             const selected = activeCategory === filter.category;
             return (
               <button
@@ -137,7 +138,7 @@ export default function InsuranceAndTPA() {
               <h3 className="text-base font-bold text-[#0F172A]">Cashless Admission &amp; TPA Helpdesk</h3>
             </div>
             <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Please keep these documents ready</p>
-            <p className="mt-1 text-sm leading-6 text-slate-700">Policy / Ayushman Card · Govt. Photo ID · Doctor Admission Note</p>
+            <p className="mt-1 text-sm leading-6 text-slate-700">Policy card · Govt. Photo ID · Doctor Admission Note</p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row lg:justify-end">
             <a

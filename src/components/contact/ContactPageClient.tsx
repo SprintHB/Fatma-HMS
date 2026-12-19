@@ -1,238 +1,220 @@
 "use client";
-import EnquiryFallback from "@/components/ui/EnquiryFallback";
-import { useEnquiry } from "@/lib/enquiry";
+import { useWhatsApp } from "@/lib/useWhatsApp";
 
-import { FormEvent, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
+import { type FormEvent, useState } from "react";
 import {
-  Ambulance,
-  CalendarDays,
-  Clock3,
-  Droplets,
-  Eye,
-  ExternalLink,
-  FlaskConical,
-  HeartPulse,
-  Mail,
-  MapPin,
-  MessageCircle,
-  Phone,
-  Send,
+  Ambulance, CalendarDays, Droplets, Eye, FlaskConical, HeartPulse,
+  Mail, MapPin, MessageCircle, Navigation, Phone, Send,
 } from "lucide-react";
-import { useSite } from "@/lib/site-context";
 import { useHmsModals } from "@/components/modals/HmsModals";
+import EnquiryFallback from "@/components/ui/EnquiryFallback";
 import PageHero from "@/components/ui/PageHero";
-import { Reveal } from "@/components/ui/MotionPrimitives";
+import { attribution } from "@/lib/ayushman";
+import { contactCategories, contactCategory } from "@/lib/contactEnquiries";
+import { useEnquiry } from "@/lib/enquiry";
+import { useSite } from "@/lib/site-context";
 
-const inputClass = "form-control";
+// Leave a clear lane for the global floating call buttons on tablet and small desktop.
+const wrap = "section-wrap md:pr-24 min-[1400px]:pr-6";
+const heading = "font-display text-2xl font-bold tracking-tight text-slate-900";
+const field = "min-w-0 text-sm font-semibold text-slate-700";
 
-export default function ContactPageClient() {
-  const { HOSPITAL_CONFIG, publicOnly } = useSite();
+export default function ContactPageClient({ showIvf, showAyushman, followUpDesk }: {
+  showIvf: boolean;
+  showAyushman: boolean;
+  followUpDesk: { title: string; number: string } | null;
+}) {
+  const { HOSPITAL_CONFIG: hospital, publicOnly } = useSite();
   const [showMap, setShowMap] = useState(false);
   const { openModal } = useHmsModals();
+  const whatsappUrl = useWhatsApp();
   const [reference, setReference] = useState("");
   const { pending, error, setError, enquire } = useEnquiry();
+  const [topic, setTopic] = useState("General Enquiry");
+  const source = contactCategory(topic)?.source;
+  const callback = source === "IVFConsultation" || source === "AyushmanBharat";
+  const query = encodeURIComponent([hospital.name, hospital.address].filter(Boolean).join(", "));
+  const desks = [
+    { title: "Emergency & Trauma", icon: Ambulance, numbers: [hospital.emergencyPhone], urgent: true },
+    { title: "Patient Helpline", icon: Phone, numbers: [hospital.helplinePhone] },
+    { title: "OPD Appointments", icon: CalendarDays, numbers: [hospital.opdPhone] },
+    { title: "Blood Centre", icon: Droplets, numbers: [hospital.bloodCentrePhone], note: hospital.bloodCentreName },
+    { title: "Ophthalmology & Eye Camp Desk", icon: Eye, numbers: [hospital.ophthalmologyDeskPhone, hospital.ophthalmologyAlternatePhone] },
+    { title: "Email Assistance", icon: Mail, numbers: [], email: hospital.email },
+  ];
 
   async function submitMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = event.currentTarget;
-    const data = new FormData(form);
-    const mobile = String(data.get("mobile") ?? "").replace(/\D/g, "");
-    if (mobile.length !== 10) {
+    const data = new FormData(event.currentTarget);
+    if (!/^[0-9]{10}$/.test(String(data.get("mobile"))) ||
+        (source === "AyushmanBharat" && !/^[6-9]/.test(String(data.get("mobile"))))) {
       setError("Please enter a valid 10-digit mobile number.");
       return;
     }
-    if (!data.get("consent")) {
+    if (data.get("consent") !== "on") {
       setError("Please provide consent before sending your enquiry.");
       return;
     }
-    setError("");
-    const id=await enquire("Contact",data);
-    if (!id) return;
-    setReference(id);
+    if (!callback && !String(data.get("message") ?? "").trim()) {
+      setError("Please enter a short message.");
+      return;
+    }
+    if (source === "AyushmanBharat")
+      attribution(new URLSearchParams(location.search)).forEach((value, key) => data.set(key, value));
+    const id = await enquire("Contact", data);
+    if (id) setReference(id);
   }
-
-  const mapUrl =
-    "https://www.google.com/maps?q=Fatma%20Hospital%2C%20NH-31%2C%20Line%20Bazar%2C%20Near%20Kaptan%20Pul%2C%20Purnea%2C%20Bihar&output=embed";
-  const externalMapUrl =
-    "https://www.google.com/maps/search/?api=1&query=Fatma+Hospital+Line+Bazar+Near+Kaptan+Pul+Purnea+Bihar";
 
   return (
     <>
       <PageHero
-        eyebrow="WE'RE HERE TO HELP"
+        eyebrow=""
         title="Contact Fatma Hospital"
-        subtitle="Reach our 24/7 Emergency Desk, Helpline, or OPD team in Line Bazar, Purnea for appointments, patient enquiries, and trauma assistance."
+        subtitle="Call the right desk, request a callback or plan your visit to our hospital in Line Bazar, Purnea."
         breadcrumbLabel="Contact Us"
         variant="contact"
       />
-
       <main>
-        <section className="section-wrap section-space">
-          <Reveal>
-            <div className="mx-auto max-w-2xl text-center">
-              <p className="text-xs font-semibold uppercase tracking-widest text-[#0F766E]">WE&apos;RE HERE TO HELP</p>
-              <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-[#0F172A] sm:text-4xl">
-                Let&apos;s Start a <span className="text-[#0F766E]">Conversation</span>
-              </h2>
-              <p className="mt-4 text-sm leading-7 text-slate-600">
-                Have a question or need medical assistance? Reach out to Fatma Hospital and our patient-care desk will assist you promptly.
-              </p>
+        <div className={wrap + " grid items-start gap-6 py-7 lg:grid-cols-[1fr_1.12fr] lg:gap-8"}>
+          <section aria-labelledby="directory" className="min-w-0">
+            <h2 id="directory" className={heading}>Get in Touch</h2>
+            <p className="mt-1 text-sm leading-6 text-slate-600">Choose a desk to call or email our team.</p>
+            <div className="mt-4 grid gap-2 sm:grid-cols-2 sm:gap-3">
+              {desks.map(({ title, icon: Icon, numbers, urgent, email, note }) => {
+                const phones = numbers.filter(Boolean);
+                if (!phones.length && !email) return null;
+                return (
+                  <article key={title} className={`flex min-w-0 items-start gap-3 rounded-2xl border px-3 pt-3 sm:block sm:p-4 sm:pb-2 ${urgent ? "border-red-200 bg-red-50/60" : "border-slate-200 bg-white"}`}>
+                    <span className={`inline-flex size-9 shrink-0 items-center justify-center rounded-xl sm:mb-2 ${urgent ? "bg-red-100 text-red-700" : "bg-teal-50 text-teal-800"}`}>
+                      <Icon size={19} aria-hidden />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-bold leading-5 text-slate-900">{title}</h3>
+                      {note && <p className="text-sm text-slate-600">{note}</p>}
+                      {phones.map(number => (
+                        <a key={number} href={`tel:${number}`} aria-label={`Call ${title} ${number}`}
+                          className={`font-numeric flex min-h-11 items-center font-bold hover:underline ${urgent ? "text-red-700" : "text-teal-800"}`}>
+                          {number.replace(/^\+91/, "+91 ")}
+                        </a>
+                      ))}
+                      {email && <a className="flex min-h-11 items-center text-sm font-semibold text-teal-800 [overflow-wrap:anywhere] hover:underline" href={`mailto:${email}`}>{email}</a>}
+                    </div>
+                  </article>
+                );
+              })}
             </div>
-          </Reveal>
+            {followUpDesk && (
+              <article className="mt-3 flex flex-wrap items-center justify-between gap-x-3 rounded-2xl border border-slate-200 bg-white px-3 py-2 sm:px-4">
+                <h3 className="text-sm font-bold text-slate-900">{followUpDesk.title}</h3>
+                <a href={`tel:${followUpDesk.number}`} aria-label={`Call ${followUpDesk.title} ${followUpDesk.number}`}
+                  className="font-numeric inline-flex min-h-11 items-center gap-2 font-bold text-teal-800 hover:underline">
+                  <Phone size={17} aria-hidden />
+                  {followUpDesk.number.replace(/^(\+91)(\d{4})(\d{3})(\d{3})$/, "$1 $2 $3 $4")}
+                </a>
+              </article>
+            )}
+            {whatsappUrl && <a href={whatsappUrl} target="_blank" rel="noopener noreferrer"
+              className="mt-3 flex min-h-12 items-center justify-center gap-2 rounded-xl border border-teal-200 bg-teal-50 text-sm font-bold text-teal-800 hover:bg-teal-100">
+              <MessageCircle size={18} aria-hidden /> Chat on WhatsApp
+            </a>}
+          </section>
 
-          <div className="mt-10 grid gap-6 lg:grid-cols-12">
-            <Reveal className="lg:col-span-5">
-              <aside className="h-full rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-                <h3 className="text-xl font-bold text-[#0F172A]">Get in Touch</h3>
-                <p className="mt-2 text-sm leading-6 text-slate-600">Choose the right desk for direct, prompt assistance.</p>
-
-                <div className="mt-6 space-y-5">
-                  <ContactBlock icon={<MapPin size={18} />} title="Our Address" tone="teal">
-                    <p>{HOSPITAL_CONFIG.address}</p>
-                  </ContactBlock>
-                  <ContactBlock icon={<Phone size={18} />} title={HOSPITAL_CONFIG.labels.emergency} tone="red">
-                    <a className="font-numeric font-bold text-[#DC2626] hover:underline" href={`tel:${HOSPITAL_CONFIG.emergencyPhone}`}>+91 {HOSPITAL_CONFIG.emergencyDisplay}</a>
-                  </ContactBlock>
-                  <ContactBlock icon={<Phone size={18} />} title={HOSPITAL_CONFIG.labels.helpline} tone="teal">
-                    <a className="font-numeric font-semibold text-[#0F172A] hover:text-[#0F766E] hover:underline" href={`tel:${HOSPITAL_CONFIG.helplinePhone}`}>+91 {HOSPITAL_CONFIG.helplineDisplay}</a>
-                  </ContactBlock>
-                  {HOSPITAL_CONFIG.opdPhone && <ContactBlock icon={<CalendarDays size={18} />} title={HOSPITAL_CONFIG.labels.opd} tone="teal">
-                    <a className="font-numeric font-semibold text-[#0F172A] hover:text-[#0F766E] hover:underline" href={`tel:${HOSPITAL_CONFIG.opdPhone}`}>+91 {HOSPITAL_CONFIG.opdDisplay}</a>
-                  </ContactBlock>}
-                  {HOSPITAL_CONFIG.bloodCentrePhone && <ContactBlock icon={<Droplets size={18} />} title={HOSPITAL_CONFIG.labels.blood} tone="teal">
-                    <p className="font-semibold">{HOSPITAL_CONFIG.bloodCentreName}</p>
-                    <p>{HOSPITAL_CONFIG.bloodCentreServices}</p>
-                    <a className="font-semibold text-[#0F172A] hover:text-[#0F766E] hover:underline" href={`tel:${HOSPITAL_CONFIG.bloodCentrePhone}`}>{HOSPITAL_CONFIG.bloodCentrePhoneDisplay}</a>
-                  </ContactBlock>}
-                  {(HOSPITAL_CONFIG.ophthalmologyDeskPhone || HOSPITAL_CONFIG.ophthalmologyAlternatePhone) && <ContactBlock icon={<Eye size={18} />} title={HOSPITAL_CONFIG.labels.eye || HOSPITAL_CONFIG.labels.alternate} tone="teal">
-                    {HOSPITAL_CONFIG.ophthalmologyDeskPhone && <a className="block font-semibold text-[#0F172A] hover:text-[#0F766E] hover:underline" href={`tel:${HOSPITAL_CONFIG.ophthalmologyDeskPhone}`}>{HOSPITAL_CONFIG.ophthalmologyDeskPhoneDisplay}</a>}
-                    {HOSPITAL_CONFIG.ophthalmologyAlternatePhone && <a className="block font-semibold text-[#0F172A] hover:text-[#0F766E] hover:underline" href={`tel:${HOSPITAL_CONFIG.ophthalmologyAlternatePhone}`}>{HOSPITAL_CONFIG.ophthalmologyAlternatePhoneDisplay}</a>}
-                  </ContactBlock>}
-                  <ContactBlock icon={<Mail size={18} />} title="Email Address" tone="teal">
-                    <a className="break-all font-semibold text-[#0F172A] hover:text-[#0F766E] hover:underline" href={`mailto:${HOSPITAL_CONFIG.email}`}>{HOSPITAL_CONFIG.email}</a>
-                  </ContactBlock>
-                  <ContactBlock icon={<Clock3 size={18} />} title="Hospital & OPD Hours" tone="teal">
-                    <p><span className="font-semibold">Emergency &amp; Trauma:</span> {HOSPITAL_CONFIG.emergencyTimings}</p>
-                    <p className="font-numeric mt-1"><span className="font-semibold">General OPD:</span> {HOSPITAL_CONFIG.opdTimings}</p>
-                    <p className="mt-1">{HOSPITAL_CONFIG.opdScheduleNote}</p>
-                  </ContactBlock>
-                </div>
-
-                {HOSPITAL_CONFIG.whatsapp && <a
-                  href={HOSPITAL_CONFIG.whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-7 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-teal-200 bg-teal-50 py-3 text-sm font-bold text-[#0F766E] transition hover:bg-[#0F766E] hover:text-white"
-                >
-                  <MessageCircle size={18} /> Chat on WhatsApp
-                </a>}
-              </aside>
-            </Reveal>
-
-            <Reveal className="lg:col-span-7" delay={75}>
-              <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-                <h3 className="text-xl font-bold text-[#0F172A]">Write Us a Message</h3>
-                <p className="mt-2 text-sm text-slate-600">Fill in the details below and let us know how we can help.</p>
-
-                {publicOnly ? <EnquiryFallback /> : reference ? (
-                  <div role="status" className="mt-6 rounded-2xl border border-teal-200 bg-teal-50 p-6 text-center">
-                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#0F766E]">
-                      <Send size={22} />
-                    </div>
-                    <h4 className="mt-4 text-lg font-bold text-[#0F172A]">Message received</h4>
-                    <p className="mt-2 text-sm text-slate-600">Reference ID: <strong className="text-[#0F766E]">{reference}</strong></p>
-                    <button
-                      type="button"
-                      onClick={() => setReference("")}
-                      className="mt-5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-[#0F766E] hover:border-[#0F766E]"
-                    >
-                      Send Another Message
-                    </button>
-                  </div>
-                ) : (
-                  <form
-                    className="mt-6 space-y-4"
-                    onSubmit={submitMessage}
-                  >
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <label className="text-sm font-semibold text-slate-700">Full Name
-                        <input className={inputClass} name="name" autoComplete="name" required placeholder="Your full name" />
-                      </label>
-                      <label className="text-sm font-semibold text-slate-700">Mobile Number
-                        <input className={inputClass} name="mobile" type="tel" inputMode="tel" autoComplete="tel" pattern="[0-9]{10}" maxLength={10} required placeholder="10-digit mobile number" />
-                      </label>
-                      <label className="text-sm font-semibold text-slate-700">Preferred Callback Time
-                        <select className={inputClass} name="callbackTime" defaultValue="">
-                          <option value="" disabled>Select a time</option>
-                          <option>Morning (9 AM – 12 PM)</option>
-                          <option>Afternoon (12 PM – 4 PM)</option>
-                          <option>Evening (4 PM – 7 PM)</option>
-                          <option>Anytime</option>
-                        </select>
-                      </label>
-                      <label className="text-sm font-semibold text-slate-700">Email Address
-                        <input className={inputClass} name="email" type="email" autoComplete="email" placeholder="Optional" />
-                      </label>
-                      <label className="text-sm font-semibold text-slate-700 sm:col-span-2">Enquiry Type
-                        <select className={inputClass} name="enquiryType" defaultValue="General Enquiry">
-                          <option>General Enquiry</option>
-                          <option>OPD Appointment</option>
-                          <option>Emergency / Admission</option>
-                          <option>HR / Careers</option>
-                          <option>Feedback</option>
-                        </select>
-                      </label>
-                      <label className="text-sm font-semibold text-slate-700 sm:col-span-2">Your Message
-                        <textarea className={`${inputClass} min-h-32 resize-y`} name="message" required placeholder="Tell us how we can help" />
-                      </label>
-                    </div>
-                    <label className="flex items-start gap-3 text-sm leading-6 text-slate-600">
-                      <input name="consent" type="checkbox" required className="mt-1 h-4 w-4 shrink-0 rounded border-slate-300 text-[#0F766E] focus:ring-[#0F766E]" />
-                      <span>I consent to Fatma Hospital contacting me regarding this enquiry.</span>
-                    </label>
-                    {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-[#DC2626]">{error}</p>}
-                    <button type="submit" disabled={pending} aria-busy={pending} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] py-3 font-semibold text-white transition hover:bg-teal-800">
-                      <Send size={17} /> {pending ? "Sending…" : "Send Message"}
-                    </button>
-                    <p className="text-center text-xs text-slate-500">Your information is handled securely.</p>
-                  </form>
-                )}
+          <section id="enquiry" aria-labelledby="enquiry-title" className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+            <h2 id="enquiry-title" className={heading}>Send an Enquiry</h2>
+            {hospital.emergencyPhone && <p className="mt-1 text-sm leading-6 text-slate-700">
+              For urgent care, <a href={`tel:${hospital.emergencyPhone}`} className="inline-flex min-h-11 items-center font-semibold text-red-700 underline underline-offset-2">call the emergency desk</a>.
+            </p>}
+            {publicOnly ? <EnquiryFallback /> : reference ? (
+              <div role="status" className="mt-4 rounded-xl bg-teal-50 p-5">
+                <h3 className="font-bold text-teal-950">Enquiry received</h3>
+                <p className="mt-2 break-words text-sm">Reference ID: <strong>{reference}</strong></p>
+                <button type="button" className="btn-secondary mt-4" onClick={() => { setReference(""); setTopic("General Enquiry"); }}>Send Another Message</button>
               </div>
-            </Reveal>
-          </div>
-        </section>
+            ) : (
+              <form className="mt-2 space-y-3" onSubmit={submitMessage}>
+                <fieldset className="grid min-w-0 gap-3 sm:grid-cols-2" disabled={pending}>
+                  <label className={field + " sm:col-span-2"}>Enquiry Type
+                    <select className="form-control" name="enquiryType" value={topic} onChange={e => { setTopic(e.target.value); setError(""); }}>
+                      {contactCategories.filter(c => (showIvf || c.source !== "IVFConsultation") && (showAyushman || c.source !== "AyushmanBharat"))
+                        .map(c => <option key={c.label}>{c.label}</option>)}
+                    </select>
+                  </label>
+                  {topic === "OPD Appointment" && <div className="text-sm sm:col-span-2">
+                    For a doctor and time slot, <button type="button" className="min-h-11 font-bold text-teal-800 underline" onClick={() => openModal("appointment")}>book an appointment</button>. Use this form for questions only.
+                  </div>}
+                  <label className={field}>Full Name
+                    <input className="form-control" name="name" autoComplete="name" required maxLength={120} placeholder="Your full name" />
+                  </label>
+                  <label className={field}>Mobile Number
+                    <input className="form-control" name="mobile" type="tel" inputMode="tel" autoComplete="tel-national" pattern="[0-9]{10}" maxLength={10} required placeholder="10-digit mobile number" />
+                  </label>
+                  {source !== "AyushmanBharat" && <label className={field + (callback ? " sm:col-span-2" : "")}>Preferred Callback Time
+                    <select className="form-control" name="callbackTime" defaultValue="">
+                      <option value="">No preference</option>
+                      <option>Morning (9 AM – 12 PM)</option>
+                      <option>Afternoon (12 PM – 4 PM)</option>
+                      <option>Evening (4 PM – 7 PM)</option>
+                      <option>Anytime</option>
+                    </select>
+                  </label>}
+                  {!callback && <>
+                    <label className={field}>Email Address (optional)
+                      <input className="form-control" name="email" type="email" autoComplete="email" maxLength={254} />
+                    </label>
+                    <label className={field + " sm:col-span-2"}>Your Message
+                      <textarea className="form-control resize-y" rows={2} name="message" required maxLength={1000} aria-describedby="privacy-note" placeholder="How can we help?" />
+                    </label>
+                    <p id="privacy-note" className="text-sm text-slate-600 sm:col-span-2">Please leave out medical records, ID numbers and other sensitive details.</p>
+                  </>}
+                </fieldset>
+                <label className="flex min-h-11 items-start gap-3 text-sm leading-5 text-slate-700">
+                  <input name="consent" type="checkbox" required disabled={pending} className="size-5 shrink-0 accent-teal-700" />
+                  I consent to Fatma Hospital contacting me about this enquiry.
+                </label>
+                {error && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm font-semibold text-amber-950">{error}</p>}
+                <button type="submit" disabled={pending} aria-busy={pending} className="btn-primary w-full">
+                  <Send size={17} aria-hidden />{pending ? "Sending…" : callback ? "Request a Callback" : "Send Message"}
+                </button>
+              </form>
+            )}
+          </section>
+        </div>
 
-        <section className="border-t border-slate-200 bg-[#F8FAFC] section-space">
-          <div className="section-wrap">
-            <div className="relative h-[340px] overflow-hidden rounded-2xl border border-slate-200 bg-white sm:h-[420px]">
-              {showMap ? <iframe
-                title="Fatma Hospital location map"
-                src={mapUrl}
-                className="h-full w-full border-0"
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-              /> : (
-                <div className="flex h-full flex-col items-center justify-center gap-4 bg-teal-50 px-6 text-center">
-                  <h2 className="font-display text-xl font-bold text-teal-950">Visit {HOSPITAL_CONFIG.name}</h2>
-                  <p className="max-w-md text-sm text-slate-700">{HOSPITAL_CONFIG.address}</p>
-                  <button type="button" className="btn-primary" onClick={() => setShowMap(true)}>Load interactive map</button>
+        <section id="visit" aria-labelledby="visit-title" className="border-y border-slate-200 bg-slate-50 py-6">
+          <div className={wrap}>
+            <div className="grid items-center gap-5 md:grid-cols-[2fr_3fr] lg:gap-8">
+              <div className="relative aspect-[2/1] overflow-hidden rounded-2xl md:aspect-[3/2]">
+                <Image src="/images/fatma_hospital_front.webp" fill loading="lazy" quality={55}
+                  sizes="(min-width:1280px) 480px, (min-width:768px) 38vw, 100vw"
+                  alt="Main entrance of Fatma Hospital in Purnea" className="object-cover" />
+              </div>
+              <div className="min-w-0 space-y-2 text-sm leading-6 text-slate-700">
+                <h2 id="visit-title" className={heading}>Visit {hospital.name}</h2>
+                <address className="not-italic">{hospital.address}</address>
+                {hospital.emergencyTimings && <p><strong>Emergency &amp; Trauma</strong> · {hospital.emergencyTimings}</p>}
+                {hospital.opdTimings && <p><strong>General OPD</strong> · {hospital.opdTimings}</p>}
+                {hospital.opdScheduleNote && hospital.opdPhone && <p>{hospital.opdScheduleNote}</p>}
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <a className="btn-primary" href={`https://www.google.com/maps/search/?api=1&query=${query}`} target="_blank" rel="noopener noreferrer">
+                    <Navigation size={17} aria-hidden /> Get Directions
+                  </a>
+                  <button className="btn-secondary" type="button" aria-expanded={showMap} aria-controls="hospital-map" onClick={() => setShowMap(!showMap)}>
+                    <MapPin size={17} aria-hidden /> {showMap ? "Hide Map" : "Load Interactive Map"}
+                  </button>
                 </div>
-              )}
-              <a
-                href={externalMapUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="absolute right-3 top-3 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-[#0F766E] shadow-md transition hover:border-[#0F766E]"
-              >
-                Open in Google Maps <ExternalLink size={14} />
-              </a>
+              </div>
+            </div>
+            <div id="hospital-map">
+              {showMap && <iframe title="Fatma Hospital location map" src={`https://www.google.com/maps?q=${query}&output=embed`}
+                className="mt-5 h-72 w-full rounded-2xl border-0 sm:h-96" referrerPolicy="no-referrer" />}
             </div>
           </div>
         </section>
 
         <section id="reports" className="bg-white section-compact">
-          <div className="section-wrap grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className={wrap + " grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4 max-sm:[&>.quick-action]:flex-col max-sm:[&>.quick-action]:justify-center max-sm:[&>.quick-action]:gap-1 max-sm:[&>.quick-action]:p-2 max-sm:[&>.quick-action]:text-center max-sm:[&>.quick-action]:text-sm max-sm:[&>.quick-action]:text-balance"}>
             <QuickAction icon={<Ambulance size={20} />} title="Admission Enquiry" onClick={() => openModal("admission")} />
             <QuickAction icon={<CalendarDays size={20} />} title="Book an Appointment" onClick={() => openModal("appointment")} />
             <Link prefetch={false} href="/#health-packages" className="quick-action">
@@ -247,30 +229,6 @@ export default function ContactPageClient() {
         </section>
       </main>
     </>
-  );
-}
-
-function ContactBlock({
-  icon,
-  title,
-  tone,
-  children,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  tone: "teal" | "red";
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex items-start gap-3">
-      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tone === "red" ? "border border-red-100 bg-red-50 text-[#DC2626]" : "border border-teal-100 bg-teal-50 text-[#0F766E]"}`}>
-        {icon}
-      </span>
-      <div className="min-w-0 pt-0.5">
-        <p className="text-xs font-bold uppercase tracking-wide text-slate-500">{title}</p>
-        <div className="mt-1 text-sm leading-6 text-slate-700">{children}</div>
-      </div>
-    </div>
   );
 }
 

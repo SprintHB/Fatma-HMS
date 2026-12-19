@@ -1,4 +1,5 @@
 "use client";
+import { useWhatsApp } from "@/lib/useWhatsApp";
 
 import {
   Activity,
@@ -570,6 +571,7 @@ function MessagesCalendarCard({
   selectedDate: string;
   onSelectDate: (date: string) => void;
 }) {
+  const whatsappUrl = useWhatsApp();
   const year = calendarMonth.getFullYear();
   const month = calendarMonth.getMonth();
   const firstDay = new Date(year, month, 1).getDay();
@@ -619,15 +621,15 @@ function MessagesCalendarCard({
             <p className="font-numeric mt-2 pl-4 text-[10px] text-slate-400">{patient.activeOpdToken}</p>
           </div>
         </div>
-        <a
-          href={HOSPITAL_CONFIG.whatsappUrl}
+        {whatsappUrl && <a
+          href={whatsappUrl}
           target="_blank"
           rel="noreferrer"
           className="mt-3 inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100"
         >
           <MessageCircle size={15} aria-hidden="true" />
           WhatsApp hospital desk
-        </a>
+        </a>}
       </div>
 
       <div className="p-4 sm:p-5">

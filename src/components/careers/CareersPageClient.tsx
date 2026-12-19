@@ -1,4 +1,5 @@
 "use client";
+import { useWhatsApp } from "@/lib/useWhatsApp";
 
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import {
@@ -296,22 +297,7 @@ function TalentPoolModal({ onClose }: { onClose: () => void }) {
     return `mailto:${HOSPITAL_CONFIG.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   }, [HOSPITAL_CONFIG.email, details, trackingId]);
 
-  const whatsappUrl = useMemo(() => {
-    if (!trackingId) return "";
-    const message = [
-      `Tracking ID: ${trackingId}`,
-      `Talent Pool Registration - Fatma Hospital`,
-      `Name: ${details.fullName}`,
-      `Mobile: ${details.mobile}`,
-      `Professional Track: ${details.track}`,
-      `Qualification & Reg. No.: ${details.qualification}`,
-      `Experience: ${details.experience}`,
-      `Availability: ${details.availability || "Not provided"}`,
-      `CV / Drive Link: ${details.cvLink || "Not provided"}`,
-      `Summary: ${details.summary || "Not provided"}`,
-    ].join("\n");
-    return `https://wa.me/${HOSPITAL_CONFIG.whatsapp}?text=${encodeURIComponent(message)}`;
-  }, [HOSPITAL_CONFIG.whatsapp, details, trackingId]);
+  const whatsappUrl = useWhatsApp();
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" role="presentation">
@@ -357,8 +343,8 @@ function TalentPoolModal({ onClose }: { onClose: () => void }) {
               <a href={emailUrl} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 py-3 text-sm font-bold text-white hover:bg-teal-800">
                 <Mail size={17} /> Send CV via Email
               </a>
-              {HOSPITAL_CONFIG.whatsapp && <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl border border-teal-200 bg-teal-50 px-5 py-3 text-sm font-bold text-teal-800 hover:border-teal-700">
-                <MessageCircle size={17} /> Share Profile via WhatsApp
+              {whatsappUrl && <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl border border-teal-200 bg-teal-50 px-5 py-3 text-sm font-bold text-teal-800 hover:border-teal-700">
+                <MessageCircle size={17} /> Chat on WhatsApp
               </a>}
             </div>
             <button type="button" onClick={onClose} className="mt-4 text-sm font-semibold text-slate-600 hover:text-teal-700">

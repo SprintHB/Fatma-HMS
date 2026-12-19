@@ -1,3 +1,4 @@
+import { awardAsset, verifiedAward } from "./awards";
 import { readyForDisplay } from "./feedback";
 import { ivfIssue } from "./ivf";
 import { medicalTeams } from "./doctorServices";
@@ -61,7 +62,7 @@ function shape(value: unknown, example: unknown, key = "", depth = 0) {
         ),
         error,
       );
-      if (/^(href|.*url)$/i.test(key))
+      if (/^(href|.*url)$/i.test(key) && !(key === "youtubeUrl" && value === ""))
         check(/^(\/(?![\/\\])|#|https:\/\/|tel:|mailto:)/.test(value), error);
       if (/^(hero|signature|photos)$/i.test(key) && value)
         check(/^\/(images|api\/media)\/[a-zA-Z0-9_&./ -]+$/.test(value) && !value.includes(".."), error);
@@ -76,7 +77,7 @@ function shape(value: unknown, example: unknown, key = "", depth = 0) {
     }
   }
 }
-export function validate(section: Section, value: unknown, data: Content, publishing = true) {
+export function validate(section: Section, value: unknown, data: Content, publishing = true, clinicianApproved = false) {
   shape(value, defaults[section], section);
   if (Array.isArray(value)) {
     const ids = value
@@ -91,6 +92,18 @@ export function validate(section: Section, value: unknown, data: Content, publis
   const next = { ...data, [section]: value } as Content;
   if (section === "HOSPITAL_CONFIG" && publishing) {
     const contacts = next.HOSPITAL_CONFIG.contacts;
+    check(!contacts.followUp.whatsapp, "Patient follow-up cannot be a WhatsApp destination.");
+    const { facebookUrl, instagramUrl, linkedinUrl, youtubeUrl } = next.HOSPITAL_CONFIG;
+    for (const [domain, url] of Object.entries({ facebook: facebookUrl, instagram: instagramUrl, linkedin: linkedinUrl, youtube: youtubeUrl })) {
+      if (domain === "youtube" && !url) continue;
+      check(URL.canParse(url), "Check the " + domain + " URL.");
+      const target = new URL(url);
+      check(target.protocol === "https:" && !target.username && !target.password && !target.port &&
+        [domain + ".com", "www." + domain + ".com"].includes(target.hostname) && target.pathname !== "/",
+        "Enter a secure " + domain + " profile URL.");
+      if (domain === "youtube")
+        check(/^\/(?:@[^/]+|(?:channel|c|user)\/[^/]+)\/?$/.test(target.pathname), "Enter a YouTube channel URL or leave it blank.");
+    }
     const entries = Object.entries(contacts);
     check(entries.length === Object.keys(defaults.HOSPITAL_CONFIG.contacts).length, "Use the existing public desks.");
     check(contacts.emergency.visible && contacts.helpline.visible, "Emergency and patient helpline must remain available.");
@@ -112,12 +125,26 @@ export function validate(section: Section, value: unknown, data: Content, publis
       "Confirm hospital collection, consent and approval for each visible review. Check the name, verbatim text (up to 650 characters), date and rating from 1 to 5. Exclude contact details.");
   }
   if (section === "ivf" && publishing && next.ivf.published) {
+    if (next.ivf.educationApproved) {
+      const education = next.ivf.education;
+      const unchanged = data.ivf.educationApproved && JSON.stringify(data.ivf.education) === JSON.stringify(education);
+      check(clinicianApproved || unchanged, "Confirm clinician approval in the IVF editor.");
+      for (const text of Object.values(education)) {
+        check(text.trim() && text.length <= 500, "Complete all education fields within 500 characters each.");
+        const problem = ivfIssue({ ...next.ivf, overview: text });
+        check(!problem, problem);
+      }
+    }
     const issue = ivfIssue(next.ivf);
     check(!issue, issue);
   }
-  if (section === "awards" && publishing) {
-    for (const a of next.awards.filter(a => a.published))
-      check(a.title.trim() && a.recipients.trim() && a.issuingOrganization.trim() && /^\d{4}$/.test(a.year) && a.description.trim() && a.photos.every(p => p.trim()), "Complete the award details before publishing.");
+  if (section === "awards") {
+    for (const award of next.awards) {
+      check([...award.photos, award.certificate].every(path => !path || awardAsset(path)),
+        "Choose a local WebP image or a hospital media path.");
+      if (publishing && award.published)
+        check(verifiedAward(award), "Complete the award title, description and image, confirm hospital approval and check the optional date.");
+    }
   }
   if (section === "institution" && publishing) {
     for (const item of [next.institution.vision, next.institution.mission])

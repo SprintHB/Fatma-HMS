@@ -12,6 +12,20 @@ coverage
 .hms/
 .next-test/
 /.verification-screenshots/
+/.netlify/
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+*.sqlite3-wal
+*.sqlite3-shm
+*.tmp
+*.bak
+*.log
+/*-comparison.zip
+/*-verification.zip
+/ayushman-*.zip
 
 # Local portrait publication – release individual assets only after client approval.
 /public/images/management/mr-abhinaba-chanda.webp

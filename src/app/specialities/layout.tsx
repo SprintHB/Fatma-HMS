@@ -15,9 +15,9 @@ export default async function SpecialitiesLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { hospitalImages } = await site();
+  const { hospitalImages, SPECIALITIES } = await site();
   return (
-    <SiteProvider value={{ hospitalImages }}>
+    <SiteProvider value={{ hospitalImages, SPECIALITIES }}>
       <TopUtilityBar />
       <Navbar />
       <main>{children}</main>

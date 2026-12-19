@@ -1,5 +1,8 @@
+import Campaign from "@/components/Campaign";
+import { campaign } from "@/lib/campaignStore";
 import { site } from "@/lib/store";
-import { latestIvf } from "@/lib/ivfDraft";
+import IvfEducation from "@/components/about/IvfEducation";
+import { latestIvf, reviewEducation } from "@/lib/ivfDraft";
 import { ivfCopy, ivfIssue } from "@/lib/ivf";
 import { FertilityHighlight } from "@/components/about/HospitalContent";
 import CentresOfExcellence from "@/components/home/CentresOfExcellence";
@@ -22,9 +25,16 @@ function ordered(profiles: TeamProfile[]) {
   return profiles.filter(p => !p.archived).sort((a,b) => a.displayOrder - b.displayOrder);
 }
 
-export default async function Preview({ params }: {params: Promise<{view:string}>}) {
+export default async function Preview({ params, searchParams }: {searchParams:Promise<{lang?:string}>;params: Promise<{view:string}>}) {
   const { view } = await params;
   const actor = await getCurrentStaffActor();
+  if (view === "ayushman" || view === "ayushman-page") {
+    if (!actor?.permissions.includes("users.manage")) notFound();
+    const draft = await campaign(true);
+    if (!draft) notFound();
+    return <><nav className="text-center bg-slate-900 text-white p-3">Private preview · <a href="/admin?tab=ayushman">Editor</a></nav>
+      <TopUtilityBar/><Navbar/><main><Campaign address={(await site()).HOSPITAL_CONFIG.address} copy={draft.copy} hindi={(await searchParams).lang==="hi"} preview detail={view==="ayushman-page"}/></main><Footer/></>;
+  }
   if (view === "ivf" || view === "ivf-page") {
     if (!actor?.permissions.includes("cms.ivf")) notFound();
     const { value } = await latestIvf();
@@ -42,6 +52,7 @@ export default async function Preview({ params }: {params: Promise<{view:string}
         {!detail && <SiteProvider value={{ hospitalImages }}><CentresOfExcellence /></SiteProvider>}
         {issue ? <p id="ivf" className="section-wrap section-compact">{issue}</p>
           : <FertilityHighlight service={ivfCopy(value)} detail={detail} preview />}
+        {detail && !issue && <IvfEducation copy={reviewEducation(value)} label={value.appointmentCTA} preview />}
         {!detail && <HospitalStatsBar />}
       </main>
       <Footer />

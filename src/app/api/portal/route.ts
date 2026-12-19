@@ -1,3 +1,4 @@
+import { checkAwardMedia } from "@/lib/awardMedia";
 import { NextResponse } from "next/server";
 import {
   actor,
@@ -26,7 +27,7 @@ import {
   type Revision,
   type User,
 } from "@/lib/store";
-import { sections, upgrade, type Section } from "@/lib/catalog";
+import { sections, upgrade, type Content, type Section } from "@/lib/catalog";
 import { check, Invalid, validate } from "@/lib/validate";
 import { DATA_SCOPES } from "@/components/portal/admin/permissions";
 
@@ -301,6 +302,7 @@ export async function POST(req: Request) {
             );
           }
           validate(section, value, await revisions(live ?? now), live !== null);
+          if (section === "awards" && live !== null) await checkAwardMedia(value as Content["awards"]);
           await db
             .prepare(
               "INSERT INTO hms.revisions(section,content,author,at,live) VALUES(?,?,?,?,?)",

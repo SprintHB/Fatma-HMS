@@ -10,8 +10,11 @@ export const HOSPITAL_CONFIG = {
   address: "NH-31, Line Bazar, Near Kaptan Pul, Purnea, Bihar - 854301",
   websiteUrl: "https://www.fatmahospitalpurnea.com",
   websiteDisplay: "www.fatmahospitalpurnea.com",
-  instagramHandle: "@fatmahospitalpurnea",
-  instagramUrl: "https://www.instagram.com/fatmahospitalpurnea/",
+  instagramHandle: "@fatma_hospital",
+  instagramUrl: "https://www.instagram.com/fatma_hospital",
+  facebookUrl: "https://www.facebook.com/share/1dBekJptpQ/",
+  linkedinUrl: "https://www.linkedin.com/in/fatma-hospital",
+  youtubeUrl: "",
   phone: "+919297933313",
   phoneDisplay: "9297933313",
   emergencyPhone: "+919297933313",
@@ -714,7 +717,7 @@ export const DOCTORS: readonly Doctor[] = [
     qualification: "MBBS, MS",
     departmentId: "general-specialist-care",
     highlights: [
-      "Sunday Free Eye Check-up Camp (10:00 AM – 2:00 PM, ₹20 reg.) & Ayushman Bharat Free Eye Surgery",
+      "Sunday Free Eye Check-up Camp (10:00 AM – 2:00 PM, ₹20 reg.)",
     ],
     schedule: "Call to confirm OPD timings",
     image: "/images/assets/doctor/dr_amitabh_chakravarti.png",
@@ -995,9 +998,9 @@ export const hospitalFaqs = [
       "Choose Lab Reports and sign in to the patient portal to check for reports shared with your account. If the portal is unavailable or your report is missing, contact the hospital.",
   },
   {
-    question: "Does Fatma Hospital accept cashless insurance and Ayushman Bharat / TPA?",
+    question: "Does Fatma Hospital accept cashless insurance / TPA?",
     answer:
-      "The website lists Ayushman Bharat and insurance/TPA partners for reference. Cashless eligibility depends on your policy and approval; please verify accepted plans with the hospital before your visit.",
+      "The website lists insurance/TPA partners for reference. Cashless eligibility depends on your policy and approval; please verify accepted plans with the hospital before your visit.",
   },
   {
     question: "What are the general OPD consultation timings and visiting hours?",
@@ -1027,15 +1030,6 @@ export type CashlessPartner = {
 };
 
 export const CASHLESS_PARTNERS = [
-  {
-    id: "pm-jay",
-    name: "Ayushman Bharat (PM-JAY)",
-    shortCode: "PM-JAY",
-    category: "Government Scheme",
-    domain: "pmjay.gov.in",
-    supportNote: "Government cashless treatment & empanelled procedures",
-    logo: "/images/assets/cashless&tpa_empanelment/ayushman_card.webp",
-  },
   {
     id: "sbi-general",
     name: "SBI General Insurance",
@@ -1148,12 +1142,12 @@ export interface BlogPost {
   publishedAt: string;
   authorId: (typeof DOCTORS)[number]["id"];
   coverImage:
-  | "/images/blogs/7-major-body-changes-during-pregnancy.png"
-  | "/images/blogs/5-golden-rules-for-normal-delivery.png"
-  | "/images/blogs/pregnancy-dos-and-donts-guide.png"
-  | "/images/blogs/constipation-and-piles-prevention.png"
-  | "/images/blogs/understanding-hernia-laparoscopic-repair.png"
-  | "/images/blogs/kidney-and-gallbladder-stones-minimally-invasive-care.png";
+  | "/images/blogs/7-major-body-changes-during-pregnancy.webp"
+  | "/images/blogs/5-golden-rules-for-normal-delivery.webp"
+  | "/images/blogs/pregnancy-dos-and-donts-guide.webp"
+  | "/images/blogs/constipation-and-piles-prevention.webp"
+  | "/images/blogs/understanding-hernia-laparoscopic-repair.webp"
+  | "/images/blogs/kidney-and-gallbladder-stones-minimally-invasive-care.webp";
   keyTakeaways: string[];
   sections: {
     heading: string;
@@ -1172,7 +1166,7 @@ export const BLOG_POSTS: BlogPost[] = [
     readTime: "6 min read",
     publishedAt: "2026-11-18",
     authorId: "dr-nikhat-fatma",
-    coverImage: "/images/blogs/7-major-body-changes-during-pregnancy.png",
+    coverImage: "/images/blogs/7-major-body-changes-during-pregnancy.webp",
     keyTakeaways: [
       "Many changes—including nausea, breast tenderness and tiredness—are common, but every pregnancy is different.",
       "Attend antenatal visits and discuss medicines, supplements or new symptoms with your care team.",
@@ -1221,7 +1215,7 @@ export const BLOG_POSTS: BlogPost[] = [
     readTime: "5 min read",
     publishedAt: "2026-10-29",
     authorId: "dr-nikhat-fatma",
-    coverImage: "/images/blogs/5-golden-rules-for-normal-delivery.png",
+    coverImage: "/images/blogs/5-golden-rules-for-normal-delivery.webp",
     keyTakeaways: [
       "A vaginal birth cannot be guaranteed or safely planned without considering the health of mother and baby.",
       "Regular antenatal care and a flexible birth plan help prepare for different labour needs.",
@@ -1271,7 +1265,7 @@ export const BLOG_POSTS: BlogPost[] = [
     readTime: "6 min read",
     publishedAt: "2026-10-08",
     authorId: "dr-nikhat-fatma",
-    coverImage: "/images/blogs/pregnancy-dos-and-donts-guide.png",
+    coverImage: "/images/blogs/pregnancy-dos-and-donts-guide.webp",
     keyTakeaways: [
       "Start or continue regular antenatal care and ask which tests and supplements are right for you.",
       "Check with a qualified clinician before using medicines, herbal products or stopping prescribed treatment.",
@@ -1321,7 +1315,7 @@ export const BLOG_POSTS: BlogPost[] = [
     readTime: "5 min read",
     publishedAt: "2026-09-16",
     authorId: "dr-md-tanweer-alam",
-    coverImage: "/images/blogs/constipation-and-piles-prevention.png",
+    coverImage: "/images/blogs/constipation-and-piles-prevention.webp",
     keyTakeaways: [
       "Hard stools and repeated straining can worsen symptoms from haemorrhoids, commonly called piles.",
       "Rectal bleeding should be assessed; it should not automatically be attributed to piles.",
@@ -1370,7 +1364,7 @@ export const BLOG_POSTS: BlogPost[] = [
     readTime: "5 min read",
     publishedAt: "2026-08-25",
     authorId: "dr-md-tanweer-alam",
-    coverImage: "/images/blogs/understanding-hernia-laparoscopic-repair.png",
+    coverImage: "/images/blogs/understanding-hernia-laparoscopic-repair.webp",
     keyTakeaways: [
       "A hernia may appear as a bulge that becomes more noticeable with coughing or straining.",
       "A painful bulge that cannot be pushed back, vomiting or abdominal swelling needs urgent medical care.",
@@ -1415,7 +1409,7 @@ export const BLOG_POSTS: BlogPost[] = [
     readTime: "6 min read",
     publishedAt: "2026-07-30",
     authorId: "dr-md-tanweer-alam",
-    coverImage: "/images/blogs/kidney-and-gallbladder-stones-minimally-invasive-care.png",
+    coverImage: "/images/blogs/kidney-and-gallbladder-stones-minimally-invasive-care.webp",
     keyTakeaways: [
       "Kidney stones and gallstones form in different organs and need different investigations and treatment plans.",
       "PCNL and RIRS are endoscopic approaches used for selected kidney stones; suitability depends on stone and patient factors.",
@@ -1452,3 +1446,8 @@ export const BLOG_POSTS: BlogPost[] = [
     ],
   },
 ];
+
+// Only migrate bundled cover paths. Keep custom CMS and remote URLs intact.
+export function resolveBlogCover(path: string) {
+  return BLOG_POSTS.find(({ coverImage }) => coverImage.replace(/\.webp$/, ".png") === path)?.coverImage ?? path;
+}

@@ -125,7 +125,7 @@ function Field({
   if (typeof value === "object")
     return (
       <div className="grid min-w-0 gap-4 py-3">
-        {Object.entries(value).map(([key, v]) => (
+        {Object.entries(value).filter(([key]) => label !== "followUp" || key !== "whatsapp").map(([key, v]) => (
           <Field
             key={key}
             value={v}
@@ -229,11 +229,11 @@ export default function Editor({
           {preview ? "Edit" : "Preview fields"}
         </button>
       </div>
-      {section === "HOSPITAL_CONFIG" && <p>Public contacts only. Confirm changed numbers with FH before marking verified. Keep emergency and helpline visible. Choose one WhatsApp destination.</p>}
+      {section === "HOSPITAL_CONFIG" && <p>Public contacts only. Confirm changed numbers with FH before marking verified. Keep emergency and helpline visible. Choose one WhatsApp destination. Patient follow-up appears only on Contact Us. Leave youtubeUrl blank until the hospital supplies its channel.</p>}
       {section === "DOCTORS" && <p>Use one permanent ID per doctor. Use title for the public specialty or clinical designation. Employment, services, prior qualifications, highlights and schedules are internal. Dr. Sumit Kumar is archived. Keep the separate intensivist Dr. Kumar Sumit under review until FH confirms identity. Select all verified services. Leave unconfirmed classifications unchecked. Use a department ID and a public media path for the portrait. Confirm details and portrait approval before publishing.</p>}
       {(section === "clinicalStaff" || section === "management") && <p>Private portraits are review-only. Replace with an approved public path before publishing. Preview fields includes unpublished profiles. Use a local media path for the photo. Management requires a designation. Clinical support requires a designation or qualifications. Department and biography are optional. Local display of the supplied profiles does not record client approval. Mark approved only after FH confirms the details and portrait. Select published to show on About Us. Move up renumbers the list.</p>}
       {section === "testimonials" && <p>Hospital feedback only. Never copy Google reviews. Use the exact wording, permitted display name, original whole-star rating (1–5) and date (YYYY-MM-DD). Confirm written permission for public display and check for sensitive information before approval. Leave published off to hide an entry, then publish the section to apply changes.</p>}
-      {section === "awards" && <p>For the Corona Warrior Award, enter the exact certificate title, recipients, issuer and year once verified.</p>}
+      {section === "awards" && <p>Save a draft before opening the private preview. Enter only confirmed recipients, issuer and year (YYYY or YYYY-MM-DD). Leave unknown details blank. Use a hospital-authorized WebP photo or certificate from /images/ or /api/media/. Keep originals outside the project. Move up sets display order. The first published award appears in homepage milestones. Confirm the wording, evidence and image permissions before checking approved and published. To withdraw, clear published and publish the section.</p>}
       {section === "institution" && <p>Use leadership for the founder’s message and additional approved messages. The signature is optional.</p>}
       {section === "hospitalImages" && <p>Choose an approved photograph from public media or enter its path, then describe the image in heroAlt.</p>}
       {["institution", "awards"].includes(section) && <p>Only mark completed, client-approved items as published. Use public media paths for photographs and logos.</p>}

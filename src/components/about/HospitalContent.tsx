@@ -1,4 +1,4 @@
-import { ChevronRight, HeartHandshake, Stethoscope, ClipboardList } from "lucide-react";
+import { Award, ImageIcon, ChevronRight, HeartHandshake, Stethoscope, ClipboardList } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import type { IvfCopy } from "@/lib/ivf";
@@ -37,7 +37,7 @@ export function FertilityHighlight({ service, detail = false, preview = false }:
       {detail && (
         <section aria-labelledby="ivf-journey" className="mt-6 sm:mt-8">
           <h2 id="ivf-journey" className="text-center font-display text-2xl font-bold text-slate-900 sm:text-3xl">
-            Your Fertility Care Journey
+            How We Support You
           </h2>
           <div className="mt-4 grid auto-rows-fr gap-3 md:grid-cols-3 lg:gap-5">
             {[
@@ -77,29 +77,67 @@ export function LeadershipMessages({ messages }: { messages: Content["institutio
   ));
 }
 
-export function Awards({ items }: { items: Content["awards"] }) {
-  const awards = items.filter(a => a.published);
-  if (!awards.length) return null;
+export function Awards({ items, preview = false }: { items: Content["awards"]; preview?: boolean }) {
+  if (!items.length) return null;
   return (
-    <section id="awards" className="section-wrap section-compact">
-      <h2 className="section-title">Awards and Recognition</h2>
-      {awards.map((award, index) => (
-        <article className="clinical-card mt-5 p-5 sm:p-7" key={index}>
-          <p className="eyebrow">{award.issuingOrganization} · {award.year}</p>
-          <h3 className="mt-2 text-xl font-bold">{award.title}</h3>
-          <p className="mt-2 font-semibold text-teal-800">{award.recipients}</p>
-          <p className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-600">{award.description}</p>
-          {award.photos.length > 0 && (
-            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {award.photos.map((src, i) => (
-                <Image key={i} src={src} alt={award.title + " · " + (i + 1)} width={400} height={250}
-                  sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw"
-                  className="aspect-[8/5] w-full rounded-xl bg-slate-50 object-contain" />
-              ))}
+    <section id="awards" aria-labelledby="awards-heading" className="section-wrap section-compact">
+      <h2 id="awards-heading" className="section-title">Awards &amp; Recognition</h2>
+      {items.map((award, index) => {
+        const media = [...award.photos, award.certificate].filter(Boolean);
+        const date = /^\d{4}-\d{2}-\d{2}$/.test(award.year) && Number.isFinite(Date.parse(award.year))
+          ? new Date(award.year).toLocaleDateString("en-IN", { dateStyle: "long", timeZone: "UTC" })
+          : award.year;
+        const facts = [
+          ["Recipients", award.recipients],
+          ["Issued by", award.issuingOrganization],
+          ["Awarded", date],
+        ].filter(([, value]) => value.trim());
+        return (
+          <article key={index} className="mt-5 grid min-w-0 items-center gap-5 rounded-3xl border border-teal-100 bg-white p-4 shadow-sm md:grid-cols-[1fr_1.1fr] md:gap-8 md:p-6 lg:p-8">
+            <div className="min-w-0">
+              {media.length ? media.map((src, i) => {
+                const certificate = src === award.certificate;
+                return (
+                  <a key={i} href={src} target="_blank" rel="noopener"
+                    className="mt-3 block rounded-xl bg-slate-50 p-2 text-center text-sm font-semibold text-teal-800 first:mt-0 hover:underline">
+                    <div className="relative aspect-[3/2]">
+                      <Image src={src} alt={certificate ? award.title + " certificate" : award.title + " ceremony photograph " + (i + 1)}
+                        fill loading="lazy" sizes="(min-width: 1280px) 540px, (min-width: 768px) 45vw, 92vw"
+                        className="object-contain" />
+                    </div>
+                    <span className="inline-flex min-h-11 items-center">{certificate ? "View certificate" : "View photograph"} ↗</span>
+                  </a>
+                );
+              }) : preview && (
+                <div className="flex aspect-[3/2] flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-teal-300 bg-teal-50 px-5 text-center text-sm text-teal-900">
+                  <ImageIcon size={34} strokeWidth={1.5} aria-hidden />
+                  <strong>Image placeholder</strong>
+                  <span>Awaiting an authorized ceremony photo or certificate.</span>
+                </div>
+              )}
             </div>
-          )}
-        </article>
-      ))}
+            <div className="min-w-0 break-words">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-amber-800">
+                <Award size={23} aria-hidden />{preview ? "Private preview · Unpublished changes" : "Recognition"}
+              </div>
+              <h3 className="mt-3 font-display text-2xl font-bold text-slate-900 lg:text-3xl">{award.title}</h3>
+              {award.subtitle && <p className="mt-2 font-semibold text-teal-800">{award.subtitle}</p>}
+              <p className="mt-3 whitespace-pre-line leading-7 text-slate-700">{award.description}</p>
+              {facts.length > 0 && (
+                <dl className="mt-4 space-y-2 border-t border-amber-200 pt-4 text-sm">
+                  {facts.map(([label, value]) => <div key={label} className="grid gap-1 sm:grid-cols-[7rem_1fr]">
+                    <dt className="font-medium text-slate-600">{label}</dt>
+                    <dd className="whitespace-pre-line font-semibold text-slate-900">{value}</dd>
+                  </div>)}
+                </dl>
+              )}
+              {preview && !award.approved && <p className="mt-4 border-t border-amber-200 pt-3 text-sm text-slate-600">
+                Draft wording and award details require hospital verification.
+              </p>}
+            </div>
+          </article>
+        );
+      })}
     </section>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { contactCategory } from "@/lib/contactEnquiries";
 import { ivfLabel } from "@/lib/ivf";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -11,9 +12,10 @@ import {
 } from "lucide-react";
 import type { ActivityLog, PatientBooking, EnquiryMessage, CareerOpening, CareerApplication, HospitalEvent, BlogArticle, StaffUser, Role, Permission, Department, Doctor } from "@/types/adminSchema";
 
+const CampaignEditor = dynamic(() => import("./CampaignEditor"));
 const IvfEditor = dynamic(() => import("./IvfEditor"));
 
-type Tab = "ivf" | "dashboard" | "enquiries" | "access" | "bookings" | "announcements" | "blogs";
+type Tab = "ayushman" | "ivf" | "dashboard" | "enquiries" | "access" | "bookings" | "announcements" | "blogs";
 type Sub = "users" | "roles" | "career" | "applications" | "events";
 type MutationField = {
   name: string;
@@ -30,11 +32,12 @@ const nav: {id:Tab;label:string;icon:typeof LayoutDashboard}[] = [
   {id:"access",label:"Access Management",icon:ShieldCheck},
   {id:"bookings",label:"Patient Bookings",icon:CalendarDays},
   {id:"announcements",label:"Announcements",icon:BriefcaseBusiness},
+  {id:"ayushman",label:"Ayushman Bharat",icon:ClipboardList},
   {id:"ivf",label:"IVF & Fertility Care",icon:ClipboardList},
   {id:"blogs",label:"Blogs",icon:Newspaper},
 ];
 
-const permissionForTab:Record<Tab,string>={ivf:"cms.ivf",dashboard:"dashboard.view",enquiries:"enquiries.view",access:"users.manage",bookings:"bookings.view",announcements:"careers.manage",blogs:"blogs.manage"};
+const permissionForTab:Record<Tab,string>={ayushman:"users.manage",ivf:"cms.ivf",dashboard:"dashboard.view",enquiries:"enquiries.view",access:"users.manage",bookings:"bookings.view",announcements:"careers.manage",blogs:"blogs.manage"};
 
 function canSeeTab(tab:Tab,permissions:string[]){
   if(tab==="access")return permissions.includes("users.manage")||permissions.includes("roles.manage");
@@ -59,7 +62,7 @@ async function responseJson<T>(response:Response):Promise<T>{
 }
 
 export default function AdminWorkspace({initialTab="dashboard", initialSub, permissions, staffName, roleName}:{initialTab?:string;initialSub?:string;permissions:string[];staffName:string;roleName:string}) {
-  const requestedTab=(["dashboard","enquiries","access","bookings","announcements","blogs","ivf"].includes(initialTab)?initialTab:"dashboard") as Tab;
+  const requestedTab=(["dashboard","enquiries","access","bookings","announcements","blogs","ayushman","ivf"].includes(initialTab)?initialTab:"dashboard") as Tab;
   const selectedTab=canSeeTab(requestedTab,permissions)?requestedTab:nav.find(item=>canSeeTab(item.id,permissions))?.id??"dashboard";
   const requestedSub=(["users","roles","career","applications","events"].includes(initialSub ?? "")?initialSub:undefined) as Sub|undefined;
   const validSub=requestedSub==="users"?selectedTab==="access"&&permissions.includes("users.manage")
@@ -203,7 +206,7 @@ export default function AdminWorkspace({initialTab="dashboard", initialSub, perm
         <main className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-teal-700">Website Operations</p><h1 className="mt-1 font-display text-2xl font-extrabold sm:text-3xl">{title}</h1></div>
-            {tab!=="dashboard"&&tab!=="ivf"&&<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search..." className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm sm:w-72"/>}
+            {tab!=="dashboard"&&tab!=="ayushman"&&tab!=="ivf"&&<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search..." className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm sm:w-72"/>}
           </div>
           {dataError&&<p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{dataError}</p>}
           {tab==="dashboard"&&<Dashboard bookings={bookings} stats={stats} recentActivity={recentActivity}/>}
@@ -211,6 +214,7 @@ export default function AdminWorkspace({initialTab="dashboard", initialSub, perm
           {tab==="access"&&(permissions.includes("users.manage")||permissions.includes("roles.manage"))&&<Access sub={sub} setSub={setSub} staff={staff} roles={roles} permissionCatalog={permissionCatalog} permissions={permissions} onSaved={()=>setRefreshVersion(v=>v+1)}/>}
           {tab==="bookings"&&<Bookings items={bookings} departments={departments} doctors={doctors} canCreate={permissions.includes("bookings.create")} canConfirm={permissions.includes("bookings.confirm")} canCancel={permissions.includes("bookings.cancel")} onSaved={()=>setRefreshVersion(v=>v+1)}/>}
           {tab==="announcements"&&<Announcements sub={sub} setSub={setSub} careers={careers} applications={applications} events={events} permissions={permissions} onSaved={()=>setRefreshVersion(v=>v+1)}/>}
+          {tab==="ayushman"&&permissions.includes("users.manage")&&<CampaignEditor canPublish={permissions.includes("cms.publish")}/>}
           {tab==="ivf"&&permissions.includes("cms.ivf")&&<IvfEditor canPublish={permissions.includes("cms.publish")}/>}
           {tab==="blogs"&&<Blogs items={blogs} onSaved={()=>setRefreshVersion(v=>v+1)}/>}
         </main>
@@ -234,7 +238,7 @@ function QuickBookings({items}:{items:PatientBooking[]}){
 }
 
 function Enquiries({items,assignees,canManage,onSaved}:{items:EnquiryMessage[];assignees:{id:string;full_name:string}[];canManage:boolean;onSaved:()=>void}){
-  return <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white"><Table headers={canManage?["Reference","Name","Phone","Type","Status","Update"]:["Reference","Name","Phone","Type","Status"]} rows={items.map(e=>[e.reference_code,e.sender_name,e.sender_phone,e.enquiry_type==="callback" && e.message===ivfLabel ? ivfLabel : e.enquiry_type,e.status,...(canManage?[<MutationForm key={e.id} action="enquiry.update" fixed={{id:e.id}} fields={[
+  return <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white"><Table headers={canManage?["Reference","Name","Phone","Type","Status","Update"]:["Reference","Name","Phone","Type","Status"]} rows={items.map(e=>[e.reference_code,e.sender_name,e.sender_phone,e.enquiry_type==="callback" && e.message===ivfLabel ? ivfLabel : e.enquiry_type==="callback" && e.message?.startsWith("Ayushman Bharat") ? e.message : contactCategory(e.message?.split("\n",1)[0] ?? "")?.label ?? e.enquiry_type,e.status,...(canManage?[<MutationForm key={e.id} action="enquiry.update" fixed={{id:e.id}} fields={[
     {name:"status",label:"Status",kind:"select",options:["new","in_progress","resolved","spam"]},
     {name:"assigned_to_staff_id",label:"Assigned staff",kind:"select",options:["",...assignees.map(staff=>staff.id)],optionLabels:[{value:"",label:"Unassigned"},...assignees.map(staff=>({value:staff.id,label:staff.full_name}))]},
     {name:"internal_notes",label:"Internal notes",kind:"textarea"},

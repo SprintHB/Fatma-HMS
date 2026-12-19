@@ -106,11 +106,13 @@ function AboutMenu({ item }: { item: NavbarMenu }) {
   );
 }
 
-export default function Navbar({ showIvf }: { showIvf: boolean }) {
+export default function Navbar({ showIvf, showCampaign }: { showIvf: boolean; showCampaign: boolean }) {
   const { CENTRES_OF_EXCELLENCE, HOSPITAL_CONFIG, navigation, SPECIALITIES } = useSite();
-  const menus = showIvf ? navigation.map(item => item.label === "Specialities"
+  const menus = navigation.map(item => showCampaign && item.label === "About Us"
+    ? { ...item, links: [...item.links, { label: "Ayushman Bharat", href: "/ayushman-bharat" }] }
+    : showIvf && item.label === "Specialities"
     ? { ...item, links: [...item.links, { label: "IVF & Fertility Care", href: "/ivf" }] }
-    : item) : navigation;
+    : item);
   const centreMenu = CENTRES_OF_EXCELLENCE.map((department) => ({
     id: department.id,
     title: department.name,
@@ -228,7 +230,7 @@ export default function Navbar({ showIvf }: { showIvf: boolean }) {
           {menus.map((item) => {
             const menuItems = item.label === "Centres of Excellence" ? centreMenu : specialityMenu;
             const isActive =
-              (item.label === "About Us" && (pathname === "/about" || pathname.startsWith("/about/") || pathname === "/careers" || pathname === "/gallery")) ||
+              (item.label === "About Us" && (pathname === "/about" || pathname.startsWith("/about/") || pathname === "/careers" || pathname === "/gallery" || pathname === "/ayushman-bharat")) ||
               (item.label === "Centres of Excellence" && pathname === "/") ||
               (item.label === "Specialities" && (pathname === "/specialities" || pathname === "/ivf"));
             return (

@@ -1,3 +1,4 @@
+import IvfEducation from "@/components/about/IvfEducation";
 import { notFound } from "next/navigation";
 import { site } from "@/lib/store";
 import { pageMetadata } from "@/lib/seo";
@@ -18,7 +19,10 @@ export default async function FertilityPage() {
     <>
       <TopUtilityBar />
       <Navbar />
-      <main><FertilityHighlight service={ivf} detail /></main>
+      <main>
+        <FertilityHighlight service={ivf} detail />
+        {ivf.education && <IvfEducation copy={ivf.education} label={ivf.appointmentCTA} />}
+      </main>
       <Footer />
     </>
   );

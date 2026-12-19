@@ -1,4 +1,5 @@
 import "server-only";
+import { resolveBlogCover } from "@/data/hospitalData";
 
 import { requireStaffPermission } from "./adminAuth";
 import { supabaseAdmin } from "./supabase/admin";
@@ -415,13 +416,17 @@ export async function listBlogs(filters:{status?:string;category?:string;search?
   const term=filters.search&&escapeSearch(filters.search);
   if(term)query=query.or(`title.ilike.%${term}%,slug.ilike.%${term}%`);
   const result=await query.order("updated_at",{ascending:false}).range(from,to);
-  return {items:assertResult(result) as BlogArticle[],total:result.count??0,page,pageSize};
+  const items = (assertResult(result) as BlogArticle[]).map(post => ({
+    ...post, cover_image_url: resolveBlogCover(post.cover_image_url),
+  }));
+  return { items, total: result.count ?? 0, page, pageSize };
 }
 
 export async function upsertBlog(input:Partial<BlogArticle>,actorId:string) {
   await requireStaffPermission(input.status==="published"?"blogs.publish":"blogs.manage");
   const result=assertResult(await supabaseAdmin.from("blogs").upsert({
     ...input,
+    ...(input.cover_image_url ? { cover_image_url: resolveBlogCover(input.cover_image_url) } : {}),
     created_by_staff_id: input.created_by_staff_id ?? actorId,
     updated_by_staff_id: actorId,
     published_at: input.status === "published" ? input.published_at ?? new Date().toISOString() : input.published_at,

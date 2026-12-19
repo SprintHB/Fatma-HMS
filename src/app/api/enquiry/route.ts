@@ -1,3 +1,6 @@
+import { contactCategory } from "@/lib/contactEnquiries";
+import { publicCampaign } from "@/lib/campaignStore";
+import { attribution } from "@/lib/ayushman";
 import { ivfLabel } from "@/lib/ivf";
 import { site } from "@/lib/store";
 import { NextResponse } from "next/server";
@@ -6,7 +9,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 
 const allowedTypes = new Set([
   "Appointment", "Admission", "Callback", "Contact", "HealthPackage", "Feedback",
-  "CareerApplication", "TalentPool", "IVFConsultation",
+  "CareerApplication", "TalentPool", "IVFConsultation", "AyushmanBharat",
 ]);
 const text = (form: FormData, key: string, max = 500) =>
   String(form.get(key) ?? "").trim().slice(0, max);
@@ -39,9 +42,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Expected form data." }, { status: 400 });
   }
 
-  const source = text(form, "source", 40);
+  const submittedSource = text(form, "source", 40);
+  const contact = submittedSource === "Contact" ? contactCategory(text(form, "enquiryType", 80)) : undefined;
+  if (submittedSource === "Contact" && (!contact || form.get("consent") !== "on" ||
+      !/^\d{10}$/.test(String(form.get("mobile") ?? "")) ||
+      (!["IVFConsultation", "AyushmanBharat"].includes(contact.source) && !text(form, "message"))))
+    return NextResponse.json({ error: "Check the enquiry details and consent." }, { status: 400 });
+  const source = contact?.source ?? submittedSource;
   const name = text(form, "name", 120);
-  const phone = text(form, "phone", 20) || text(form, "mobile", 20);
+  const phone = contact ? text(form, "mobile", 10) : text(form, "phone", 20) || text(form, "mobile", 20);
   const email = text(form, "email", 254);
   if (!allowedTypes.has(source) || !name || !/^\+?[0-9 ()-]{7,20}$/.test(phone) || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
     return NextResponse.json({ error: "Please check the submitted contact details." }, { status: 400 });
@@ -71,7 +80,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ id });
     }
 
-    const departmentId = text(form, "department", 120);
+    const departmentId = contact ? "" : text(form, "department", 120);
     if (source === "Appointment") {
       const doctorId = text(form, "doctor", 120);
       const preferredDate = text(form, "date", 20);
@@ -101,6 +110,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ id });
     }
 
+    if (source === "AyushmanBharat") {
+      if (form.get("consent") !== "on" || !/^[6-9]\d{9}$/.test(phone) || !await publicCampaign())
+        return NextResponse.json({error:"Request unavailable."},{status:400});
+      const tags = attribution(form).toString();
+      const id = await createPublicEnquiry({
+        enquiry_type:"callback", sender_name:name, sender_phone:phone, sender_email:"",
+        preferred_callback_time:"", department_id:null, dpdp_consent:true,
+        message: tags ? "Ayushman Bharat · " + tags : "Ayushman Bharat",
+      });
+      return NextResponse.json({id});
+    }
     const fertility = source === "IVFConsultation";
     if (fertility && (!(await site()).ivf.published || text(form, "consent") !== "on"))
       return NextResponse.json({ error: "Consultation request unavailable or consent missing." }, { status: 400 });
@@ -117,10 +137,10 @@ export async function POST(request: Request) {
       enquiry_type: type,
       sender_name: name,
       sender_phone: phone,
-      sender_email: email,
+      sender_email: contact && fertility ? "" : email,
       preferred_callback_time: text(form, "callbackTime", 200),
       department_id: department?.data?.id ?? null,
-      message: fertility ? ivfLabel : [
+      message: fertility ? ivfLabel : contact ? [contact.label, text(form, "message", 1000)].join("\n") : [
         text(form, "message", 3000),
         text(form, "type", 200),
         text(form, "package", 200),

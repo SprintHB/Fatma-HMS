@@ -1,4 +1,5 @@
 "use client";
+import { selectChatTopic } from "@/lib/useWhatsApp";
 
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight, LayoutGrid, X } from "lucide-react";
@@ -52,6 +53,7 @@ function SpecialtyCarousel({ selected, onSelect }: { selected: number; onSelect:
       window.history.pushState(null, "", event.currentTarget.hash);
     }
     onSelect(index);
+    selectChatTopic({ specialityId: centreListings[index].id });
     revealCard(trackRef.current!, index);
     if (dialogRef.current?.open) {
       dialogRef.current.close();

@@ -1,3 +1,4 @@
+import { awardDraft } from "@/lib/awardDraft";
 import { serviceLabels } from "@/lib/doctorServices";
 import { publicOnly } from "@/lib/database";
 import Link from "next/link";
@@ -112,6 +113,10 @@ export default async function Portal({
             {message}
             <input type="hidden" name="area" value={area} />
             {area === "patient" && <input type="hidden" name="tab" value="reports" />}
+            {area === "staff" && query.tab === "cms" && query.section === "awards" && <>
+              <input type="hidden" name="tab" value="cms" />
+              <input type="hidden" name="section" value="awards" />
+            </>}
             <label>
               {login.label}
               <input name="id" required autoComplete={`section-${area} username`} />
@@ -608,12 +613,14 @@ export default async function Portal({
             {localReview && ["DOCTORS", "management", "clinicalStaff"].includes(section) && (
               <a className="mb-4 inline-block font-semibold text-teal-800 underline" href={"/admin/preview/" + (section === "DOCTORS" ? "doctors" : "about")}>Preview saved profiles</a>
             )}
+            {section === "awards" && <a className="mb-4 inline-block font-semibold text-teal-800 underline"
+              href="/staff/preview/awards#milestones" target="_blank" rel="noopener">Preview saved awards on Home and About Us</a>}
             <Editor
               key={section + ":" + history[0]?.id}
               area={area}
               section={section}
               template={JSON.stringify(defaults[section])}
-              initial={history[0]?.content ? JSON.stringify(upgrade(section, JSON.parse(history[0].content))) : JSON.stringify(defaults[section])}
+              initial={section === "awards" ? JSON.stringify(awardDraft(history[0]?.content)) : history[0]?.content ? JSON.stringify(upgrade(section, JSON.parse(history[0].content))) : JSON.stringify(defaults[section])}
               publish={can(a, "cms.publish")}
             />
             <h2 className="mb-3 mt-8 font-bold">Revision history</h2>

@@ -1,12 +1,14 @@
+import { publicCampaign } from "@/lib/campaignStore";
 import { site } from "@/lib/store";
+import { PublicContactScope } from "./PublicContactScope";
 import HeaderMenu from "./Navbar";
 import FooterLinks from "./Footer";
 
 // Share the request-cached catalog across public pages without loading CMS data in the admin layout.
 export async function Navbar() {
-  return <HeaderMenu showIvf={(await site()).ivf.published} />;
+  return <HeaderMenu showCampaign={!!await publicCampaign()} showIvf={(await site()).ivf.published} />;
 }
 
 export async function Footer() {
-  return <FooterLinks showIvf={(await site()).ivf.published} />;
+  return <PublicContactScope><FooterLinks showCampaign={!!await publicCampaign()} showIvf={(await site()).ivf.published} /></PublicContactScope>;
 }

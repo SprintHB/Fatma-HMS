@@ -1,0 +1,51 @@
+"use client";
+import { useWhatsApp } from "@/lib/useWhatsApp";
+
+import { Clock3, MapPin, MessageCircle } from "lucide-react";
+import { ReviewLink } from "@/components/ui/ReviewRating";
+import { useSite } from "@/lib/site-context";
+
+export default function UtilityBar() {
+  const { HOSPITAL_CONFIG } = useSite();
+  const whatsappUrl = useWhatsApp();
+  return (
+    <div className="hidden border-b border-white/10 bg-[#0B1D3A] text-xs text-slate-300 lg:block">
+      <div className="section-wrap flex flex-wrap items-center justify-between gap-x-2 gap-y-2 py-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-4">
+          <a
+            href={`tel:${HOSPITAL_CONFIG.emergencyPhone}`}
+            className="inline-flex items-center gap-2 rounded-full border border-red-400/25 bg-red-600/10 px-3 py-1.5 font-semibold text-red-100 transition-all duration-200 hover:bg-red-600/20 active:scale-[0.98]"
+          >
+            <span className="relative flex h-2 w-2" aria-hidden="true">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-teal-300 opacity-60" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-teal-300" />
+            </span>
+            <span>24/7 Trauma &amp; Emergency:</span>
+            <span className="font-numeric text-white">{HOSPITAL_CONFIG.emergencyDisplay}</span>
+          </a>
+          <span className="inline-flex items-center gap-1.5 border-l border-white/15 pl-4 text-slate-300 max-xl:hidden">
+            <MapPin size={13} className="shrink-0 text-slate-400" aria-hidden="true" />
+            <span>{HOSPITAL_CONFIG.address}</span>
+          </span>
+        </div>
+        <div className="flex items-center divide-x divide-white/15">
+          <ReviewLink />
+          {whatsappUrl && <a
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-slate-200 transition-colors hover:text-white"
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <MessageCircle size={14} aria-hidden="true" />
+            WhatsApp
+          </a>}
+          <a href="/patient?tab=reports" className="inline-flex items-center gap-1.5 px-3 py-1.5 font-semibold text-slate-200 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-400"
+          >
+            <Clock3 size={13} aria-hidden="true" />
+            Lab Reports
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}

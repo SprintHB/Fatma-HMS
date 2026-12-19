@@ -1,11 +1,13 @@
-import { Awards, LeadershipMessages } from "@/components/about/HospitalContent";
+import type { Recognition } from "@/lib/awards";
+import { LeadershipMessages } from "@/components/about/HospitalContent";
 import Image from "next/image";
 import Link from "next/link";
 import { Award, BadgeCheck, ClipboardCheck, HeartPulse, UsersRound } from "lucide-react";
 import { site } from "@/lib/store";
 
-export default async function AboutTrustSection() {
+export default async function AboutTrustSection({ review }: { review?: Recognition[] } = {}) {
   const { hospitalImages, institution, awards, hospitalMilestones } = await site();
+  const featured = (review ?? awards)[0];
   const principles = [institution.vision, institution.mission];
   const icons = [BadgeCheck, HeartPulse, UsersRound, Award];
   return (
@@ -52,10 +54,20 @@ export default async function AboutTrustSection() {
           ))}
         </div>
       )}
-      <Awards items={awards} />
-      {hospitalMilestones.length > 0 && (
-        <div className="section-wrap mt-7 md:mt-9">
+      {(hospitalMilestones.length > 0 || featured) && (
+        <div id="milestones" className="section-wrap mt-7 md:mt-9">
           <h3 className="font-display text-xl font-bold text-slate-900 sm:text-2xl">Hospital milestones &amp; community updates</h3>
+          {featured && (
+            <article className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 via-white to-teal-50 px-4 py-3 sm:px-5">
+              <Award className="shrink-0 text-amber-700" size={26} aria-hidden />
+              <div className="min-w-0 flex-1 basis-44 break-words">
+                <h4 className="font-display font-bold text-slate-900">{featured.title}</h4>
+                <p className="line-clamp-2 text-sm leading-6 text-slate-700">{featured.description}</p>
+              </div>
+              <a className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-teal-800 hover:underline"
+                href={review ? "#awards" : "/about#awards"}>View Recognition <span aria-hidden="true">→</span></a>
+            </article>
+          )}
           <div className="mt-4 grid auto-rows-fr gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {hospitalMilestones.map((milestone, index) => {
               const Icon = icons[index] ?? Award;

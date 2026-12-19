@@ -13,6 +13,7 @@ export const metadata = pageMetadata(
 );
 
 export default async function CareersPage() {
+  const { CAREER_OPENINGS, HOSPITAL_CONFIG } = await site();
   return (
     <>
       <TopUtilityBar />
@@ -24,7 +25,7 @@ export default async function CareersPage() {
         breadcrumbLabel="Careers"
         variant="careers"
       />
-      <SiteProvider value={{ CAREER_OPENINGS: (await site()).CAREER_OPENINGS }}>
+      <SiteProvider value={{ CAREER_OPENINGS, HOSPITAL_CONFIG }}>
         <CareersPageClient />
       </SiteProvider>
       <Footer />

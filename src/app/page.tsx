@@ -1,3 +1,5 @@
+import Campaign from "@/components/Campaign";
+import { publicCampaign } from "@/lib/campaignStore";
 import { FertilityHighlight } from "@/components/about/HospitalContent";
 import StructuredData from "@/components/StructuredData";
 import { absolute, hospitalId, pageMetadata } from "@/lib/seo";
@@ -27,6 +29,7 @@ import HospitalGallery from "@/components/home/HospitalGallery";
 export default async function HomePage() {
   const {
     HOSPITAL_CONFIG: hospital,
+    centreListings,
     homepage,
     ivf,
     DOCTORS,
@@ -36,6 +39,7 @@ export default async function HomePage() {
     healthPackages,
     testimonials,
   } = await site();
+  const campaign = await publicCampaign();
   const { sections, gallery } = homepage;
   return (
     <>
@@ -78,6 +82,7 @@ export default async function HomePage() {
       <SiteProvider
         value={{
           homepage,
+          centreListings,
           DOCTORS,
           hospitalImages,
           hospitalFaqs,
@@ -95,6 +100,7 @@ export default async function HomePage() {
             </h1>
           )}
           {sections.includes("AboutTrustSection") && <AboutTrustSection />}
+          {campaign && <Campaign copy={campaign} />}
           {sections.includes("CentresOfExcellence") && <CentresOfExcellence />}
           {ivf.published && <FertilityHighlight service={ivf} />}
           {sections.includes("HospitalStatsBar") && <HospitalStatsBar />}

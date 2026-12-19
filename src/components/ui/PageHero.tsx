@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useState } from "react";
-import { ArrowRight, CalendarDays, Clock3, MapPin, Phone } from "lucide-react";
+import { ArrowRight, CalendarDays, Ambulance, MapPin, Phone } from "lucide-react";
 import { useSite } from "@/lib/site-context";
 import { useHmsModals } from "@/components/modals/HmsModals";
 
@@ -30,7 +30,9 @@ export default function PageHero({
     <section className="relative isolate overflow-hidden border-b border-slate-200 bg-gradient-to-br from-slate-50 via-white to-slate-50">
       <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-32 -z-10 h-[28rem] w-[28rem] rounded-full bg-teal-100/70 blur-3xl" />
       <div aria-hidden="true" className="pointer-events-none absolute bottom-[-18rem] left-[-10rem] -z-10 h-[28rem] w-[28rem] rounded-full bg-slate-100 blur-3xl" />
-      <div className="section-wrap grid gap-8 hero-space lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,.65fr)] lg:items-center lg:gap-12">
+      <div className={variant === "contact"
+        ? "section-wrap grid items-center gap-5 py-6 md:grid-cols-2 md:pr-24 lg:gap-10 xl:grid-cols-[1.2fr_1fr] min-[1400px]:pr-6"
+        : "section-wrap grid gap-8 hero-space lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,.65fr)] lg:items-center lg:gap-12"}>
         <div>
           <nav aria-label="Breadcrumb" className="mb-5">
             <ol className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/80 px-3.5 py-2 text-xs font-semibold text-slate-500 shadow-sm">
@@ -42,30 +44,21 @@ export default function PageHero({
           <p className="inline-flex w-fit items-center rounded-full border border-teal-600/15 bg-teal-50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.13em] text-teal-800">
             NABH (Entry Level) Pre-Accredited · Purnea, Bihar
           </p>
-          <p className="mt-4 text-[11px] font-bold uppercase tracking-[.18em] text-teal-700">{eyebrow}</p>
+          {variant !== "contact" && <p className="mt-4 text-[11px] font-bold uppercase tracking-[.18em] text-teal-700">{eyebrow}</p>}
           <h1 className="mt-2 max-w-3xl font-display text-3xl font-bold tracking-[-0.02em] text-[#0F172A] sm:text-4xl lg:text-5xl">
             {title}
           </h1>
           <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base">{subtitle}</p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             {variant === "contact" ? (
-              <>
-                <a
-                  href={`tel:${HOSPITAL_CONFIG.emergencyPhone}`}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#DC2626] px-5 py-3 text-sm font-bold text-white shadow-sm transition-all duration-200 hover:bg-red-700 active:scale-[0.98]"
-                >
-                  <Phone size={17} />
-                  24/7 Emergency: {HOSPITAL_CONFIG.emergencyDisplay}
-                </a>
-                <button
-                  type="button"
-                  onClick={() => openModal("appointment")}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-3 text-sm font-bold text-white shadow-sm transition-all duration-200 hover:bg-teal-800 active:scale-[0.98]"
-                >
-                  <CalendarDays size={17} />
-                  Book OPD Appointment
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+                <button type="button" onClick={() => openModal("appointment")} className="btn-primary">
+                  <CalendarDays size={17} aria-hidden /> Book OPD Appointment
                 </button>
-              </>
+                <a href="#enquiry" className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-teal-800 hover:underline">
+                  Send an enquiry <ArrowRight size={16} aria-hidden />
+                </a>
+              </div>
             ) : variant === "legal" ? (
               <Link prefetch={false}
                 href="/contact"
@@ -107,22 +100,19 @@ export default function PageHero({
             </div>
           )}
           {variant === "contact" ? (
-            <div className="space-y-3">
-              <p className="text-xs font-bold uppercase tracking-[.14em] text-teal-800">Hospital contact desks</p>
-              <div className="flex items-center gap-2 rounded-xl bg-teal-50 px-3 py-2 text-xs font-semibold text-teal-900">
-                <Clock3 size={16} className="text-teal-700" />
-                24/7 Trauma &amp; Emergency
-              </div>
-              <div className="flex items-center gap-2 text-sm leading-6 text-slate-600">
-                <MapPin size={16} className="shrink-0 text-teal-700" />
-                {HOSPITAL_CONFIG.address}
-              </div>
-              <a href={`tel:${HOSPITAL_CONFIG.emergencyPhone}`} className="flex items-center justify-between gap-3 rounded-xl bg-[#DC2626] px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-red-700">
-                Emergency <span className="font-numeric">{HOSPITAL_CONFIG.emergencyDisplay}</span>
-              </a>
-              <a href={`tel:${HOSPITAL_CONFIG.helplinePhone}`} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition-colors hover:border-teal-300 hover:text-teal-800">
-                Helpline <span className="font-numeric">{HOSPITAL_CONFIG.helplineDisplay}</span>
-              </a>
+            <div className="space-y-2">
+              <h2 className="pb-1 text-xs font-bold uppercase tracking-[.14em] text-teal-800">Hospital contact desks</h2>
+              {[
+                { label: "Emergency & Trauma", icon: Ambulance, phone: HOSPITAL_CONFIG.emergencyPhone, display: HOSPITAL_CONFIG.emergencyDisplay, urgent: true },
+                { label: "Patient Helpline", icon: Phone, phone: HOSPITAL_CONFIG.helplinePhone, display: HOSPITAL_CONFIG.helplineDisplay },
+                { label: "OPD Appointments", icon: CalendarDays, phone: HOSPITAL_CONFIG.opdPhone, display: HOSPITAL_CONFIG.opdDisplay },
+              ].map(({ label, icon: Icon, phone, display, urgent }) => phone && (
+                <a key={label} href={`tel:${phone}`} className={`flex min-h-12 flex-wrap items-center justify-between gap-x-2 rounded-xl px-3 py-2 text-sm font-semibold ${urgent
+                  ? "bg-red-700 text-white hover:bg-red-800" : "bg-teal-50 text-teal-900 hover:bg-teal-100"}`}>
+                  <span className="inline-flex items-center gap-2"><Icon size={17} aria-hidden />{label}</span>
+                  <span className="font-numeric ml-auto font-bold">{display}</span>
+                </a>
+              ))}
             </div>
           ) : variant === "about" ? (
             <div className="space-y-4">

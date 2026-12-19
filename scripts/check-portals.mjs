@@ -96,8 +96,8 @@ async function page(path,cookie=""){
  fixture.failInsert=true;
  await submit(appointment,503);
  fixture.failInsert=false;
- for(const [source,type] of [["Admission","admission"],["Callback","callback"],["Contact","general"]]){
-  const fields={source,name:"Test enquiry",[source==="Contact"?"mobile":"phone"]:"0000000000"};
+ for(const [source,type] of [["Admission","admission"],["Callback","callback"]]){
+  const fields={source,name:"Test enquiry",phone:"0000000000"};
   if(source==="Callback")fields.department="nephrology";
   const {id}=await submit(fields,200);
   const record=fixture.writes.at(-1);
@@ -107,6 +107,33 @@ async function page(path,cookie=""){
   assert.equal(record.body.enquiry_type,type);
   assert.equal(record.body.department_id,fields.department??null);
  }
+ const contactFields={source:"Contact",name:"Test enquiry",mobile:"9000000000",consent:"on",enquiryType:"General Enquiry",message:"Please call"};
+ for (const [enquiryType,type] of [
+   ["General Enquiry","general"], ["OPD Appointment","general"], ["Admission Enquiry","admission"],
+   ["Health Packages","health_package"], ["Insurance & TPA","general"], ["Feedback & Suggestions","feedback"],
+   ["HR / Careers","general"], ["Other","general"],
+ ]) {
+   await submit({...contactFields,enquiryType},200);
+   const record=fixture.writes.at(-1);
+   assert.equal(record.pathname,"/rest/v1/enquiry_messages");
+   assert.equal(record.body.enquiry_type,type);
+   assert.equal(record.body.message,enquiryType+"\nPlease call");
+   assert.equal(record.body.dpdp_consent,true);
+ }
+ for(const invalid of [{consent:""},{consent:"off"},{message:" "},{mobile:"123"},{enquiryType:"Unknown"},
+   {enquiryType:"Ayushman Bharat"},{enquiryType:"IVF & Fertility Consultation"}])
+   await submit({...contactFields,...invalid},400);
+ assert.doesNotMatch(await page("/contact"),/<option[^>]*>(Ayushman Bharat|IVF &amp; Fertility Consultation)/);
+ const campaign={published:true,overview:"test",treatments:"test",eligibility:"test",consultation:"test",
+   overviewHi:"test",treatmentsHi:"test",eligibilityHi:"test",consultationHi:"test"};
+ const campaignRevision=db.prepare("INSERT INTO revisions(section,content,author,at,live) VALUES('ayushman',?,'fixture',1,1)");
+ campaignRevision.run(JSON.stringify(campaign));
+ assert.match(await page("/contact"),/<option[^>]*>Ayushman Bharat/);
+ await submit({...contactFields,enquiryType:"Ayushman Bharat",utm_source:"google",utm_medium:"private"},200);
+ assert.equal(fixture.writes.at(-1).body.message,"Ayushman Bharat · utm_source=google");
+ assert.equal(fixture.writes.at(-1).body.enquiry_type,"callback");
+ campaignRevision.run(JSON.stringify({...campaign,published:false}));
+ await submit({...contactFields,enquiryType:"Ayushman Bharat"},400);
  console.log("Appointment and enquiry HTTP checks passed (loopback Supabase fixture)");
  const admin=await post({area:"admin",action:"login",id:"admin",password},"","");
  assert.ok(admin);
@@ -199,7 +226,8 @@ async function page(path,cookie=""){
  const copy={...snapshot.copy,heading:"Fixture consultation",consultation:"Test consultation",
   referral:"Test referral",guidance:"Test guidance",image:"/images/home_hero/fatma-hospital-consultation-hero.webp",
   imageAlt:"Consultation",appointmentCTA:"Book a Consultation"};
- const draft=await saveIvf({action:"draft",copy,revision:snapshot.revision},200);
+ const education={...snapshot.education,firstVisit:"SyntheticEducationMarker"};
+ const draft=await saveIvf({action:"draft",copy,education,revision:snapshot.revision},200);
  await saveIvf({...draft,action:"publish",approved:true},403);
  for(const view of ["ivf","ivf-page"]){
   const preview=await fetch(origin+"/admin/preview/"+view,{headers});
@@ -208,6 +236,7 @@ async function page(path,cookie=""){
   assert.doesNotMatch(html,/NEXT_HTTP_ERROR_FALLBACK|\"digest\":\"[0-9]+/);
   assert.match(html,/SyntheticServiceMarker/);
   if(view==="ivf")assert.match(html,/id="centres"/);
+  assert.equal(html.includes("SyntheticEducationMarker"),view==="ivf-page");
  }
  for(const route of ["/","/ivf","/sitemap.xml"]){
   const raw=await (await fetch(origin+route)).text();
@@ -219,7 +248,13 @@ async function page(path,cookie=""){
  await saveIvf({...release,copy:{...copy,heading:"InternalExampleOnly"}},400);
  await saveIvf({...release,copy:{...copy,referral:""}},400);
  await saveIvf({...release,copy:{...copy,image:"https://example.invalid/file.webp"}},400);
- const live=await saveIvf(release,200);
+ await saveIvf({...release,includeEducation:true},400);
+ await saveIvf({...release,includeEducation:true,clinicianApproved:true,education:{...education,firstVisit:"Unsaved"}},400);
+ const baseOnly=await saveIvf(release,200);
+ assert.doesNotMatch(await page("/ivf"),/SyntheticEducationMarker|Understanding Your IVF Journey/);
+ const live=await saveIvf({...baseOnly,action:"publish",approved:true,includeEducation:true,clinicianApproved:true},200);
+ assert.match(await page("/ivf"),/SyntheticEducationMarker/);
+ assert.doesNotMatch(await page("/"),/SyntheticEducationMarker/);
  await saveIvf(release,409);
  assert.equal((await content("ivf")).associatedCentre,"InternalExampleOnly");
  for(const route of ["/","/ivf"]){
@@ -230,6 +265,9 @@ async function page(path,cookie=""){
  }
  assert.match(await page("/sitemap.xml"),/\/ivf<\/loc>/);
  await submit({...enquiry,consent:""},400);
+ assert.match(await page("/contact"),/<option[^>]*>IVF &amp; Fertility Consultation/);
+ await submit({...contactFields,enquiryType:"IVF & Fertility Consultation",message:""},200);
+ assert.equal(fixture.writes.at(-1).body.message,"IVF & Fertility Care");
  await submit(enquiry,200);
  assert.equal(fixture.writes.at(-1).body.message,"IVF & Fertility Care");
  assert.equal(fixture.writes.at(-1).body.enquiry_type,"callback");
@@ -249,11 +287,32 @@ async function page(path,cookie=""){
  const awards=await content("awards");
  await publish("awards",[{...awards[0],published:true}],"Complete");
  const photo="/images/fatma_hospital_logo.webp";
- await publish("awards",[{title:"SyntheticAwardMarker",recipients:"Fixture",year:"2000",issuingOrganization:"Fixture",description:"Fixture",photos:[photo],published:true}]);
+ const review="/staff/preview/awards";
+ const anonymous=await fetch(origin+review,{redirect:"manual"});
+ const responseText=await anonymous.text();
+ assert.doesNotMatch(responseText,/Corona Warrior Award|Image placeholder/);
+ // Streaming can deliver a Next.js redirect inside a 200 response.
+ assert.match(anonymous.headers.get("location") ?? responseText,/\/staff\?tab=cms/);
+ assert.doesNotMatch(await (await fetch(origin+review,{headers:{cookie:staff}})).text(),/Corona Warrior Award/);
+ assert.match(await page(review,admin),/Image placeholder/);
+ const sample={...awards[0],title:"SyntheticAwardMarker",description:"Fixture",photos:[photo],published:true};
+ await publish("awards",[sample],"Complete");
+ await publish("awards",[{...sample,approved:true,year:"2025-02-30"}],"Complete");
+ await publish("awards",[{...sample,approved:true,photos:["/images/nonexistent.webp"]}],"Use an existing hospital-approved");
+ await publish("awards",[{...sample,approved:true},{...awards[0],title:"PrivateAwardMarker"}]);
+ const awardHome=await page("/");
+ assert.match(awardHome,/href="\/about#awards"/);
+ assert.match(awardHome,/SyntheticAwardMarker/);
+ assert.doesNotMatch(awardHome,/PrivateAwardMarker|id="awards"/);
  institutional.leadership=[1,2].map(i=>({published:true,name:"Fixture",heading:"Test heading",message:"SyntheticMessage"+i,designation:"Fixture",photo,signature:""}));
  await publish("institution",institutional);
  const about=await page("/about");
  assert.match(about,/SyntheticAwardMarker/);
+ assert.doesNotMatch(about,/PrivateAwardMarker/);
+ await publish("awards",[{...sample,approved:true,photos:[],certificate:photo,year:"2020-12-01"}]);
+ assert.match(await page("/about"),/View certificate/);
+ await publish("awards",[{...sample,published:false}]);
+ for(const path of ["/","/about"])assert.doesNotMatch(await page(path),/SyntheticAwardMarker|Corona Warrior Award|View Recognition/);
  assert.doesNotMatch(about,/SyntheticMessage|Leadership &amp; Management Team|Clinical Support Team/);
  const leadership=await page("/about/leadership");
  for(const marker of ["SyntheticMessage1","SyntheticMessage2"]) assert.ok(leadership.includes(marker));
@@ -261,15 +320,36 @@ async function page(path,cookie=""){
  await publish("hospitalImages",{...images,heroAlt:"SyntheticHeroMarker"});
  assert.match(await page("/"),/SyntheticHeroMarker/);
  const config=await content("HOSPITAL_CONFIG");
+ const legacyConfig=structuredClone(config);
+ delete legacyConfig.contacts.followUp;
+ delete legacyConfig.facebookUrl;
+ delete legacyConfig.linkedinUrl;
+ delete legacyConfig.youtubeUrl;
+ legacyConfig.instagramUrl="https://www.instagram.com/fatmahospitalpurnea/";
+ await publish("HOSPITAL_CONFIG",legacyConfig);
  const originalContact=await page("/contact");
  assert.ok(originalContact.includes(config.contacts.opd.number));
  assert.match(originalContact,/https:\/\/wa\.me/);
  await publish("HOSPITAL_CONFIG",{...config,contacts:{...config.contacts,opd:{...config.contacts.opd,number:"+910000000000"}}},"Verify new");
+ const followUp=config.contacts.followUp;
+ assert.equal(followUp.number,"+916200325017");
+ assert.equal(originalContact.split("tel:"+followUp.number).length,2);
+ assert.ok(!originalContact.split("<footer").at(-1).includes(followUp.number));
+ assert.ok(!(await page("/")).includes(followUp.number));
+ for(const url of [config.facebookUrl,config.instagramUrl,config.linkedinUrl])
+  assert.ok(originalContact.includes('href="'+url+'"'));
+ assert.match(originalContact,/YouTube channel pending/);
+ await publish("HOSPITAL_CONFIG",{...config,youtubeUrl:"https://www.youtube.com/"},"Enter a secure youtube profile URL");
+ await publish("HOSPITAL_CONFIG",{...config,contacts:{...config.contacts,followUp:{...followUp,whatsapp:true}}},"Patient follow-up");
+ config.youtubeUrl="https://www.youtube.com/@local-test-fixture";
+ followUp.visible=false;
  config.contacts.opd.visible=false;
  config.contacts.messaging.whatsapp=false;
  await publish("HOSPITAL_CONFIG",config);
  const contact=await page("/contact");
  assert.ok(!contact.includes(config.contacts.opd.number));
+ assert.ok(!contact.includes(followUp.number));
+ assert.ok(contact.includes('href="'+config.youtubeUrl+'"'));
  assert.doesNotMatch(contact,/https:\/\/wa\.me/);
  for(const cookie of ["",staff,p1]){
   const res=await fetch(origin+"/admin/preview/about",{headers:{cookie}});
