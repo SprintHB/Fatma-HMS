@@ -25,7 +25,11 @@ const AdmissionForm = dynamic(
   { loading },
 );
 
-type ModalType = "appointment" | "admission" | null;
+const FertilityForm = dynamic(
+  () => import("./ModalForms").then(m => m.FertilityForm), { loading },
+);
+
+type ModalType = "ivf" | "ivf-preview" | "appointment" | "admission" | null;
 type ModalContextValue = {
   openModal: (type: Exclude<ModalType, null>, doctorId?: string, packageName?: string) => void;
 };
@@ -107,6 +111,8 @@ export default function HmsModals({ children }: HmsModalsProps) {
               onClose={closeModal}
             />
           )}
+          {(activeModal === "ivf" || activeModal === "ivf-preview") &&
+            <FertilityForm preview={activeModal === "ivf-preview"} />}
           {activeModal === "admission" && <AdmissionForm />}
         </ModalShell>
       )}

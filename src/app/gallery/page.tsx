@@ -1,8 +1,7 @@
 import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import TopUtilityBar from "@/components/layout/TopUtilityBar";
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
+import { Navbar, Footer } from "@/components/layout/PublicNavigation";
 import GalleryBrowser from "@/components/gallery/GalleryBrowser";
 
 export const metadata = pageMetadata(

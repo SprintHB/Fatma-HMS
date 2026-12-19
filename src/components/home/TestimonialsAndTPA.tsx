@@ -1,38 +1,24 @@
 "use client";
 
 import { useRef } from "react";
-import { Quote, Star } from "lucide-react";
+import Image from "next/image";
+import { googleProfile, reviewDate } from "@/lib/feedback";
+import { Stars } from "@/components/ui/ReviewRating";
+import { ArrowUpRight, PenLine } from "lucide-react";
 import { useSite } from "@/lib/site-context";
 import CarouselControls from "@/components/ui/CarouselControls";
 
 export default function TestimonialsAndTPA() {
-  const { HOSPITAL_CONFIG, testimonials } = useSite();
+  const { testimonials } = useSite();
   const trackRef = useRef<HTMLDivElement>(null);
   return (
-    <section id="testimonials" className="bg-white section-space">
+    <section id="testimonials" aria-labelledby="feedback-heading" className="section-compact bg-slate-50">
       <div className="section-wrap">
-        <div className="mx-auto max-w-2xl text-center">
-          <p className="eyebrow">Kind words from our community</p>
-          <h2 className="section-title">Care that makes <span className="text-brand-700">a difference</span></h2>
+        <div className="text-center">
+          <h2 id="feedback-heading" className="section-title">What Our Patients Say</h2>
+          <p className="mt-2 text-sm text-slate-600 sm:text-base">Real experiences shared by our patients and their families.</p>
         </div>
-        <div className="mx-auto mt-5 flex max-w-3xl flex-col items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 sm:flex-row sm:px-6 md:mt-8 md:gap-4 md:py-4">
-          <div className="flex flex-col items-center gap-2 sm:flex-row sm:gap-4">
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-bold text-slate-900">Google rating</span>
-              <span className="font-numeric rounded-md bg-white px-2 py-1 text-sm font-bold text-slate-900">{HOSPITAL_CONFIG.rating} <span className="font-medium text-slate-500">/ 5.0</span></span>
-            </div>
-            <Star size={17} className="fill-amber-500 text-amber-500" aria-hidden />
-            <span className="text-xs text-slate-500">{HOSPITAL_CONFIG.reviewCount} reviews</span>
-          </div>
-          <a
-            href={HOSPITAL_CONFIG.googleReviewUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-10 items-center justify-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:border-teal-300 hover:text-brand-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
-          >
-            Write a Review
-          </a>
-        </div>
+        {testimonials.length > 0 && <>
         <div
           ref={trackRef}
           role="region"
@@ -49,19 +35,47 @@ export default function TestimonialsAndTPA() {
           }}
           className="no-scrollbar mt-4 grid snap-x snap-mandatory auto-cols-[100%] grid-flow-col gap-4 overflow-x-auto pb-3 pt-2 sm:auto-cols-[calc((100%_-_1rem)/2)] lg:auto-cols-[calc((100%_-_2rem)/3)]"
         >
-          {testimonials.map((testimonial) => (
-            <figure key={testimonial.name} className="clinical-card flex min-w-0 snap-start flex-col gap-4 p-5">
-              <Quote size={22} className="text-brand-700" aria-hidden />
-              <blockquote className="text-sm leading-6 text-slate-700">
-                {"isSummary" in testimonial && testimonial.isSummary
-                  ? testimonial.quote
-                  : `“${testimonial.quote}”`}
-              </blockquote>
-              <figcaption className="mt-auto border-t border-slate-200 pt-4"><p className="text-sm font-bold text-slate-900">{testimonial.name}</p><p className="mt-1 text-xs text-slate-500">{testimonial.detail}</p></figcaption>
+          {testimonials.map(({ name, quote, rating, date }, index) => (
+            <figure key={index} className="flex min-w-0 snap-start flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <figcaption className="flex items-center gap-3">
+                <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-teal-50 font-bold uppercase text-teal-800">
+                  {name.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join("")}
+                </span>
+                <div className="min-w-0">
+                  <p className="break-words font-semibold text-slate-900">{name}</p>
+                  <Stars rating={rating} />
+                </div>
+              </figcaption>
+              <blockquote className="whitespace-pre-line break-words text-sm leading-6 text-slate-700">{quote}</blockquote>
+              <div className="mt-auto flex flex-wrap justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-600">
+                <span>Fatma Hospital feedback</span>
+                <time dateTime={date}>{reviewDate(date)}</time>
+              </div>
             </figure>
           ))}
         </div>
-        <CarouselControls responsive trackRef={trackRef} itemCount={testimonials.length} itemLabel="testimonial" />
+        <CarouselControls responsive trackRef={trackRef} itemCount={testimonials.length} itemLabel="review" />
+        </>}
+        <div className="mx-auto mt-5 flex max-w-4xl flex-col items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:flex-row lg:px-6">
+          <div className="flex flex-wrap items-center justify-center gap-x-5">
+            <Image src="/images/google-maps-attribution.svg" alt="Google Maps" width={98} height={18} className="my-3" unoptimized />
+            <div>
+              <div className="flex items-center gap-2 text-slate-900">
+                <strong className="text-xl">{googleProfile.rating}</strong>
+                <Stars rating={googleProfile.rating} size={18} />
+              </div>
+              <p className="text-xs text-slate-600">{googleProfile.count} reviews · <time dateTime={googleProfile.checked}>{reviewDate(googleProfile.checked)}</time></p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-sm font-semibold">
+            <a href={googleProfile.reviews} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 py-3 text-teal-800 hover:underline">
+              View All Google Reviews <ArrowUpRight size={16} aria-hidden="true" />
+            </a>
+            <a href={googleProfile.write} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-3 text-white hover:bg-teal-800">
+              <PenLine size={16} aria-hidden="true" /> Write a Review
+            </a>
+          </div>
+        </div>
       </div>
     </section>
   );

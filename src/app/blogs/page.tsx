@@ -1,6 +1,5 @@
 import { pageMetadata } from "@/lib/seo";
-import Footer from "@/components/layout/Footer";
-import Navbar from "@/components/layout/Navbar";
+import { Navbar, Footer } from "@/components/layout/PublicNavigation";
 import TopUtilityBar from "@/components/layout/TopUtilityBar";
 import BlogsPageClient from "@/components/blogs/BlogsPageClient";
 import PageHero from "@/components/ui/PageHero";

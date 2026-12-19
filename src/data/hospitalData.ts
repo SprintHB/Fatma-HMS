@@ -41,9 +41,6 @@ export const HOSPITAL_CONFIG = {
     "ICU & Level-2 NICU",
     "Cashless Insurance & TPA",
   ],
-  rating: "4.8",
-  reviewCount: "1,200+",
-  googleReviewUrl: "https://www.google.com/maps/search/?api=1&query=Fatma+Hospital+Purnea",
 } as const;
 
 export const hospitalStats = [
@@ -626,6 +623,7 @@ export const navigation = [
     label: "About Us",
     links: [
       { label: "Our Hospital", href: "/about" },
+      { label: "Our Leadership", href: "/about/leadership" },
       { label: "Gallery", href: "/gallery" },
       { label: "Careers", href: "/careers" },
       { label: "Patient Experience", href: "/#testimonials" },
@@ -979,34 +977,6 @@ export const healthPackages: HealthPackage[] = [
     features: ["Cardiac risk assessment", "Diabetes & kidney screening", "Physician review"],
   },
 ];
-
-export const testimonials = [
-  {
-    quote:
-      "A 5-star Google review praising Dr. Nikhat Fatma's maternity and delivery care.",
-    name: "Neha Singh",
-    detail: "Verified 5-star Google review",
-    isSummary: true,
-  },
-  {
-    quote:
-      "The team made a difficult time feel manageable. Every person we met was kind, attentive and reassuring.",
-    name: "Ayesha K.",
-    detail: "Maternity care patient",
-  },
-  {
-    quote:
-      "My father's care was well coordinated, and the doctors took time to explain every step to our family.",
-    name: "Bilal R.",
-    detail: "Family member",
-  },
-  {
-    quote:
-      "Booking was straightforward and the staff were helpful from the first call through my follow-up.",
-    name: "Mehwish S.",
-    detail: "Outpatient patient",
-  },
-] as const;
 
 export const hospitalFaqs = [
   {

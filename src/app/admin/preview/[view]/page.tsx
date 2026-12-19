@@ -1,3 +1,11 @@
+import { site } from "@/lib/store";
+import { latestIvf } from "@/lib/ivfDraft";
+import { ivfCopy, ivfIssue } from "@/lib/ivf";
+import { FertilityHighlight } from "@/components/about/HospitalContent";
+import CentresOfExcellence from "@/components/home/CentresOfExcellence";
+import HospitalStatsBar from "@/components/home/HospitalStatsBar";
+import TopUtilityBar from "@/components/layout/TopUtilityBar";
+import { Navbar, Footer } from "@/components/layout/PublicNavigation";
 import { defaults, publicDoctor } from "@/lib/catalog";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -17,6 +25,28 @@ function ordered(profiles: TeamProfile[]) {
 export default async function Preview({ params }: {params: Promise<{view:string}>}) {
   const { view } = await params;
   const actor = await getCurrentStaffActor();
+  if (view === "ivf" || view === "ivf-page") {
+    if (!actor?.permissions.includes("cms.ivf")) notFound();
+    const { value } = await latestIvf();
+    const issue = ivfIssue(value);
+    const detail = view === "ivf-page";
+    const { hospitalImages } = await site();
+    return <>
+      <nav className="flex flex-wrap justify-center gap-4 bg-slate-900 px-4 py-3 text-sm text-white">
+        <strong>Private preview</strong>
+        <a href="/admin?tab=ivf">Editor</a>
+        <a href={detail ? "/admin/preview/ivf#ivf" : "/admin/preview/ivf-page"}>{detail ? "Homepage" : "Service page"}</a>
+      </nav>
+      <TopUtilityBar /><Navbar />
+      <main>
+        {!detail && <SiteProvider value={{ hospitalImages }}><CentresOfExcellence /></SiteProvider>}
+        {issue ? <p id="ivf" className="section-wrap section-compact">{issue}</p>
+          : <FertilityHighlight service={ivfCopy(value)} detail={detail} preview />}
+        {!detail && <HospitalStatsBar />}
+      </main>
+      <Footer />
+    </>;
+  }
   if (!["about", "doctors", "home"].includes(view) ||
     !actor?.permissions.includes("users.manage")) notFound();
   const banner = <nav className="flex flex-wrap justify-center gap-4 bg-slate-900 px-4 py-3 text-sm text-white">
@@ -31,7 +61,7 @@ export default async function Preview({ params }: {params: Promise<{view:string}
     const clinical = defaults.clinicalStaff;
     return <>{banner}<main>
       <TeamSection title="Leadership &amp; Management Team" profiles={ordered(management)} />
-      <TeamSection title="Clinical Support Team" profiles={ordered(clinical)} />
+      <TeamSection title="Clinical Support Team" profiles={ordered(clinical)} horizontal />
     </main></>;
   }
   const doctors = defaults.DOCTORS.filter(d => !d.archived).map(d => ({

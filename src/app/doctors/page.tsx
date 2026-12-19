@@ -1,9 +1,10 @@
+import Link from "next/link";
+import { SiteProvider } from "@/lib/site-context";
 import StructuredData from "@/components/StructuredData";
 import { absolute, hospitalId, pageMetadata } from "@/lib/seo";
 import { site } from "@/lib/store";
 import TopUtilityBar from "@/components/layout/TopUtilityBar";
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
+import { Navbar, Footer } from "@/components/layout/PublicNavigation";
 import DoctorsPageClient from "@/components/doctors/DoctorsPageClient";
 
 export const metadata = pageMetadata(
@@ -42,7 +43,14 @@ export default async function DoctorsPage() {
           },
         ]}
       />
-      <DoctorsPageClient />
+      <SiteProvider value={{ DOCTORS }}>
+        <DoctorsPageClient />
+      </SiteProvider>
+      <div className="section-wrap pb-8 text-center">
+        <Link prefetch={false} href="/about/leadership" className="text-sm font-semibold text-teal-800 hover:underline">
+          Meet Our Leadership &amp; Management Team <span aria-hidden="true">→</span>
+        </Link>
+      </div>
       <Footer />
     </>
   );

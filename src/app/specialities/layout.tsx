@@ -2,8 +2,7 @@ import { pageMetadata } from "@/lib/seo";
 import { SiteProvider } from "@/lib/site-context";
 import { site } from "@/lib/store";
 import TopUtilityBar from "@/components/layout/TopUtilityBar";
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
+import { Navbar, Footer } from "@/components/layout/PublicNavigation";
 
 export const metadata = pageMetadata(
   "/specialities",

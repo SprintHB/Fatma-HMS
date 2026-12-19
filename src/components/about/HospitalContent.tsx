@@ -1,44 +1,61 @@
+import { ChevronRight, HeartHandshake, Stethoscope, ClipboardList } from "lucide-react";
 import Image from "next/image";
-import { site } from "@/lib/store";
+import Link from "next/link";
+import type { IvfCopy } from "@/lib/ivf";
 import AppointmentCta from "./AppointmentCta";
 
 import type { Content } from "@/lib/catalog";
 
-export async function FertilityHighlight({ detail = false }: { detail?: boolean }) {
-  const { ivf: service, DOCTORS } = await site();
-  const doctor = DOCTORS.find(d => d.showInDirectory && d.id === service.doctorId);
+export function FertilityHighlight({ service, detail = false, preview = false }: {
+  service: IvfCopy; detail?: boolean; preview?: boolean;
+}) {
   const Heading = detail ? "h1" : "h2";
-  if (!service.published) return null;
   return (
-    <section id="ivf" aria-labelledby="ivf-title" className="section-compact bg-teal-800 text-white">
-      <div className="section-wrap grid items-center gap-5 md:grid-cols-[1fr_auto]">
-        <div className="min-w-0">
-          <Heading id="ivf-title" className="font-display text-2xl font-bold sm:text-3xl">IVF &amp; Fertility Care</Heading>
-          <p className="mt-2 font-semibold text-teal-50">In association with {service.associatedCentre}</p>
-          <p className="mt-2 max-w-3xl text-sm leading-6">{service.overview}</p>
-          {doctor && <a className="mt-3 block font-semibold underline" href={"/doctors#" + doctor.id}>{doctor.name} · {doctor.title}</a>}
-          {detail ? <div className="mt-5 max-w-3xl text-sm leading-6">
-            <dl className="grid gap-4 sm:grid-cols-2">
-              {[
-                ["Treatment", service.treatment],
-                ["Consultation process", service.consultationProcess],
-                ["Fatma Hospital", service.hospitalResponsibilities],
-                [service.associatedCentre, service.partnerResponsibilities],
-              ].map(([title, text], index) => (
-                <div key={index}>
-                  <dt className="break-words font-bold">{title}</dt>
-                  <dd className="whitespace-pre-line break-words">{text}</dd>
-                </div>
-              ))}
-            </dl>
-          </div> : <a className="mt-3 inline-block py-2 font-bold underline underline-offset-4" href="/ivf">Treatment and consultation details →</a>}
+    <section id="ivf" aria-labelledby="ivf-title" className="section-wrap section-compact">
+      {detail && (
+        <nav aria-label="Breadcrumb" className="mb-3 flex items-center gap-2 text-sm text-slate-600">
+          <Link href={preview ? "/admin/preview/ivf" : "/"} className="font-medium text-teal-800 hover:underline">Home</Link>
+          <ChevronRight aria-hidden="true" size={14} />
+          <span aria-current="page" className="min-w-0 break-words">{service.heading}</span>
+        </nav>
+      )}
+      <div className="grid items-center gap-5 rounded-3xl border border-teal-100 bg-gradient-to-br from-teal-50 to-white p-4 sm:p-6 md:grid-cols-[1.1fr_1fr] lg:gap-10 lg:p-8">
+        <div className="min-w-0 break-words lg:pl-2">
+          <p className="eyebrow">Specialized fertility care</p>
+          <Heading id="ivf-title" className="section-title mt-2">{service.heading}</Heading>
+          <p className="mt-3 max-w-xl text-base leading-7 text-slate-600">{service.overview}</p>
+          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+            <AppointmentCta label={service.appointmentCTA} fertility={preview ? "preview" : "request"} />
+            {!detail && <Link prefetch={false} className="py-2 text-sm font-semibold text-teal-800 hover:underline"
+              href={preview ? "/admin/preview/ivf-page" : "/ivf"}>Know More <span aria-hidden="true">→</span></Link>}
+          </div>
         </div>
-        <div className="grid max-w-xs justify-items-start gap-3 md:justify-items-center">
-          {service.image && <Image src={service.image} alt={service.imageAlt} width={320} height={180} sizes="320px" className="aspect-video w-full rounded-xl object-cover" />}
-          {service.logo && <Image src={service.logo} alt={service.associatedCentre} width={160} height={72} className="h-16 rounded-xl bg-white object-contain p-2" />}
-          <AppointmentCta label={service.appointmentCTA} doctorId={doctor?.onlineBooking ? doctor.id : undefined} />
-        </div>
+        <Image src={service.image} alt={service.imageAlt} width={1672} height={941}
+          className="aspect-video w-full rounded-2xl object-cover" priority={detail}
+          sizes="(min-width: 1280px) 520px, (min-width: 768px) 42vw, 90vw" />
       </div>
+      {detail && (
+        <section aria-labelledby="ivf-journey" className="mt-6 sm:mt-8">
+          <h2 id="ivf-journey" className="text-center font-display text-2xl font-bold text-slate-900 sm:text-3xl">
+            Your Fertility Care Journey
+          </h2>
+          <div className="mt-4 grid auto-rows-fr gap-3 md:grid-cols-3 lg:gap-5">
+            {[
+              { title: "Personalized Consultation", copy: service.consultation, Icon: Stethoscope },
+              { title: "Treatment Guidance", copy: service.guidance, Icon: ClipboardList },
+              { title: "Coordinated Care", copy: service.referral, Icon: HeartHandshake },
+            ].map(({ title, copy, Icon }) => (
+              <article key={title} className="min-w-0 break-words rounded-2xl border border-teal-100 bg-teal-50/50 p-4 lg:p-5">
+                <h3 className="flex items-center gap-2 font-display text-lg font-bold leading-snug text-slate-900">
+                  <Icon aria-hidden="true" size={21} strokeWidth={1.7} className="shrink-0 text-teal-700" />
+                  {title}
+                </h3>
+                <p className="mt-2 text-sm leading-6 text-slate-600">{copy}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
     </section>
   );
 }

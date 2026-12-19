@@ -9,11 +9,13 @@ import {
   ChevronDown,
   FileText,
   FlaskConical,
+  HeartPulse,
   Menu,
   Phone,
   X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { ReviewLink } from "@/components/ui/ReviewRating";
 import BrandEmblem from "@/components/layout/BrandEmblem";
 import { useSite } from "@/lib/site-context";
 import { centreHref } from "@/lib/centreHref";
@@ -88,11 +90,14 @@ function MegaMenu({
 }
 
 function AboutMenu({ item }: { item: NavbarMenu }) {
+  const pathname = usePathname();
   return (
     <div className="absolute left-0 top-full z-[70] w-64 pt-2">
       <div className="rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
         {item.links.map((link) => (
-          <Link prefetch={false} key={link.label} href={link.href} className="block rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-teal-700">
+          <Link prefetch={false} key={link.label} href={link.href}
+            aria-current={pathname === link.href ? "page" : undefined}
+            className="block rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-teal-700 aria-[current=page]:bg-teal-50 aria-[current=page]:text-teal-800">
             {link.label}
           </Link>
         ))}
@@ -101,8 +106,11 @@ function AboutMenu({ item }: { item: NavbarMenu }) {
   );
 }
 
-export default function Navbar() {
+export default function Navbar({ showIvf }: { showIvf: boolean }) {
   const { CENTRES_OF_EXCELLENCE, HOSPITAL_CONFIG, navigation, SPECIALITIES } = useSite();
+  const menus = showIvf ? navigation.map(item => item.label === "Specialities"
+    ? { ...item, links: [...item.links, { label: "IVF & Fertility Care", href: "/ivf" }] }
+    : item) : navigation;
   const centreMenu = CENTRES_OF_EXCELLENCE.map((department) => ({
     id: department.id,
     title: department.name,
@@ -112,6 +120,7 @@ export default function Navbar() {
   }));
 
   const specialityMenu = [
+    ...(showIvf ? [{ id: "ivf", title: "IVF & Fertility Care", subtitle: "Consultations and referrals", href: "/ivf", icon: HeartPulse }] : []),
     ...SPECIALITIES.map((department) => ({
       id: department.id,
       title: department.name,
@@ -166,7 +175,7 @@ export default function Navbar() {
       if (event.key === "Escape") setMobileOpen(false);
       if (event.key !== "Tab" || !drawer.current) return;
       const items = Array.from(drawer.current.querySelectorAll<HTMLElement>("a[href],button:not(:disabled)"))
-        .filter(item => item.getClientRects().length);
+        .filter(item => item.getClientRects().length && !item.closest("[inert]"));
       const edge = event.shiftKey ? items[0] : items.at(-1);
       if (document.activeElement === edge) {
         event.preventDefault();
@@ -204,7 +213,7 @@ export default function Navbar() {
 
   return (
     <header className={`sticky top-0 z-50 border-b border-slate-200/80 bg-white xl:bg-white/90 xl:backdrop-blur-md transition-shadow duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${isScrolled ? "shadow-[0_4px_20px_-8px_rgba(15,23,42,0.1)]" : "shadow-none"}`}>
-      <div className="section-wrap flex h-16 items-center justify-between gap-4 sm:h-[72px]">
+      <div className="section-wrap flex h-16 items-center justify-between gap-1 sm:h-[72px] sm:gap-4">
         <Link prefetch={false}
           href="/"
           aria-label="Fatma Hospital home"
@@ -214,13 +223,14 @@ export default function Navbar() {
           <BrandEmblem />
         </Link>
 
+        <ReviewLink mobile />
         <nav aria-label="Main navigation" className="hidden items-center gap-0.5 xl:flex">
-          {navigation.map((item) => {
+          {menus.map((item) => {
             const menuItems = item.label === "Centres of Excellence" ? centreMenu : specialityMenu;
             const isActive =
-              (item.label === "About Us" && (pathname === "/about" || pathname === "/careers" || pathname === "/gallery")) ||
+              (item.label === "About Us" && (pathname === "/about" || pathname.startsWith("/about/") || pathname === "/careers" || pathname === "/gallery")) ||
               (item.label === "Centres of Excellence" && pathname === "/") ||
-              (item.label === "Specialities" && pathname === "/specialities");
+              (item.label === "Specialities" && (pathname === "/specialities" || pathname === "/ivf"));
             return (
               <div
                 className="relative"
@@ -318,7 +328,7 @@ export default function Navbar() {
               </button>
             </div>
             <nav className="flex-1 overflow-y-auto px-5 py-3" aria-label="Mobile main navigation">
-              {navigation.map((item) => (
+              {menus.map((item) => (
                 <div className="border-b border-slate-100 py-1" key={item.label}>
                   <button
                     type="button"
@@ -329,11 +339,11 @@ export default function Navbar() {
                     {item.label}
                     <ChevronDown className={`text-slate-400 transition-transform ${expandedMenu === item.label ? "rotate-180" : ""}`} size={17} />
                   </button>
-                  <div className={`grid overflow-hidden transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${expandedMenu === item.label ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
+                  <div inert={expandedMenu !== item.label} className={`grid overflow-hidden transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${expandedMenu === item.label ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
                     <div className="min-h-0 overflow-hidden">
                       <div className="space-y-1 pb-3 pl-3">
                         {item.links.map((link) => {
-                          const isActive = isMobileLinkActive(link.href);
+                          const isActive = item.label === "About Us" ? pathname === link.href : isMobileLinkActive(link.href);
                           return (
                             <SpecialtyLink
                               onClick={closeMenu}

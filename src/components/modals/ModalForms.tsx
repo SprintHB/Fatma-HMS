@@ -300,3 +300,33 @@ function SuccessMessage({ title, detail }: { title: string; detail: string }) {
     </div>
   );
 }
+
+export function FertilityForm({ preview }: { preview: boolean }) {
+  const { pending, error, enquire } = useEnquiry();
+  const [reference, setReference] = useState("");
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (preview || pending) return;
+    setReference(await enquire("IVFConsultation", new FormData(event.currentTarget)));
+  }
+  if (reference) return <div role="status">
+    <ModalHeading eyebrow="IVF & Fertility Care" title="Consultation request received"
+      description="The hospital will contact you to arrange a visit. Please wait for confirmation before visiting." />
+    <p>Reference <strong>{reference}</strong></p>
+  </div>;
+  return <>
+    <ModalHeading eyebrow="IVF & Fertility Care" title="Request a consultation"
+      description="Leave your contact details so Fatma Hospital can call you to arrange a consultation. Please do not enter medical details." />
+    <form className="space-y-4" onSubmit={submit}>
+      <label className="form-label">Name<input className={inputClass} name="name" autoComplete="name" maxLength={120} required /></label>
+      <label className="form-label">Mobile number<input className={inputClass} name="phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={20} required /></label>
+      <label className="flex items-start gap-2 text-sm text-slate-600">
+        <input type="checkbox" name="consent" className="mt-1" required />
+        I agree to Fatma Hospital using my details to contact me about this consultation.
+      </label>
+      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+      {preview && <p className="text-sm text-teal-800">Private preview. Requests cannot be sent here.</p>}
+      <button className="btn-primary w-full" disabled={pending || preview}>{pending ? "Sending…" : "Request a call"}</button>
+    </form>
+  </>;
+}

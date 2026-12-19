@@ -1,10 +1,66 @@
 # Fatma Hospital Project Memory
 
+## Google rating and patient feedback · 19 December 2026 · local only
+
+- This entry supersedes the old Google rating, count, search link and seeded testimonials below. Signed-out Chrome verified Fatma Hospital in Purnia via the hospital website on Google Maps, place ID ChIJEwHeG1X47zkRCCg6OOArZ50. The Reviews tab showed 4.1/5 from 419 reviews. The profile lists Rambagh and a different phone from the site. No hospital contact details were changed. Recheck the profile before release and refresh rating, count and date together in src/lib/feedback.ts. This is a dated manual snapshot. Write a Review opens Google sign-in.
+- Home order is DoctorsDirectory, TestimonialsAndTPA, CallbackBanner. Header stars show fractional values. The section uses the official unmodified Google Maps attribution SVG from https://developers.google.com/maps/documentation/places/web-service/policies. No Google widget, API, new package or recurring fetch. Local production builds reported 143 kB homepage first-load JS both before and after. The new lazy SVG is 5,275 bytes uncompressed.
+- No approved quotes were available. Removed unverified seed content. Use /staff?tab=cms&section=testimonials with cms.testimonials to draft hospital-collected feedback and cms.publish to publish the revision. Confirm exact permitted name, wording, date, rating, consent and privacy review. Keep sensitive details out. Clear published and publish the revision to withdraw. No Google review copying. A live Places integration needs separate approval, credentials, billing and attribution review.
+- Isolated portal regression passed including feedback authorization and filtering, doctors, appointment routing and IVF. Chrome checked 320 through 1440 px, focusable links and star fill. Empty layout elements confirmed 3/2/1 equal-height slots and scrolling. No patient review was created for testing. Local IVF publication unchanged.
+
+## IVF & Fertility Care · 19 December 2026 · local development publication
+
+Local visitor review is enabled at http://localhost:3000/#ivf and http://localhost:3000/ivf. The workspace .hms/hospital.sqlite contains published IVF revision 1 and an audit entry imported from the isolated preview’s unpublished revision 4. This approval applies only to local development. Keep production unpublished until separately approved.
+
+Fresh incognito Chrome verified the homepage position, Specialities menu, footer, Know More navigation to /ivf, consultation photo and CTA without cookies. /admin?tab=ivf redirected to login. Existing publication checks and admin permissions remain unchanged.
+
+This supersedes earlier partner attribution and publication instructions. Fatma Hospital offers consultations and guidance. IVF treatment is coordinated through an unnamed external fertility centre. No onsite laboratory, success, price or procedure claims. Client review pending.
+
+- The dedicated page keeps the light-teal hero, consultation photo and CTA. A compact breadcrumb precedes the hero. “Your Fertility Care Journey” introduces three equal-height cards using existing consultation, guidance and referral CMS fields. The overview is shared with the homepage. Keep the current photo until a dedicated IVF image is supplied.
+- Updated draft defaults and saved isolated SQLite draft revision 4 through the authenticated CMS. No existing revisions were overwritten. Chrome verified equal heights, loaded imagery and no horizontal overflow at 320, 390, 768 and 1440 px. Keep the separate port 3146 draft unpublished pending final approval.
+- The homepage highlight follows Centres of Excellence and precedes hospital statistics. The draft reuses the existing 116,160-byte consultation WebP from home_hero. Review the image and dedicated page copy before approval. No new asset, carousel or dependency.
+- The public homepage, /ivf metadata and page, Specialities menu, footer and sitemap require a valid published record. Unpublished /ivf serves Next's noindex not-found fallback. Only an explicit set of public copy and photo fields is used. Legacy centre, logo, contact and doctor details are excluded. Human review is still required for free text and photo contents.
+- Admin → IVF & Fertility Care at /admin?tab=ivf uses existing CMS revisions, version checks and audit history. Private views are /admin/preview/ivf#ivf and /admin/preview/ivf-page. Editing requires cms.ivf and publication additionally requires cms.publish and explicit confirmation. Permission declarations are local SQL only. No remote grants, migrations or assignments applied.
+- Book a Consultation uses the existing modal and enquiry workflow. Consented requests show as IVF & Fertility Care callbacks under Enquiry Msg. No doctor assignment or automatic booking. Preview submission disabled.
+- Use http://localhost:3146 consistently for review so session cookies stay on one host. The local review server uses an isolated production build, temporary SQLite data and loopback Supabase Auth fixture with editor-only access. No live publication. Credentials and screenshots stay outside the repository. Real Supabase authentication, grants, CMS database access and live enquiry delivery remain unverified.
+- TypeScript, ESLint, production build, SEO (15 sitemap entries), whitespace and full portal regression passed. Disposable test data covered authorization, stale edits, publish/withdraw, identity exclusion, conditional links and sitemap, consent, enquiry routing and patient isolation. Chrome checked both layouts and CTA at 320, 390, 768, 1024 and 1440 px, with no horizontal overflow or console errors. Saved and restored a temporary draft edit and verified public absence. No commit, push or deployment.
+
+
+## Final portal regression · 19 December 2026 · local only
+
+- The complete `node scripts/check-portals.mjs` run passed with an isolated production build, disposable SQLite records and a loopback Supabase HTTP fixture. TypeScript, ESLint and diff whitespace checks passed. No change to appointment validation, security rules, production data or deployed routes.
+- A complete appointment including a future date and the morning slot returned HTTP 200 with a matching pending website booking reference and insert payload. Missing name, phone, department, doctor, date or time and invalid dates returned 400. Cross-origin submissions returned 403. A simulated failed insert returned 503 without a success ID. Admission, callback and contact payload checks passed.
+- Verified local login, wrong-role denial, credential rotation, revoked sessions, department restrictions, patient appointment and OPD separation, and owner-only report downloads. Legacy CMS forms run under a temporary test-only route in the disposable build. Publishing, withholding drafts, team withdrawal, founder messages, doctor controls and historical records passed. The contact page now uses the published contact configuration for its rendered links. Root layout remains independent of SQLite. Other routes may still use bundled contact defaults.
+- Current /admin checks used simulated Supabase Auth and staff rows, including login redirects, workspace rendering, protected preview and 401/403 checks. This does not verify real Supabase permissions, RLS, persistence or login. SQLite is configured locally. SUPABASE_DB_URL is empty, and the Supabase project URL, publishable/anon key and service-role key are absent in the current environment. The earlier staff_users permission incident remains unverified. No remote queries or grants executed.
+- Dedicated doctor medical council and registration number fields are absent from the checked-in doctor schema, seed, model and admin editing flow. Existing internal employment and prior qualifications remain excluded from public doctor fields. Careers application text is separate. No new fields added.
+- No commit, push or deployment.
+
+## Our Leadership · 19 December 2026 · local review
+
+Based on main at 0b71195. This entry supersedes earlier team placement and navigation notes. No commit, push, deployment or remote database access.
+
+- [Our Leadership](http://127.0.0.1:3130/about/leadership) follows Our Hospital in About Us, before Gallery, Careers, Patient Experience and Quality & Safety. The footer, /about and /doctors link to it. Canonical, sitemap and breadcrumb metadata included.
+- /about retains its institutional sections and a short two-doctor introduction. The new page shares published doctor IDs for Dr. Tanweer Alam and Dr. Nikhat Fatma, shows founder messages only when published, and hosts six local management profiles plus Md. Talha Salim in a horizontal clinical card. Existing local portrait release restrictions remain. No new records or tables.
+- Homepage and directory use their existing server reads to supply the public doctor fields to client components. No new dependencies or extra query for the roster. The new page reuses the existing CMS catalog and lazy images. Management cards are capped at 276 px. No live bandwidth measurements.
+
+Chrome production build, 900 px viewport height, full document heights in CSS px.
+
+| Width | Hospital before | Hospital after | Leadership |
+|---:|---:|---:|---:|
+|320|10572|6401|6518|
+|390|10769|6133|6368|
+|768|6969|4377|3878|
+|1024|5200|3405|3094|
+|1280|5131|3301|3029|
+|1440|5138|3311|3042|
+|1920|5138|3311|3042|
+
+Chrome verified all four routes at these widths, no horizontal overflow, console errors or failed main image decodes. Nine leadership portraits, equal management heights in 1/2/3 columns, 23 doctors on both medical listings and 11 directory booking buttons. Desktop and mobile About menus passed order, current link, keyboard and Escape focus checks. TypeScript, ESLint, production build and 15-entry SEO checks passed. Disposable SQLite portal API tests verified management and clinical publish/unpublish, rejection of unapproved edits and founder message visibility. The initial appointment fixture failure was resolved in the subsequent regression run above. No live bookings submitted.
+
 ## Repository crawl · 19 December 2026
 
 **Crawl scope:** Project source, routes, components, libraries, data, public assets, scripts, configuration, documentation and Git state. Generated directories (`node_modules/`, `.next/`, `.next-dev/`), incremental build output and private/environment data were excluded.
 
-### Current repository state
+### Repository state at crawl time
 
 - Git branch: `main`
 - Current `HEAD`: `8e3bb26` — Refactor doctor profiles and directory components
@@ -29,7 +85,7 @@ The application source contains:
 
 Public routes currently implemented:
 
-- `/`, `/about`, `/gallery`, `/doctors`, `/specialities`, `/ivf`, `/contact`, `/blogs`, `/blogs/[slug]`, `/careers`, `/privacy`, `/terms`
+- `/`, `/about`, `/about/leadership`, `/gallery`, `/doctors`, `/specialities`, `/ivf`, `/contact`, `/blogs`, `/blogs/[slug]`, `/careers`, `/privacy`, `/terms`
 - `/admin`, `/admin/preview/[view]`, `/patient`, `/staff`
 - `/robots.txt`, `/sitemap.xml`
 
@@ -237,7 +293,7 @@ Run `npm run dev` and sign in at [local admin](http://localhost:3000/admin) with
 |---|---|
 | [`/admin?tab=cms&section=hospitalImages`](http://localhost:3000/admin?tab=cms&section=hospitalImages) | Choose an existing public image or enter its path and edit `heroAlt`. Original consultation image retained. A replacement requires matching alt text. |
 | [`/admin?tab=media`](http://localhost:3000/admin?tab=media) | Upload approved public PNG, JPEG or WebP images and copy media paths. Never upload patient files here. |
-| [`/admin?tab=cms&section=ivf`](http://localhost:3000/admin?tab=cms&section=ivf) | Overview, associated centre, optional authorized logo, treatment, consultation process, each party’s responsibilities and appointment CTA. Off by default. When published, `/#ivf` follows the introduction and uses expandable details and the existing appointment modal. |
+| `/admin?tab=ivf` | IVF & Fertility Care. Requires cms.ivf to edit and cms.publish to release. See the current local review entry. |
 | [`/admin?tab=cms&section=awards`](http://localhost:3000/admin?tab=cms&section=awards) | Repeatable title, recipients, issuer, year, description and photos for `/about#awards`. No Corona Warrior details published. |
 | [`/admin?tab=cms&section=institution`](http://localhost:3000/admin?tab=cms&section=institution) | `leadership` supports multiple headings, names, designations, messages, portraits and optional signatures. Founder’s Message is hidden. New `vision` and `mission` entries are individually disabled. Existing About copy and medical leadership remain visible. |
 | [`/admin?tab=cms&section=HOSPITAL_CONFIG`](http://localhost:3000/admin?tab=cms&section=HOSPITAL_CONFIG) | Edit public desk purpose, number, WhatsApp availability, visibility and verification. See section 2. |
@@ -813,7 +869,7 @@ The doctors baseline included the updated Centres of Excellence carousel. Both m
 ### IVF
 
 - `src/app/ivf/page.tsx` + `FertilityHighlight` in `src/components/about/HospitalContent.tsx`.
-- Gated by `ivf.published` in CMS (returns `notFound()` when unpublished); displays treatment, consultation process, responsibilities, partner logo/image, and OPD booking CTA.
+- Validated published records only. Unpublished visits render notFound(). Public fields cover consultation, options and referrals. Legacy centre identity, branding and doctor fields remain internal.
 
 ### Doctors
 
@@ -1149,7 +1205,7 @@ Client assets and decisions still needed:
 
 - Original high-resolution FH hero photo with publication rights, consent for identifiable people and an accurate description.
 - Complete approved roster, credentials, portraits, department assignments, OPD, duty, on-call and visiting classifications, availability, booking eligibility and visibility.
-- IVF partner’s official name, written association approval, logo rights, treatment scope at each centre, consultation instructions, approved wording and contact. No unsupported success rates or guarantees.
+- Approve anonymous IVF coordination wording, consultation image and enquiry routing. Do not request or publish partner branding or identity.
 - Corona Warrior certificate, exact title, individual recipients, issuer, date, authorized photographs and approved wording. Do not assume the hospital itself received the award.
 - Founder’s name, title, portrait, message, optional signature and final Vision and Mission. Obtain permission for signature publication.
 - Complete customer phone and WhatsApp list by purpose. Separately confirm booking ownership, Preeti’s authorized account and opt-in, sender access, reporting periods, export access and analytics definitions.

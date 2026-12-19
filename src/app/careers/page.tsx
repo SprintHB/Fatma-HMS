@@ -2,8 +2,7 @@ import { SiteProvider } from "@/lib/site-context";
 import { site } from "@/lib/store";
 import { pageMetadata } from "@/lib/seo";
 import TopUtilityBar from "@/components/layout/TopUtilityBar";
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
+import { Navbar, Footer } from "@/components/layout/PublicNavigation";
 import PageHero from "@/components/ui/PageHero";
 import CareersPageClient from "@/components/careers/CareersPageClient";
 

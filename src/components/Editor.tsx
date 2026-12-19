@@ -1,4 +1,5 @@
 "use client";
+import { ivfFields, type IvfCopy } from "@/lib/ivf";
 import TeamSection from "./about/TeamSection";
 import { teamProfile, type TeamProfile } from "@/lib/teamProfiles";
 import { doctorOptions, medicalTeams } from "@/lib/doctorServices";
@@ -81,7 +82,7 @@ function Field({
                       Move up
                     </button>
                   )}
-                  {!team && label !== "DOCTORS" && <button
+                  {!team && label !== "testimonials" && label !== "DOCTORS" && <button
                     type="button"
                     className="secondary"
                     onClick={() => change([...value, item])}
@@ -173,7 +174,7 @@ function Field({
           value={value}
           onChange={(e) => change(Number(e.target.value))}
         />
-      ) : value.length > 100 || ["text","overview","message","treatment","description","hospitalResponsibilities","partnerResponsibilities","consultationProcess"].includes(label) || ["privacy", "terms"].includes(label) ? (
+      ) : value.length > 100 || ["quote","text","overview","message","treatment","description","hospitalResponsibilities","partnerResponsibilities","consultationProcess"].includes(label) || ["privacy", "terms"].includes(label) ? (
         <textarea value={value} onChange={(e) => change(e.target.value)} />
       ) : (
         <input list={label === "hero" ? "public-photos" : undefined} value={value} onChange={(e) => change(e.target.value)} />
@@ -181,6 +182,22 @@ function Field({
     </label>
   );
 }
+export function IvfFields({ value, change }: { value: IvfCopy; change: (copy: IvfCopy) => void }) {
+  return <div className="my-5 grid gap-4">
+    {(Object.keys(ivfFields) as (keyof IvfCopy)[]).map(key => {
+      const props = {
+        className: "form-control mt-1", value: value[key],
+        onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+          change({ ...value, [key]: event.target.value }),
+      };
+      return <label key={key} className="text-sm font-semibold text-slate-700">{ivfFields[key]}
+        {["heading", "image", "imageAlt", "appointmentCTA"].includes(key)
+          ? <input {...props} /> : <textarea {...props} rows={3} />}
+      </label>;
+    })}
+  </div>;
+}
+
 export default function Editor({
   area,
   section,
@@ -215,21 +232,26 @@ export default function Editor({
       {section === "HOSPITAL_CONFIG" && <p>Public contacts only. Confirm changed numbers with FH before marking verified. Keep emergency and helpline visible. Choose one WhatsApp destination.</p>}
       {section === "DOCTORS" && <p>Use one permanent ID per doctor. Use title for the public specialty or clinical designation. Employment, services, prior qualifications, highlights and schedules are internal. Dr. Sumit Kumar is archived. Keep the separate intensivist Dr. Kumar Sumit under review until FH confirms identity. Select all verified services. Leave unconfirmed classifications unchecked. Use a department ID and a public media path for the portrait. Confirm details and portrait approval before publishing.</p>}
       {(section === "clinicalStaff" || section === "management") && <p>Private portraits are review-only. Replace with an approved public path before publishing. Preview fields includes unpublished profiles. Use a local media path for the photo. Management requires a designation. Clinical support requires a designation or qualifications. Department and biography are optional. Local display of the supplied profiles does not record client approval. Mark approved only after FH confirms the details and portrait. Select published to show on About Us. Move up renumbers the list.</p>}
+      {section === "testimonials" && <p>Hospital feedback only. Never copy Google reviews. Use the exact wording, permitted display name, original whole-star rating (1–5) and date (YYYY-MM-DD). Confirm written permission for public display and check for sensitive information before approval. Leave published off to hide an entry, then publish the section to apply changes.</p>}
       {section === "awards" && <p>For the Corona Warrior Award, enter the exact certificate title, recipients, issuer and year once verified.</p>}
       {section === "institution" && <p>Use leadership for the founder’s message and additional approved messages. The signature is optional.</p>}
       {section === "hospitalImages" && <p>Choose an approved photograph from public media or enter its path, then describe the image in heroAlt.</p>}
-      {["ivf", "institution", "awards"].includes(section) && <p>Only mark completed, client-approved items as published. Use public media paths for photographs and logos.</p>}
+      {["institution", "awards"].includes(section) && <p>Only mark completed, client-approved items as published. Use public media paths for photographs and logos.</p>}
       {preview && (section === "clinicalStaff" || section === "management") && (
-        <TeamSection title={section === "clinicalStaff" ? "Clinical Support Team" : "Leadership & Management Team"}
+        <TeamSection horizontal={section === "clinicalStaff"} title={section === "clinicalStaff" ? "Clinical Support Team" : "Leadership & Management Team"}
           profiles={[...(value as TeamProfile[])].sort((a,b) => a.displayOrder - b.displayOrder)} />
       )}
-      <Field
+      {section === "ivf" && !preview ? <>
+        <IvfFields value={value as IvfCopy} change={copy => set({ ...(value as IvfCopy), ...copy })} />
+        <label>Published <input type="checkbox" checked={Boolean((value as Record<string,Value>).published)}
+          onChange={e => set({ ...(value as IvfCopy), published: e.target.checked })} /></label>
+      </> : <Field
         value={value}
         change={set}
         label={section}
         preview={preview}
         template={JSON.parse(template)}
-      />
+      />}
       <div className="sticky bottom-0 flex flex-wrap items-end gap-3 border-t bg-white py-3">
         <button name="action" value="draft">
           Save draft

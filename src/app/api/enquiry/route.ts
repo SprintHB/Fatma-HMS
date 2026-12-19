@@ -1,10 +1,12 @@
+import { ivfLabel } from "@/lib/ivf";
+import { site } from "@/lib/store";
 import { NextResponse } from "next/server";
 import { createPublicBooking, createPublicCareerApplication, createPublicEnquiry } from "@/lib/adminRepository";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 const allowedTypes = new Set([
   "Appointment", "Admission", "Callback", "Contact", "HealthPackage", "Feedback",
-  "CareerApplication", "TalentPool",
+  "CareerApplication", "TalentPool", "IVFConsultation",
 ]);
 const text = (form: FormData, key: string, max = 500) =>
   String(form.get(key) ?? "").trim().slice(0, max);
@@ -99,12 +101,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ id });
     }
 
+    const fertility = source === "IVFConsultation";
+    if (fertility && (!(await site()).ivf.published || text(form, "consent") !== "on"))
+      return NextResponse.json({ error: "Consultation request unavailable or consent missing." }, { status: 400 });
     const type = source === "Admission" ? "admission"
-      : source === "Callback" ? "callback"
+      : source === "Callback" || fertility ? "callback"
       : source === "HealthPackage" ? "health_package"
       : source === "Feedback" ? "feedback"
       : "general";
-    const department = departmentId
+    const department = !fertility && departmentId
       ? await supabaseAdmin.from("departments").select("id").eq("id", departmentId).maybeSingle()
       : null;
     if (department?.error) throw new Error(department.error.message);
@@ -115,7 +120,7 @@ export async function POST(request: Request) {
       sender_email: email,
       preferred_callback_time: text(form, "callbackTime", 200),
       department_id: department?.data?.id ?? null,
-      message: [
+      message: fertility ? ivfLabel : [
         text(form, "message", 3000),
         text(form, "type", 200),
         text(form, "package", 200),

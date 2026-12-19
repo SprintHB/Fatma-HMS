@@ -10,8 +10,7 @@ export async function generateMetadata() {
   return pageMetadata("/", title, description, { image });
 }
 import TopUtilityBar from "@/components/layout/TopUtilityBar";
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
+import { Navbar, Footer } from "@/components/layout/PublicNavigation";
 import HeroSection from "@/components/home/HeroSection";
 import AboutTrustSection from "@/components/home/AboutTrustSection";
 import CentresOfExcellence from "@/components/home/CentresOfExcellence";
@@ -79,6 +78,7 @@ export default async function HomePage() {
       <SiteProvider
         value={{
           homepage,
+          DOCTORS,
           hospitalImages,
           hospitalFaqs,
           CASHLESS_PARTNERS,
@@ -96,9 +96,10 @@ export default async function HomePage() {
           )}
           {sections.includes("AboutTrustSection") && <AboutTrustSection />}
           {sections.includes("CentresOfExcellence") && <CentresOfExcellence />}
-          {ivf.published && <FertilityHighlight />}
+          {ivf.published && <FertilityHighlight service={ivf} />}
           {sections.includes("HospitalStatsBar") && <HospitalStatsBar />}
           {sections.includes("DoctorsDirectory") && DOCTORS.some(d => d.showOnHomepage) && <DoctorsDirectory />}
+          {sections.includes("TestimonialsAndTPA") && <TestimonialsAndTPA />}
           {sections.includes("CallbackBanner") && <CallbackBanner />}
           {sections.includes("HealthPackages") && <HealthPackages />}
           {sections.includes("Gallery") && (
@@ -122,7 +123,6 @@ export default async function HomePage() {
               ))}
             </section>
           )}
-          {sections.includes("TestimonialsAndTPA") && <TestimonialsAndTPA />}
           {sections.includes("HealthBlogPreview") && <HealthBlogPreview />}
           {sections.includes("FaqSection") && <FaqSection />}
           {sections.includes("InsuranceAndTPA") && <InsuranceAndTPA />}

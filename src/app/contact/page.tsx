@@ -1,7 +1,8 @@
+import { site } from "@/lib/store";
+import { SiteProvider } from "@/lib/site-context";
 import { pageMetadata } from "@/lib/seo";
 import TopUtilityBar from "@/components/layout/TopUtilityBar";
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
+import { Navbar, Footer } from "@/components/layout/PublicNavigation";
 import ContactPageClient from "@/components/contact/ContactPageClient";
 
 export const metadata = pageMetadata(
@@ -10,13 +11,14 @@ export const metadata = pageMetadata(
   "Find directions to Fatma Hospital on NH-31 near Kaptan Pul, Purnea. Check OPD hours, emergency numbers and patient enquiry options.",
 );
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const { HOSPITAL_CONFIG } = await site();
   return (
-    <>
+    <SiteProvider value={{ HOSPITAL_CONFIG }}>
       <TopUtilityBar />
       <Navbar />
       <ContactPageClient />
       <Footer />
-    </>
+    </SiteProvider>
   );
 }

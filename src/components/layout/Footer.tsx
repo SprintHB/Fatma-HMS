@@ -41,7 +41,7 @@ const trustPills = [
 
 
 
-export default function Footer() {
+export default function Footer({ showIvf }: { showIvf: boolean }) {
   const { centreListings, HOSPITAL_CONFIG } = useSite();
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(HOSPITAL_CONFIG.address)}`;
   const { openModal } = useHmsModals();
@@ -120,7 +120,9 @@ export default function Footer() {
           <div>
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">Quick Links</h2>
             <ul className="mt-4 space-y-2">
+              <li><Link prefetch={false} href="/about/leadership" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />Our Leadership</Link></li>
               <li><Link prefetch={false} href="/doctors" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />Doctors Directory</Link></li>
+              {showIvf && <li><Link prefetch={false} href="/ivf" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />IVF &amp; Fertility Care</Link></li>}
               <li><Link prefetch={false} href="/gallery" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />Gallery</Link></li>
               <li><Link prefetch={false} href="/careers" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />Careers</Link></li>
               <li><Link prefetch={false} href="/blogs" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />Health Blog</Link></li>

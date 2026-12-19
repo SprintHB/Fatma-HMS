@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {spawn,execFileSync} from "node:child_process";
-import {mkdtempSync,rmSync} from "node:fs";
+import {portalFixture} from "./portal-fixture.mjs";
+import {cpSync, mkdirSync, symlinkSync, writeFileSync, mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {createRequire} from "node:module";
@@ -9,7 +10,24 @@ import {randomBytes} from "node:crypto";
 import {createServer} from "node:net";
 import {once} from "node:events";
 const require=createRequire(import.meta.url);
-const env={...process.env,HMS_DATABASE:"sqlite",HMS_DIR:mkdtempSync(join(tmpdir(),"fatma-test-"))};
+const fixture=await portalFixture();
+const root=mkdtempSync(join(tmpdir(),"fatma-test-"));
+const env={...process.env,...fixture.env,HMS_DATABASE:"sqlite",HMS_DIR:join(root,".hms"),NEXT_TELEMETRY_DISABLED:"1",NODE_ENV:"production"};
+let server;
+try {
+ // Next inlines public URLs at build time. Build outside the checkout with loopback settings.
+ for(const file of ["src","next.config.ts","tsconfig.json","global.d.ts","package.json","postcss.config.js","tailwind.config.ts"])
+  cpSync(file,join(root,file),{recursive:true});
+ for(const dir of ["node_modules","public"])symlinkSync(join(process.cwd(),dir),join(root,dir),"dir");
+ // Exercise the existing SQLite CMS form separately from the Supabase /admin workspace.
+ const legacyDir=join(root,"src/app/legacy-admin");
+ mkdirSync(legacyDir);
+ writeFileSync(join(legacyDir,"page.tsx"),`
+ import Portal from "@/components/Portal";
+ export default async function TestAdmin({searchParams}:{searchParams:Promise<Record<string,string>>}) {
+   return <Portal area="admin" query={await searchParams}/>;
+ }`);
+ execFileSync(process.execPath,[require.resolve("next/dist/bin/next"),"build"],{cwd:root,env,stdio:"inherit"});
 const setup=execFileSync(process.execPath,["scripts/setup-admin.mjs"],{env,encoding:"utf8"});
 const password=setup.match(/password (\S+)/)[1];
 const pass=randomBytes(18).toString("hex");
@@ -18,7 +36,7 @@ await once(socket,"listening");
 const port=socket.address().port;
 socket.close();
 const origin="http://127.0.0.1:"+port;
-const server=spawn(process.execPath,[require.resolve("next/dist/bin/next"),"start","-H","127.0.0.1","-p",String(port)],{env,stdio:"inherit"});
+server=spawn(process.execPath,[require.resolve("next/dist/bin/next"),"start","-H","127.0.0.1","-p",String(port)],{cwd:root,env,stdio:"inherit"});
 async function post(fields,cookie="",expected="Saved"){
  const body=new FormData();
  for(const [key,value] of Object.entries(fields))body.set(key,value);
@@ -36,33 +54,63 @@ async function post(fields,cookie="",expected="Saved"){
 async function page(path,cookie=""){
  const res=await fetch(origin+path,{headers:{cookie}});
  assert.equal(res.status,200,path);
- return (await res.text()).split("<script>self.__next_f")[0];
+ // Server-rendered suspense boundaries can appear after the first Flight script.
+ return (await res.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"");
 }
-try{
  for(let i=0;i<80;i++){
   try{await fetch(origin+"/admin");break}catch{await new Promise(r=>setTimeout(r,200))}
  }
  const db=new DatabaseSync(join(env.HMS_DIR,"hospital.sqlite"));
- // Use only this test server and its disposable SQLite database.
- for (const source of ["Appointment", "Admission", "Callback", "Contact"]) {
-  const body = new FormData();
-  body.set("source", source);
-  body.set("name", "Test enquiry");
-  body.set(source === "Contact" ? "mobile" : "phone", "0000000000");
-  const hasDepartment = source === "Appointment" || source === "Callback";
-  if (hasDepartment) body.set("department", "nephrology");
-  if (source === "Appointment") body.set("doctor", "dr-manoj-gupta");
-  const response = await fetch(origin + "/api/enquiry", {method: "POST", headers: {origin}, body});
-  assert.equal(response.status, 200);
-  const {id} = await response.json();
-  const lead = db.prepare("SELECT dept, detail FROM records WHERE kind='leads' AND id=?").get(id);
-  assert.equal(lead.dept, hasDepartment ? "nephrology" : "");
-  assert.ok(lead.detail.includes(source));
-  if (source === "Appointment") assert.match(lead.detail, /doctor: dr-manoj-gupta/);
+ const slot={date:new Date(Date.now()+86400000).toISOString().slice(0,10),time:"Morning · 9 am – 12 pm"};
+ const appointment={source:"Appointment",name:"Test enquiry",phone:"0000000000",department:"nephrology",doctor:"dr-manoj-gupta",consent:"on",...slot};
+ async function submit(fields,expected,requestOrigin=origin){
+  const body=new FormData();
+  for(const [key,value] of Object.entries(fields))body.set(key,value);
+  const before=fixture.writes.length;
+  const res=await fetch(origin+"/api/enquiry",{method:"POST",headers:{origin:requestOrigin},body});
+  const result=await res.json();
+  assert.equal(res.status,expected,result.error);
+  assert.equal(fixture.writes.length,before+Number(expected===200));
+  if(expected!==200)assert.ok(result.error&&!result.id);
+  return result;
  }
+ for(const field of ["name","phone","department","doctor","date","time"]){
+  const incomplete={...appointment};
+  delete incomplete[field];
+  await submit(incomplete,400);
+ }
+ await submit({...appointment,date:"2027-02-30"},400);
+ await submit(appointment,403,"https://example.invalid");
+ const booking=await submit(appointment,200);
+ const saved=fixture.writes.at(-1);
+ assert.equal(saved.pathname,"/rest/v1/patient_bookings");
+ assert.match(booking.id,/^FH-OPD-[A-F0-9]{8}$/);
+ assert.equal(saved.body.booking_ref,booking.id);
+ assert.equal(saved.body.department_id,appointment.department);
+ assert.equal(saved.body.doctor_id,appointment.doctor);
+ assert.equal(saved.body.preferred_date,slot.date);
+ assert.equal(saved.body.preferred_slot,slot.time);
+ assert.equal(saved.body.status,"pending");
+ assert.equal(saved.body.booking_source,"website");
+ assert.ok(saved.body.dpdp_consent&&saved.body.consent_at);
+ fixture.failInsert=true;
+ await submit(appointment,503);
+ fixture.failInsert=false;
+ for(const [source,type] of [["Admission","admission"],["Callback","callback"],["Contact","general"]]){
+  const fields={source,name:"Test enquiry",[source==="Contact"?"mobile":"phone"]:"0000000000"};
+  if(source==="Callback")fields.department="nephrology";
+  const {id}=await submit(fields,200);
+  const record=fixture.writes.at(-1);
+  assert.equal(record.pathname,"/rest/v1/enquiry_messages");
+  assert.match(id,/^FH-MSG-[A-F0-9]{8}$/);
+  assert.equal(record.body.reference_code,id);
+  assert.equal(record.body.enquiry_type,type);
+  assert.equal(record.body.department_id,fields.department??null);
+ }
+ console.log("Appointment and enquiry HTTP checks passed (loopback Supabase fixture)");
  const admin=await post({area:"admin",action:"login",id:"admin",password},"","");
  assert.ok(admin);
- for(const tab of ["accounts","roles","cms","audit","media","overview","doctors","reports"])assert.match(await page("/admin?tab="+tab,admin),/Sign out/);
+ for(const tab of ["accounts","roles","cms","audit","media","overview","doctors","reports"])assert.match(await page("/legacy-admin?tab="+tab,admin),/Sign out/);
  const role={action:"role",name:"Test staff","opd.queue.read":"department","opd.queue.write":"department","cms.homepage":"all"};
  await post(role,admin);
  const id=db.prepare("select id from roles where name='Test staff'").get().id;
@@ -70,7 +118,7 @@ try{
  for(const who of ["staff1","patient1","patient2"])await post({action:"account",id:who,role:who==="staff1"?id:"patient",name:who,dept,password:pass,enabled:"on"},admin);
  await post({action:"deleteRole",id},admin,"Reassign");
  for(const area of ["patient","admin","staff"]){
-  const screen=await page("/"+area);
+  const screen=await page(area==="admin"?"/legacy-admin":"/"+area);
   assert.doesNotMatch(screen,/<a\b[^>]*href="\/(?:patient|admin|staff)/);
   if(area==="patient")assert.match(screen,/name="tab" value="reports"/);
   for(const [role,id] of [["patient","patient1"],["staff","staff1"],["admin","admin"]]){
@@ -81,7 +129,7 @@ try{
  }
  const login=(area,id)=>post({action:"login",area,id,password:pass,tab:area==="patient"?"reports":""},"","");
  const staff=await login("staff","staff1"),p1=await login("patient","patient1"),p2=await login("patient","patient2");
- assert.doesNotMatch(await page("/admin",staff),/Save role/);
+ assert.doesNotMatch(await page("/legacy-admin",staff),/Save role/);
  await post({action:"role",name:"Denied"},staff,"Access denied");
  await post({action:"create",kind:"appointments",dept,detail:"Appointment test"},p1);
  assert.match(await page("/patient?tab=appointments",p1),/Appointment test/);
@@ -100,12 +148,24 @@ try{
  for(const [cookie,status] of [[p1,200],[p2,404],[staff,404],["",404]])assert.equal((await fetch(origin+"/api/report/"+report.id,{headers:{cookie}})).status,status);
  // Exercise the actual CMS form values, including upgrades from earlier revisions.
  async function content(section) {
-  const html=await page("/admin?tab=cms&section="+section,admin);
+  const html=await page("/legacy-admin?tab=cms&section="+section,admin);
   const raw=html.match(/name="content" value="([^"]*)"/)?.[1];
   assert.ok(raw,section);
   return JSON.parse(raw.replaceAll("&quot;",'"').replaceAll("&#x27;","'").replaceAll("&lt;","<").replaceAll("&gt;",">").replaceAll("&amp;","&"));
  }
  const publish=(section,value,expected="Saved")=>post({section,action:"publish",content:JSON.stringify(value)},admin,expected);
+ const [feedback]=await content("testimonials");
+ assert.equal(feedback.published,false);
+ const hidden={...feedback,quote:"PRIVATE_FEEDBACK_MARKER"};
+ await post({section:"testimonials",action:"draft",content:JSON.stringify([hidden])},staff,"Access denied");
+ await publish("testimonials",[{...hidden,published:true}],"Confirm hospital collection");
+ await publish("testimonials",[hidden]);
+ const feedbackPage=await page("/");
+ assert.doesNotMatch(feedbackPage,/PRIVATE_FEEDBACK_MARKER/);
+ assert.match(feedbackPage,/What Our Patients Say/);
+ assert.match(feedbackPage,/View All Google Reviews/);
+ await publish("testimonials",[]);
+ console.log("Feedback permissions, consent gate and public filtering passed");
  const ivf=await content("ivf");
  assert.equal(ivf.published,false);
  await post({section:"ivf",action:"draft",content:JSON.stringify(ivf)},staff,"Access denied");
@@ -113,9 +173,73 @@ try{
  ivf.overview="SyntheticServiceMarker";
  await publish("ivf",ivf);
  assert.ok(!(await (await fetch(origin+"/")).text()).includes(ivf.overview));
- for(const key of Object.keys(ivf))if(!["logo","published","image","imageAlt","doctorId"].includes(key))ivf[key]="SyntheticServiceMarker";
- await publish("ivf",{...ivf,published:true});
- assert.match(await page("/"),/SyntheticServiceMarker/);
+ const workspace=await fixture.login();
+ const ivfApi=origin+"/api/admin/ivf";
+ const headers={origin,cookie:workspace,"content-type":"application/json"};
+ const saveIvf=async (input,status)=>{
+  const res=await fetch(ivfApi,{method:"POST",headers,body:JSON.stringify(input)});
+  const data=await res.json();
+  assert.equal(res.status,status,data.error);
+  return data;
+ };
+ const enquiry={source:"IVFConsultation",name:"Test",phone:"0000000000",consent:"on"};
+ await submit(enquiry,400);
+ assert.equal((await fetch(ivfApi)).status,401);
+ assert.equal((await fetch(ivfApi,{headers})).status,403);
+ assert.equal((await fetch(origin+"/admin/preview/ivf",{redirect:"manual"})).status,307);
+ const deniedPreview=await fetch(origin+"/admin/preview/ivf",{headers});
+ const deniedBody=await deniedPreview.text();
+ assert.ok(deniedPreview.status===404||deniedBody.includes("NEXT_HTTP_ERROR_FALLBACK;404"));
+ assert.doesNotMatch(deniedBody,/Private preview|Expert fertility consultation|SyntheticServiceMarker/);
+ fixture.permissions=["cms.ivf"];
+ Object.assign(ivf,{associatedCentre:"InternalExampleOnly",logo:"/images/private-logo.webp"});
+ await publish("ivf",ivf);
+ const snapshot=await (await fetch(ivfApi,{headers})).json();
+ assert.ok(!("associatedCentre" in snapshot.copy));
+ const copy={...snapshot.copy,heading:"Fixture consultation",consultation:"Test consultation",
+  referral:"Test referral",guidance:"Test guidance",image:"/images/home_hero/fatma-hospital-consultation-hero.webp",
+  imageAlt:"Consultation",appointmentCTA:"Book a Consultation"};
+ const draft=await saveIvf({action:"draft",copy,revision:snapshot.revision},200);
+ await saveIvf({...draft,action:"publish",approved:true},403);
+ for(const view of ["ivf","ivf-page"]){
+  const preview=await fetch(origin+"/admin/preview/"+view,{headers});
+  assert.match(preview.headers.get("cache-control"),/no-store/);
+  const html=await preview.text();
+  assert.doesNotMatch(html,/NEXT_HTTP_ERROR_FALLBACK|\"digest\":\"[0-9]+/);
+  assert.match(html,/SyntheticServiceMarker/);
+  if(view==="ivf")assert.match(html,/id="centres"/);
+ }
+ for(const route of ["/","/ivf","/sitemap.xml"]){
+  const raw=await (await fetch(origin+route)).text();
+  assert.doesNotMatch(raw,/SyntheticServiceMarker|InternalExampleOnly|private-logo|href="\/ivf"|\/ivf<\/loc>/);
+ }
+ fixture.permissions.push("cms.publish");
+ const release={...draft,action:"publish",approved:true};
+ await saveIvf({...release,approved:false},400);
+ await saveIvf({...release,copy:{...copy,heading:"InternalExampleOnly"}},400);
+ await saveIvf({...release,copy:{...copy,referral:""}},400);
+ await saveIvf({...release,copy:{...copy,image:"https://example.invalid/file.webp"}},400);
+ const live=await saveIvf(release,200);
+ await saveIvf(release,409);
+ assert.equal((await content("ivf")).associatedCentre,"InternalExampleOnly");
+ for(const route of ["/","/ivf"]){
+  const raw=await (await fetch(origin+route)).text();
+  assert.match(raw,/SyntheticServiceMarker/);
+  assert.match(raw,/href="\/ivf"/);
+  assert.doesNotMatch(raw,/InternalExampleOnly|private-logo/);
+ }
+ assert.match(await page("/sitemap.xml"),/\/ivf<\/loc>/);
+ await submit({...enquiry,consent:""},400);
+ await submit(enquiry,200);
+ assert.equal(fixture.writes.at(-1).body.message,"IVF & Fertility Care");
+ assert.equal(fixture.writes.at(-1).body.enquiry_type,"callback");
+ assert.equal(fixture.writes.at(-1).body.department_id,null);
+ assert.ok(!("doctor_id" in fixture.writes.at(-1).body));
+ await saveIvf({...live,action:"unpublish"},200);
+ assert.doesNotMatch(await page("/sitemap.xml"),/\/ivf<\/loc>/);
+ await submit(enquiry,400);
+ fixture.permissions=["users.manage"];
+ console.log("Private IVF previews, CMS permissions, publication, privacy and consultation routing passed");
  const institutional=await content("institution");
  institutional.vision={published:true,text:"SyntheticVisionMarker"};
  institutional.leadership[0].message="UnpublishedMarker";
@@ -129,11 +253,17 @@ try{
  institutional.leadership=[1,2].map(i=>({published:true,name:"Fixture",heading:"Test heading",message:"SyntheticMessage"+i,designation:"Fixture",photo,signature:""}));
  await publish("institution",institutional);
  const about=await page("/about");
- for(const marker of ["SyntheticAwardMarker","SyntheticMessage1","SyntheticMessage2"]) assert.ok(about.includes(marker));
+ assert.match(about,/SyntheticAwardMarker/);
+ assert.doesNotMatch(about,/SyntheticMessage|Leadership &amp; Management Team|Clinical Support Team/);
+ const leadership=await page("/about/leadership");
+ for(const marker of ["SyntheticMessage1","SyntheticMessage2"]) assert.ok(leadership.includes(marker));
  const images=await content("hospitalImages");
  await publish("hospitalImages",{...images,heroAlt:"SyntheticHeroMarker"});
  assert.match(await page("/"),/SyntheticHeroMarker/);
  const config=await content("HOSPITAL_CONFIG");
+ const originalContact=await page("/contact");
+ assert.ok(originalContact.includes(config.contacts.opd.number));
+ assert.match(originalContact,/https:\/\/wa\.me/);
  await publish("HOSPITAL_CONFIG",{...config,contacts:{...config.contacts,opd:{...config.contacts.opd,number:"+910000000000"}}},"Verify new");
  config.contacts.opd.visible=false;
  config.contacts.messaging.whatsapp=false;
@@ -148,7 +278,20 @@ try{
   assert.equal(photo.status,404);
   assert.match(photo.headers.get("cache-control"),/no-store/);
  }
- const teamPreview=await page("/admin/preview/about",admin);
+ for(const cookie of ["",admin,staff,p1]){
+  const res=await fetch(origin+"/admin",{headers:{cookie},redirect:"manual"});
+  assert.equal(res.status,307);
+  assert.equal(new URL(res.headers.get("location")).pathname,"/admin/login");
+  assert.equal((await fetch(origin+"/api/admin?module=staff",{headers:{cookie}})).status,401);
+ }
+ const dashboard=await page("/admin",workspace);
+ assert.ok(dashboard.includes("Fixture Admin"),"Authenticated admin workspace did not render");
+ console.log("Admin workspace authenticated");
+ assert.equal((await fetch(origin+"/api/admin?module=bookings",{headers:{cookie:workspace}})).status,403);
+ fixture.permissions=[];
+ assert.equal((await fetch(origin+"/api/admin?module=staff",{headers:{cookie:workspace}})).status,403);
+ fixture.permissions=["users.manage"];
+ const teamPreview=await page("/admin/preview/about",workspace);
  for(const label of ["Head of Nursing","Administrator","Senior Accountant Manager","TPA Coordinator cum Billing Executive","Marketing Manager","Hospital Operations &amp; Patient Care","DMLT, DMRT, BEMS"])
   assert.ok(teamPreview.includes(label),label);
  for(const path of ["/","/doctors"])
@@ -175,9 +318,7 @@ try{
   for(const d of listed)assert.ok(html.includes(d.name),d.id);
  }
  for(const d of doctors.filter(d=>!d.onlineBooking)){
-  const request=new FormData();
-  for(const [key,value] of Object.entries({source:"Appointment",doctor:d.id,department:d.departmentId,name:"Test",phone:"0000000000"}))request.set(key,value);
-  assert.equal((await fetch(origin+"/api/enquiry",{method:"POST",headers:{origin},body:request})).status,400,d.id);
+  await submit({...appointment,doctor:d.id,department:d.departmentId},400);
  }
  assert.deepEqual(doctors.filter(d=>!d.published && !d.onlineBooking && !d.showInDirectory && !d.showOnHomepage).map(d=>d.id),["dr-sumit-kumar"]);
  for(const section of ["clinicalStaff","management"]){
@@ -185,7 +326,7 @@ try{
   assert.equal(profiles.length,section==="management"?6:1);
   assert.ok(profiles.every(p=>!p.approved));
   await post({section,action:"publish",content:JSON.stringify(profiles)},staff,"Access denied");
-  const initial=await page("/about");
+  const initial=await page("/about/leadership");
   for(const p of profiles){
    assert.equal(initial.includes(p.name),p.published);
    if(p.published){
@@ -195,23 +336,23 @@ try{
    }
   }
   await publish(section,profiles.map(p=>({...p,published:false})));
-  for(const p of profiles) assert.ok(!(await page("/about")).includes(p.name));
+  for(const p of profiles) assert.ok(!(await page("/about/leadership")).includes(p.name));
   await publish(section,profiles);
-  const republished=await page("/about");
+  const republished=await page("/about/leadership");
   for(const p of profiles)assert.equal(republished.includes(p.name),p.published);
   await publish(section,profiles.map(p=>({...p,published:true,biography:"Unapproved edit"})),"Complete");
   await publish(section,profiles.map(p=>({...p,approved:true,published:true,designation:"",qualifications:""})),"Complete");
   const sample=profiles.map((p,i)=>({...p,name:"TestTeam"+i+section,photo:"/images/Fatma_Hospital.webp",designation:"Test role",department:"Test department",approved:true,published:true,displayOrder:profiles.length-i}));
   await publish(section,sample.map((p,i)=>i===0?{...p,photo:"/api/portraits/"+p.id}:p),"Complete");
   await publish(section,sample);
-  const rendered=await page("/about");
+  const rendered=await page("/about/leadership");
   assert.match(rendered,/TestTeam0/);
   if(sample.length>1) assert.ok(rendered.indexOf("TestTeam5")<rendered.indexOf("TestTeam0"));
   assert.doesNotMatch(await page("/doctors"),/TestTeam/);
   await publish(section,sample.map(p=>({...p,archived:true})));
-  assert.doesNotMatch(await page("/about"),/TestTeam/);
+  assert.doesNotMatch(await page("/about/leadership"),/TestTeam/);
   await publish(section,sample.map(p=>({...p,published:false})));
-  assert.doesNotMatch(await page("/about"),/TestTeam/);
+  assert.doesNotMatch(await page("/about/leadership"),/TestTeam/);
  }
  await publish("DOCTORS",[...doctors,doctors[0]],"Check duplicate");
  await publish("DOCTORS",doctors.map(d=>d.id==="dr-satish-kumar"?{...d,onlineBooking:true}:d),"Complete");
@@ -229,16 +370,17 @@ try{
  doctor.showOnHomepage=false;
  doctor.availability="SyntheticAvailability";
  await publish("DOCTORS",doctors);
- assert.match(await page("/admin?tab=doctors",admin),/SyntheticAvailability/);
+ assert.match(await page("/legacy-admin?tab=doctors",admin),/SyntheticAvailability/);
  assert.ok((await content("DOCTORS")).find(d=>d.id===doctor.id).services.onCall);
- for(const path of ["/","/doctors","/about"]){
+ for(const path of ["/","/doctors","/about","/about/leadership"]){
   const html=await (await fetch(origin+path)).text();
   assert.doesNotMatch(html,/SyntheticAvailability|priorQualification|Full Time|Part Time|Visiting Consultant|On-call Doctor|Duty Doctor|Filter by service/i);
  }
  assert.doesNotMatch(await page("/"),/SyntheticAvailability/);
- const blocked=new FormData();
- for (const [k,v] of Object.entries({source:"Appointment",doctor:doctor.id,department:doctor.departmentId,name:"Test",phone:"0000000000"})) blocked.set(k,v);
- assert.equal((await fetch(origin+"/api/enquiry",{method:"POST",headers:{origin},body:blocked})).status,400);
+ // Supabase booking eligibility is separate from the legacy SQLite CMS.
+ fixture.bookingEnabled=false;
+ assert.match((await submit(appointment,400)).error,/not available/);
+ fixture.bookingEnabled=true;
  doctor.showInDirectory=false;
  await publish("DOCTORS",doctors);
  assert.ok(!(await page("/doctors")).includes(doctor.id));
@@ -263,14 +405,15 @@ try{
  await post({...change,confirm:"wrong"},admin,"New passwords");
  await post({...change,login:"patient1"},admin,"That login ID");
  await post(change,admin,"Credentials saved");
- assert.doesNotMatch(await page("/admin",admin),/Sign out/);
+ assert.doesNotMatch(await page("/legacy-admin",admin),/Sign out/);
  await post({area:"admin",action:"login",id:"admin",password:pass},"","Check your ID");
  await post({area:"admin",action:"login",id:change.login,password},"","Check your ID");
  const updated=await post({area:"admin",action:"login",id:change.login,password:pass},"","");
- assert.match(await page("/admin?tab=password",updated),/Administrator login ID/);
+ assert.match(await page("/legacy-admin?tab=password",updated),/Administrator login ID/);
  db.close();
  console.log("Portal checks passed");
 }finally{
- if(server.exitCode===null){server.kill();await once(server,"exit")}
- rmSync(env.HMS_DIR,{recursive:true,force:true,maxRetries:3});
+ fixture.close();
+ if(server?.exitCode===null){server.kill();await once(server,"exit")}
+ rmSync(root,{recursive:true,force:true,maxRetries:3});
 }

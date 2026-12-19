@@ -1,3 +1,5 @@
+import { feedbackTemplate, publicFeedback } from "./feedback";
+import { ivfCopy, ivfIssue } from "./ivf";
 import * as seed from "@/data/hospitalData";
 
 import { defaultConfig, editableConfig, publicConfig } from "./contacts";
@@ -32,6 +34,7 @@ export const defaults = {
   clinicalStaff,
   management,
   ivf: {
+    heading: "", consultation: "", guidance: "", referral: "",
     image: "", imageAlt: "", doctorId: "",
     published: false, overview: "", associatedCentre: "", logo: "",
     treatment: "", consultationProcess: "", hospitalResponsibilities: "",
@@ -86,7 +89,7 @@ export const defaults = {
   BLOG_POSTS: seed.BLOG_POSTS,
   navigation: seed.navigation,
   healthPackages: seed.healthPackages,
-  testimonials: seed.testimonials,
+  testimonials: [feedbackTemplate],
   hospitalFaqs: seed.hospitalFaqs,
   CASHLESS_PARTNERS: seed.CASHLESS_PARTNERS,
 };
@@ -105,8 +108,11 @@ function legacyFields(id: string) {
 export function upgrade(section: Section, value: unknown) {
   if ((section === "management" || section === "clinicalStaff") && Array.isArray(value))
     return value.map(p => ({ archived: false, ...p }));
+  if (section === "testimonials" && Array.isArray(value))
+    return value.map(item => Object.fromEntries(Object.entries(feedbackTemplate).map(([key, fallback]) =>
+      [key, item?.[key] ?? fallback])));
   if (section === "ivf" && value && typeof value === "object")
-    return { image: "", imageAlt: "", doctorId: "", ...value };
+    return { ...defaults.ivf, ...value };
   if (section === "DOCTORS" && Array.isArray(value))
     return value.map(d => ({
       ...doctorOptions,
@@ -141,6 +147,10 @@ export function catalog(overrides: Partial<Content> = {}) {
   const doctors = data.DOCTORS.filter(d => !d.archived && d.published).map(publicDoctor);
   return {
     ...data,
+    testimonials: publicFeedback(data.testimonials),
+    ivf: data.ivf.published === true && !ivfIssue(data.ivf)
+      ? { ...ivfCopy(data.ivf), published: true }
+      : { ...ivfCopy(defaults.ivf), published: false },
     management: visibleTeam("management", data.management),
     clinicalStaff: visibleTeam("clinicalStaff", data.clinicalStaff),
     HOSPITAL_CONFIG: config,

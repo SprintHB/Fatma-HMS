@@ -5,10 +5,11 @@ import { site } from "@/lib/store";
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const { BLOG_POSTS, legal } = await site();
+  const { BLOG_POSTS, legal, ivf } = await site();
   const paths = [
     "/",
     "/about",
+    "/about/leadership",
     "/doctors",
     "/specialities",
     "/contact",
@@ -17,6 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/careers",
     ...BLOG_POSTS.map((post) => "/blogs/" + post.slug),
   ];
+  if (ivf.published) paths.push("/ivf");
   if (legal.privacy.trim()) paths.push("/privacy");
   if (legal.terms.trim()) paths.push("/terms");
   return paths.map((path) => ({ url: absolute(path) }));

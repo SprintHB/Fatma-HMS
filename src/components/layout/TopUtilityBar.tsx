@@ -1,13 +1,14 @@
 "use client";
 
-import { Clock3, MapPin, MessageCircle, Star } from "lucide-react";
+import { Clock3, MapPin, MessageCircle } from "lucide-react";
+import { ReviewLink } from "@/components/ui/ReviewRating";
 import { useSite } from "@/lib/site-context";
 
 export default function TopUtilityBar() {
   const { HOSPITAL_CONFIG } = useSite();
   return (
     <div className="hidden border-b border-white/10 bg-[#0B1D3A] text-xs text-slate-300 lg:block">
-      <div className="section-wrap flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-2">
+      <div className="section-wrap flex flex-wrap items-center justify-between gap-x-2 gap-y-2 py-2">
         <div className="flex min-w-0 flex-wrap items-center gap-4">
           <a
             href={`tel:${HOSPITAL_CONFIG.emergencyPhone}`}
@@ -20,17 +21,13 @@ export default function TopUtilityBar() {
             <span>24/7 Trauma &amp; Emergency:</span>
             <span className="font-numeric text-white">{HOSPITAL_CONFIG.emergencyDisplay}</span>
           </a>
-          <span className="inline-flex items-center gap-1.5 border-l border-white/15 pl-4 text-slate-300">
+          <span className="inline-flex items-center gap-1.5 border-l border-white/15 pl-4 text-slate-300 max-xl:hidden">
             <MapPin size={13} className="shrink-0 text-slate-400" aria-hidden="true" />
             <span>{HOSPITAL_CONFIG.address}</span>
           </span>
         </div>
         <div className="flex items-center divide-x divide-white/15">
-          <span className="inline-flex items-center gap-1.5 px-3 text-slate-300">
-            <Star size={13} className="fill-amber-400 text-amber-400" aria-hidden="true" />
-            <span className="font-numeric">{HOSPITAL_CONFIG.rating}</span>
-            <span className="text-slate-400">Google</span>
-          </span>
+          <ReviewLink />
           {HOSPITAL_CONFIG.whatsapp && <a
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-slate-200 transition-colors hover:text-white"
             href={`https://wa.me/${HOSPITAL_CONFIG.whatsapp}`}

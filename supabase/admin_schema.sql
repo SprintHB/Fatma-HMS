@@ -248,6 +248,8 @@ insert into public.permissions(code,module,description) values
 ('applications.view','Announcements','View career applications'),
 ('events.manage','Announcements','Manage events'),
 ('events.publish','Announcements','Publish events'),
+('cms.ivf','CMS','Edit and preview fertility consultation content'),
+('cms.publish','CMS','Publish approved CMS content'),
 ('blogs.manage','Blogs','Manage blog articles'),
 ('blogs.publish','Blogs','Publish blog articles'),
 ('users.manage','Access Management','Manage staff users'),

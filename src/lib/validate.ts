@@ -1,3 +1,5 @@
+import { readyForDisplay } from "./feedback";
+import { ivfIssue } from "./ivf";
 import { medicalTeams } from "./doctorServices";
 import { canDisplay } from "./teamDefaults";
 import { defaults, type Content, type Section } from "./catalog";
@@ -105,14 +107,13 @@ export function validate(section: Section, value: unknown, data: Content, publis
     if (next.hospitalImages.hero !== defaults.hospitalImages.hero)
       check(next.hospitalImages.heroAlt !== defaults.hospitalImages.heroAlt, "Describe the selected hero photograph.");
   }
+  if (section === "testimonials" && publishing) {
+    check(next.testimonials.every(item => !item.published || readyForDisplay(item)),
+      "Confirm hospital collection, consent and approval for each visible review. Check the name, verbatim text (up to 650 characters), date and rating from 1 to 5. Exclude contact details.");
+  }
   if (section === "ivf" && publishing && next.ivf.published) {
-    const service = next.ivf;
-    check([service.overview, service.associatedCentre, service.treatment, service.consultationProcess,
-      service.hospitalResponsibilities, service.partnerResponsibilities, service.appointmentCTA].every(v => v.trim()),
-      "Complete the IVF partnership details before publishing.");
-    check(!service.image || service.imageAlt.trim(), "Describe the IVF image.");
-    check(!service.doctorId || next.DOCTORS.some(d => d.id === service.doctorId && d.published && d.showInDirectory),
-      "Choose a published directory doctor or leave the IVF doctor ID blank.");
+    const issue = ivfIssue(next.ivf);
+    check(!issue, issue);
   }
   if (section === "awards" && publishing) {
     for (const a of next.awards.filter(a => a.published))
@@ -163,8 +164,8 @@ export function validate(section: Section, value: unknown, data: Content, publis
     "Unknown statistic icon.",
   );
   check(
-    next.SPECIALITIES.length && next.DOCTORS.length && next.testimonials.length,
-    "Keep at least one speciality, doctor and testimonial.",
+    next.SPECIALITIES.length && next.DOCTORS.length,
+    "Keep at least one speciality and doctor.",
   );
   check(
     next.DOCTORS.every((d) =>

@@ -21,6 +21,7 @@ assert.equal(paths.size, urls.length);
 for (const path of [
   "/",
   "/about",
+  "/about/leadership",
   "/doctors",
   "/careers",
   "/gallery",
@@ -66,7 +67,10 @@ for (const url of urls) {
 for (const t of ["Hospital", "WebSite", "ItemList"]) assert(types.has(t), t);
 if (urls.some((u) => u.pathname.startsWith("/blogs/")))
   for (const t of ["BlogPosting", "BreadcrumbList"]) assert(types.has(t), t);
-for (const path of ["/admin", "/staff", "/patient", "/privacy", "/terms"]) {
+const admin = await fetch(new URL("/admin", base), { redirect: "manual" });
+assert.equal(admin.status, 307);
+assert.equal(new URL(admin.headers.get("location"), base).pathname, "/admin/login");
+for (const path of ["/admin/login", "/staff", "/patient", "/privacy", "/terms"]) {
   if (!paths.has(path))
     assert.match(await read(path), /<meta name="robots" content="noindex/);
 }
