@@ -1,5 +1,16 @@
 # Fatma Hospital Project Memory
 
+## About introduction video placement · 20 December 2026
+
+- Moved #hospital-video into the introduction before the Welcome text. The desktop grid keeps equal columns. Mobile and tablet stack the video first. Removed the standalone section after Awards. Preserved copy, address, contact, section order and Institution videoUrl. The original /images/Fatma_Hospital.webp serves as poster and static fallback when the URL is cleared.
+- Incognito Chrome on localhost and the team tunnel confirmed playback progression after Play, fullscreen permission, no YouTube requests before activation, no horizontal overflow and identical 16:9 poster and player dimensions. At 900px viewport height, document heights before → after at 390px were 5983 → 5607, at 768px 5405 → 4752 and at 1440px 4554 → 3891. TypeScript and ESLint passed.
+
+## About Us video · 20 December 2026
+
+- Filled the reserved /about#hospital-video slot using the existing entrance WebP as cover. There was no prior player or thumbnail. No MP4 added or removed. Institution CMS videoUrl defaults to https://youtu.be/XePX2oVQbTc including legacy revisions. Publish an empty field to hide it. Hospital YouTube channel setting unchanged.
+- The cover loads the responsive 16:9 YouTube privacy-enhanced iframe on click. The player waits for Play, supports fullscreen and ignores pasted autoplay parameters. Incognito Chrome verified zero initial YouTube requests, loaded cover, paused initial state and playback progress after Play on localhost and the team tunnel at 390, 768 and 1440px.
+- TypeScript, ESLint, isolated production build and portal suite passed including URL validation, hiding and restoring the video. No remote writes or deployment.
+
 ## Context-aware WhatsApp · 20 December 2026
 
 - Reused src/lib/whatsapp.ts and useWhatsApp for the utility bar, floating footer widget, Contact, Careers confirmation and the standalone patient dashboard component. The latter has no active route import. No new buttons. The CMS destination remains +91 9297933313. Follow-up stays excluded.

@@ -1,3 +1,4 @@
+import { hospitalVideoEmbed } from "@/lib/hospitalVideo";
 import { awardAsset, verifiedAward } from "./awards";
 import { readyForDisplay } from "./feedback";
 import { ivfIssue } from "./ivf";
@@ -62,7 +63,7 @@ function shape(value: unknown, example: unknown, key = "", depth = 0) {
         ),
         error,
       );
-      if (/^(href|.*url)$/i.test(key) && !(key === "youtubeUrl" && value === ""))
+      if (/^(href|.*url)$/i.test(key) && !((key === "youtubeUrl" || key === "videoUrl") && value === ""))
         check(/^(\/(?![\/\\])|#|https:\/\/|tel:|mailto:)/.test(value), error);
       if (/^(hero|signature|photos)$/i.test(key) && value)
         check(/^\/(images|api\/media)\/[a-zA-Z0-9_&./ -]+$/.test(value) && !value.includes(".."), error);
@@ -146,6 +147,8 @@ export function validate(section: Section, value: unknown, data: Content, publis
         check(verifiedAward(award), "Complete the award title, description and image, confirm hospital approval and check the optional date.");
     }
   }
+  if (section === "institution" && next.institution.videoUrl)
+    check(hospitalVideoEmbed(next.institution.videoUrl), "Enter a valid YouTube video URL or leave it blank.");
   if (section === "institution" && publishing) {
     for (const item of [next.institution.vision, next.institution.mission])
       check(!item.published || item.text.trim(), "Complete vision or mission before publishing.");
