@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { getCurrentStaffActor } from "@/lib/adminAuth";
 import {
-  confirmBooking, createBooking, deleteBlog, deleteCareerOpening, deleteEnquiry, deleteEvent, deleteRole, getDashboardStats, listBlogs,
+  confirmBooking, createBooking, deleteBlog, deleteCareerOpening, deleteEnquiry, deleteEvent, deleteRole, deleteStaffUser,
+  getDashboardStats, listAccessActivityLogs, listBlogs,
   listBookings, listCareerApplications, listCareerOpenings, listDepartments,
   listDoctors, listEnquiries, listEvents, listPermissions, listRoles, listStaffUsers,
-  listAssignableRoles, listEnquiryAssignees, resetStaffPassword, setStaffActive, updateCareerApplication, updateEnquiry,
-  upsertBlog, upsertCareerOpening, upsertEvent, upsertRole, createStaffUser,
+  listAssignableRoles, listEnquiryAssignees, reassignStaffRole, resetStaffPassword, setStaffActive, updateCareerApplication, updateEnquiry,
+  updateStaffUser, upsertBlog, upsertCareerOpening, upsertEvent, upsertRole, createStaffUser,
 } from "@/lib/adminRepository";
 import type { EnquiryMessage, HospitalEvent, PatientBooking } from "@/types/adminSchema";
 
@@ -20,9 +21,9 @@ function requiredGetPermission(moduleName: string) {
   if (moduleName === "departments") return ["bookings.view", "enquiries.view"];
   if (moduleName === "enquiries") return "enquiries.view";
   if (moduleName === "roles" || moduleName === "permissions") return "roles.manage";
-  if (moduleName === "staff_roles") return "users.manage";
+  if (moduleName === "staff_roles") return ["users.manage", "roles.manage"];
   if (moduleName === "assignees") return "enquiries.manage";
-  if (moduleName === "staff") return "users.manage";
+  if (moduleName === "staff" || moduleName === "activity_logs") return ["users.manage", "roles.manage"];
   if (moduleName === "career_applications") return "applications.view";
   if (moduleName === "careers") return "careers.manage";
   if (moduleName === "events") return "events.manage";
@@ -34,6 +35,7 @@ function requiredPostPermission(action: string, body: Body) {
   if (action === "booking.create") return "bookings.create";
   if (action === "booking.update") return body.status === "cancelled" ? "bookings.cancel" : "bookings.confirm";
   if (action === "enquiry.update" || action === "enquiry.status_update" || action === "enquiry.delete") return "enquiries.manage";
+  if (action === "staff.role_reassign") return ["users.manage", "roles.manage"];
   if (action.startsWith("staff.")) return "users.manage";
   if (action.startsWith("role.")) return "roles.manage";
   if (action === "career.upsert" || action === "career.delete") return "careers.manage";
@@ -83,6 +85,10 @@ export async function GET(request: Request) {
     if (moduleName === "staff_roles") return NextResponse.json(await listAssignableRoles());
     if (moduleName === "assignees") return NextResponse.json(await listEnquiryAssignees());
     if (moduleName === "staff") return NextResponse.json(await listStaffUsers(filters.search));
+    if (moduleName === "activity_logs") {
+      const scope = url.searchParams.get("scope") === "all" ? "all" : "access";
+      return NextResponse.json(await listAccessActivityLogs(scope));
+    }
     if (moduleName === "bookings") return NextResponse.json(await listBookings(filters));
     if (moduleName === "enquiries") return NextResponse.json(await listEnquiries(filters));
     if (moduleName === "careers") return NextResponse.json(await listCareerOpenings(filters));
@@ -161,6 +167,18 @@ export async function POST(request: Request) {
       return NextResponse.json({ id: await createStaffUser(pick(body, [
         "email", "password", "full_name", "phone", "designation", "role_id", "staff_code",
       ]) as never, actorId) });
+    if (action === "staff.update")
+      return NextResponse.json(await updateStaffUser(text(body, "id"), {
+        ...(body.full_name !== undefined ? { full_name: text(body, "full_name") } : {}),
+        ...(body.phone !== undefined ? { phone: text(body, "phone") } : {}),
+        ...(body.designation !== undefined ? { designation: text(body, "designation") } : {}),
+        ...(body.role_id !== undefined ? { role_id: text(body, "role_id") } : {}),
+        ...(body.is_active !== undefined ? { is_active: body.is_active === true } : {}),
+      }, actorId));
+    if (action === "staff.role_reassign")
+      return NextResponse.json(await reassignStaffRole(text(body, "id"), text(body, "role_id"), actorId));
+    if (action === "staff.delete")
+      return NextResponse.json(await deleteStaffUser(text(body, "id"), actorId));
     if (action === "staff.password")
       return NextResponse.json(await resetStaffPassword(text(body, "id"), text(body, "password"), actorId));
     if (action === "staff.active")

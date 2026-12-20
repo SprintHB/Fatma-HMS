@@ -1,5 +1,6 @@
 import AdminWorkspace from "@/components/admin/AdminWorkspace";
 import { getCurrentStaffActor } from "@/lib/adminAuth";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
@@ -7,6 +8,8 @@ export const metadata = {
   title: "Website administration | Fatma Hospital",
   robots: { index: false, follow: false },
 };
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default async function AdminPage({
   searchParams,
@@ -33,6 +36,21 @@ export default async function AdminPage({
     );
   }
   if (!actor) redirect("/admin/login?error=unauthorized");
+
+  if (UUID_PATTERN.test(actor.staffUser.id ?? "")) {
+    const lastLogin = actor.staffUser.last_login_at ? Date.parse(actor.staffUser.last_login_at) : 0;
+    if (!lastLogin || Date.now() - lastLogin > 15 * 60 * 1000) {
+      try {
+        await supabaseAdmin
+          .from("staff_users")
+          .update({ last_login_at: new Date().toISOString() })
+          .eq("id", actor.staffUser.id);
+      } catch {
+        // Non-blocking login timestamp refresh.
+      }
+    }
+  }
+
   return (
     <AdminWorkspace
       initialTab={tab}
@@ -40,6 +58,7 @@ export default async function AdminPage({
       permissions={actor.permissions}
       staffName={actor.staffUser.full_name}
       roleName={actor.role.name}
+      currentStaffId={actor.staffUser.id}
     />
   );
 }

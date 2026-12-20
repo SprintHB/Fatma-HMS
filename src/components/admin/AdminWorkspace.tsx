@@ -2,6 +2,9 @@
 
 import dynamic from "next/dynamic";
 import EnquiriesConsole from "./EnquiriesConsole";
+import RolesPermissionsConsole from "./RolesPermissionsConsole";
+import StaffDirectoryConsole from "./StaffDirectoryConsole";
+import type { AccessActivityEntry, RoleWithPermissions, StaffWithRole } from "./accessUtils";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -14,11 +17,13 @@ import {
   BriefcaseBusiness,
   CalendarCheck2,
   CalendarDays,
+  ChevronDown,
   ChevronRight,
   ClipboardList,
   Clock,
   ExternalLink,
   Inbox,
+  KeyRound,
   LayoutDashboard,
   Loader2,
   LogOut,
@@ -27,7 +32,9 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Search,
+  ShieldAlert,
   ShieldCheck,
+  Users,
   X,
 } from "lucide-react";
 import type {
@@ -41,8 +48,6 @@ import type {
   HospitalEvent,
   PatientBooking,
   Permission,
-  Role,
-  StaffUser,
 } from "@/types/adminSchema";
 
 const CampaignEditor = dynamic(() => import("./CampaignEditor"));
@@ -129,20 +134,20 @@ export default function AdminWorkspace({
   permissions,
   staffName,
   roleName,
+  currentStaffId = "",
 }: {
   initialTab?: string;
   initialSub?: string;
   permissions: string[];
   staffName: string;
   roleName: string;
+  currentStaffId?: string;
 }) {
   const router = useRouter();
-  const requestedTab = (
-    ["dashboard", "enquiries", "access", "bookings", "announcements", "blogs", "ayushman", "ivf"].includes(initialTab)
-      ? initialTab
-      : "dashboard"
-  ) as Tab;
-  const selectedTab = canSeeTab(requestedTab, permissions)
+  const isKnownRequestedTab = ["dashboard", "enquiries", "access", "bookings", "announcements", "blogs", "ayushman", "ivf"].includes(initialTab);
+  const requestedTab = (isKnownRequestedTab ? initialTab : "dashboard") as Tab;
+  const tabAllowed = canSeeTab(requestedTab, permissions);
+  const selectedTab = tabAllowed
     ? requestedTab
     : nav.find(item => canSeeTab(item.id, permissions))?.id ?? "dashboard";
   const requestedSub = (
@@ -160,11 +165,26 @@ export default function AdminWorkspace({
             : requestedSub === "events"
               ? selectedTab === "announcements" && permissions.includes("events.manage")
               : false;
+  const initialRestrictedLabel = !tabAllowed
+    ? nav.find(item => item.id === requestedTab)?.label ?? requestedTab
+    : requestedSub && !validSub
+      ? requestedSub === "roles"
+        ? "Roles & Permissions"
+        : requestedSub === "users"
+          ? "Staff & User Directory"
+          : requestedSub
+      : "";
 
   const [tab, setTab] = useState<Tab>(selectedTab);
   const [sub, setSub] = useState<Sub>(validSub && requestedSub ? requestedSub : defaultSub(selectedTab, permissions));
   const [open, setOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [accessMenuExpanded, setAccessMenuExpanded] = useState(selectedTab === "access");
+  const [restrictedNotice, setRestrictedNotice] = useState(
+    initialRestrictedLabel
+      ? `Access Restricted: Your current role does not permit viewing "${initialRestrictedLabel}".`
+      : "",
+  );
   const [bellOpen, setBellOpen] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -178,9 +198,12 @@ export default function AdminWorkspace({
   const [enquiryStatusFilter, setEnquiryStatusFilter] = useState("all");
   const [enquiryLoading, setEnquiryLoading] = useState(false);
   const [assignees, setAssignees] = useState<{ id: string; full_name: string }[]>([]);
-  const [staff, setStaff] = useState<StaffUser[]>([]);
-  const [roles, setRoles] = useState<Role[]>([]);
+  const [staff, setStaff] = useState<StaffWithRole[]>([]);
+  const [roles, setRoles] = useState<RoleWithPermissions[]>([]);
   const [permissionCatalog, setPermissionCatalog] = useState<Permission[]>([]);
+  const [accessLogs, setAccessLogs] = useState<AccessActivityEntry[]>([]);
+  const [auditScope, setAuditScope] = useState<"access" | "all">("access");
+  const [accessLoading, setAccessLoading] = useState(false);
   const [careers, setCareers] = useState<CareerOpening[]>([]);
   const [events, setEvents] = useState<HospitalEvent[]>([]);
   const [applications, setApplications] = useState<CareerApplication[]>([]);
@@ -195,6 +218,19 @@ export default function AdminWorkspace({
   const bellRef = useRef<HTMLDivElement>(null);
   const searchBoxRef = useRef<HTMLDivElement>(null);
   const visibleNav = useMemo(() => nav.filter(item => canSeeTab(item.id, permissions)), [permissions]);
+
+  // Normalize URL query when redirected from an unauthorized deep link.
+  useEffect(() => {
+    if (!initialRestrictedLabel) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("tab", selectedTab);
+    if (selectedTab === "access") {
+      url.searchParams.set("sub", defaultSub("access", permissions));
+    } else {
+      url.searchParams.delete("sub");
+    }
+    window.history.replaceState({}, "", url);
+  }, [initialRestrictedLabel, permissions, selectedTab]);
 
   // Keep notification indicator accurate across all tabs when permitted.
   useEffect(() => {
@@ -278,28 +314,36 @@ export default function AdminWorkspace({
           if (responses[2]) setAssignees(await responseJson<{ id: string; full_name: string }[]>(responses[2]));
         }
         if (tab === "access" && sub === "users") {
+          setAccessLoading(true);
           const [staffResponse, roleResponse] = await Promise.all([
             fetch(`/api/admin?module=staff&search=${encodeURIComponent(search)}`),
             fetch("/api/admin?module=staff_roles"),
           ]);
           const [staffData, roleData] = await Promise.all([
-            responseJson<StaffUser[]>(staffResponse),
-            responseJson<Role[]>(roleResponse),
+            responseJson<StaffWithRole[]>(staffResponse),
+            responseJson<RoleWithPermissions[]>(roleResponse),
           ]);
           setStaff(staffData);
           setRoles(roleData);
         }
         if (tab === "access" && sub === "roles") {
-          const [roleResponse, permissionResponse] = await Promise.all([
+          setAccessLoading(true);
+          const [roleResponse, permissionResponse, staffResponse, logResponse] = await Promise.all([
             fetch("/api/admin?module=roles"),
             fetch("/api/admin?module=permissions"),
+            fetch("/api/admin?module=staff"),
+            fetch(`/api/admin?module=activity_logs&scope=${auditScope}`),
           ]);
-          const [roleData, permissionData] = await Promise.all([
-            responseJson<Role[]>(roleResponse),
+          const [roleData, permissionData, staffData, logData] = await Promise.all([
+            responseJson<RoleWithPermissions[]>(roleResponse),
             responseJson<Permission[]>(permissionResponse),
+            responseJson<StaffWithRole[]>(staffResponse),
+            responseJson<AccessActivityEntry[]>(logResponse),
           ]);
           setRoles(roleData);
           setPermissionCatalog(permissionData);
+          setStaff(staffData);
+          setAccessLogs(logData);
         }
         if (tab === "bookings") {
           const [bookingResponse, departmentResponse, doctorResponse] = await Promise.all([
@@ -344,26 +388,35 @@ export default function AdminWorkspace({
         setDataError(error instanceof Error ? error.message : "Could not load admin data.");
       } finally {
         setEnquiryLoading(false);
+        setAccessLoading(false);
       }
     };
     void loadTable();
-  }, [tab, sub, search, enquiryPage, enquiryTypeFilter, enquiryStatusFilter, refreshVersion, permissions]);
+  }, [tab, sub, search, enquiryPage, enquiryTypeFilter, enquiryStatusFilter, auditScope, refreshVersion, permissions]);
 
   const navigate = (next: Tab, options?: { sub?: Sub; preserveSearch?: boolean }) => {
-    if (!canSeeTab(next, permissions)) return;
+    if (!canSeeTab(next, permissions)) {
+      setRestrictedNotice(`Access Restricted: You do not have permission to view that module.`);
+      return;
+    }
     const nextSub = options?.sub ?? defaultSub(next, permissions);
     setTab(next);
     setSub(nextSub);
+    if (next === "access") setAccessMenuExpanded(true);
+    setRestrictedNotice("");
     setOpen(false);
     setBellOpen(false);
     setSearchFocused(false);
     if (!options?.preserveSearch) {
       setSearch("");
+      setEnquiryPage(1);
     }
     const url = new URL(window.location.href);
     url.searchParams.set("tab", next);
     if (options?.sub) {
       url.searchParams.set("sub", options.sub);
+    } else if (next === "access") {
+      url.searchParams.set("sub", nextSub);
     } else {
       url.searchParams.delete("sub");
     }
@@ -403,7 +456,12 @@ export default function AdminWorkspace({
     setSearchFocused(false);
   }
 
-  const title = nav.find(n => n.id === tab)?.label || "Dashboard";
+  const title =
+    tab === "access"
+      ? sub === "roles"
+        ? "Roles & Permissions"
+        : "Staff & User Directory"
+      : nav.find(n => n.id === tab)?.label || "Dashboard";
   const displayStaffName = staffName || "Fatma Hospital Admin";
   const displayRoleName = roleName || "Super Admin";
   const pendingCount = stats?.pending_confirmations ?? 0;
@@ -455,22 +513,95 @@ export default function AdminWorkspace({
           </button>
         </div>
         <nav className="mt-3 flex-1 space-y-1 overflow-y-auto px-3" aria-label="Admin navigation">
-          {visibleNav.map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              type="button"
-              title={sidebarCollapsed ? label : undefined}
-              onClick={() => navigate(id)}
-              className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-colors ${
-                tab === id
-                  ? "bg-[#0F766E] text-white shadow-sm"
-                  : "text-slate-300 hover:bg-white/10 hover:text-white"
-              } ${sidebarCollapsed ? "md:justify-center md:px-2" : ""}`}
-            >
-              <Icon size={18} className="shrink-0" aria-hidden="true" />
-              {!sidebarCollapsed && <span className="truncate">{label}</span>}
-            </button>
-          ))}
+          {visibleNav.map(({ id, label, icon: Icon }) => {
+            if (id === "access") {
+              const hasUsers = permissions.includes("users.manage");
+              const hasRoles = permissions.includes("roles.manage");
+              return (
+                <div key={id} className="space-y-1">
+                  <button
+                    type="button"
+                    aria-expanded={accessMenuExpanded}
+                    title={sidebarCollapsed ? label : undefined}
+                    onClick={() => {
+                      if (sidebarCollapsed) {
+                        setSidebarCollapsed(false);
+                        setAccessMenuExpanded(true);
+                        if (tab !== "access") navigate("access");
+                        return;
+                      }
+                      setAccessMenuExpanded(value => !value);
+                    }}
+                    className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-colors ${
+                      tab === "access"
+                        ? "bg-white/10 text-white"
+                        : "text-slate-300 hover:bg-white/10 hover:text-white"
+                    } ${sidebarCollapsed ? "md:justify-center md:px-2" : ""}`}
+                  >
+                    <span className="flex min-w-0 items-center gap-3">
+                      <Icon size={18} className="shrink-0" aria-hidden="true" />
+                      {!sidebarCollapsed && <span className="truncate">{label}</span>}
+                    </span>
+                    {!sidebarCollapsed && (
+                      <ChevronDown
+                        size={15}
+                        aria-hidden="true"
+                        className={`shrink-0 transition-transform ${accessMenuExpanded ? "rotate-180" : ""}`}
+                      />
+                    )}
+                  </button>
+                  {accessMenuExpanded && !sidebarCollapsed && (
+                    <div className="ml-3 space-y-1 border-l border-white/15 pl-3">
+                      {hasUsers && (
+                        <button
+                          type="button"
+                          onClick={() => navigate("access", { sub: "users" })}
+                          className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors ${
+                            tab === "access" && sub === "users"
+                              ? "bg-[#0F766E] text-white shadow-sm"
+                              : "text-slate-300 hover:bg-white/10 hover:text-white"
+                          }`}
+                        >
+                          <Users size={15} className="shrink-0" aria-hidden="true" />
+                          <span className="truncate">Staff &amp; User Directory</span>
+                        </button>
+                      )}
+                      {hasRoles && (
+                        <button
+                          type="button"
+                          onClick={() => navigate("access", { sub: "roles" })}
+                          className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors ${
+                            tab === "access" && sub === "roles"
+                              ? "bg-[#0F766E] text-white shadow-sm"
+                              : "text-slate-300 hover:bg-white/10 hover:text-white"
+                          }`}
+                        >
+                          <KeyRound size={15} className="shrink-0" aria-hidden="true" />
+                          <span className="truncate">Roles &amp; Permissions</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            }
+            return (
+              <button
+                key={id}
+                type="button"
+                title={sidebarCollapsed ? label : undefined}
+                onClick={() => navigate(id)}
+                className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-colors ${
+                  tab === id
+                    ? "bg-[#0F766E] text-white shadow-sm"
+                    : "text-slate-300 hover:bg-white/10 hover:text-white"
+                } ${sidebarCollapsed ? "md:justify-center md:px-2" : ""}`}
+              >
+                <Icon size={18} className="shrink-0" aria-hidden="true" />
+                {!sidebarCollapsed && <span className="truncate">{label}</span>}
+              </button>
+            );
+          })}
         </nav>
         <div className="border-t border-white/10 p-3">
           {!sidebarCollapsed && (
@@ -674,8 +805,28 @@ export default function AdminWorkspace({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">
-          {tab !== "enquiries" && (
+        <main className="mx-auto w-full max-w-[1600px] scroll-mt-20 px-4 pb-10 pt-7 sm:px-6 lg:px-8">
+          {restrictedNotice && (
+            <div
+              role="alert"
+              className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+            >
+              <div className="flex items-center gap-2.5 font-medium">
+                <ShieldAlert size={18} className="shrink-0 text-amber-700" aria-hidden="true" />
+                <span>{restrictedNotice}</span>
+              </div>
+              <button
+                type="button"
+                aria-label="Dismiss access notice"
+                onClick={() => setRestrictedNotice("")}
+                className="rounded-lg p-1 text-amber-800 hover:bg-amber-100"
+              >
+                <X size={15} />
+              </button>
+            </div>
+          )}
+
+          {tab !== "enquiries" && tab !== "access" && (
             <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#0F766E]">
@@ -756,15 +907,35 @@ export default function AdminWorkspace({
             />
           )}
           {tab === "access" && (permissions.includes("users.manage") || permissions.includes("roles.manage")) && (
-            <Access
-              sub={sub}
-              setSub={setSub}
-              staff={staff}
-              roles={roles}
-              permissionCatalog={permissionCatalog}
-              permissions={permissions}
-              onSaved={() => setRefreshVersion(v => v + 1)}
-            />
+            sub === "roles" && permissions.includes("roles.manage") ? (
+              <RolesPermissionsConsole
+                roles={roles}
+                staff={staff}
+                permissionCatalog={permissionCatalog}
+                activityLogs={accessLogs}
+                auditScope={auditScope}
+                canManageUsers={permissions.includes("users.manage")}
+                currentStaffId={currentStaffId}
+                loading={accessLoading}
+                onAuditScopeChange={scope => setAuditScope(scope)}
+                onRefresh={() => setRefreshVersion(v => v + 1)}
+              />
+            ) : sub === "users" && permissions.includes("users.manage") ? (
+              <StaffDirectoryConsole
+                staff={staff}
+                roles={roles}
+                search={search}
+                currentStaffId={currentStaffId}
+                loading={accessLoading}
+                onSearchChange={value => setSearch(value)}
+                onRefresh={() => setRefreshVersion(v => v + 1)}
+              />
+            ) : (
+              <section className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-950">
+                <p className="font-bold">Access Restricted</p>
+                <p className="mt-1">You do not have permission to view this Access Management section.</p>
+              </section>
+            )
           )}
           {tab === "bookings" && (
             <Bookings
@@ -1154,160 +1325,6 @@ function Bookings({
           ])}
         />
       </div>
-    </div>
-  );
-}
-
-function Access({
-  sub,
-  setSub,
-  staff,
-  roles,
-  permissionCatalog,
-  permissions,
-  onSaved,
-}: {
-  sub: Sub;
-  setSub: (v: Sub) => void;
-  staff: StaffUser[];
-  roles: Role[];
-  permissionCatalog: Permission[];
-  permissions: string[];
-  onSaved: () => void;
-}) {
-  return (
-    <div>
-      <div className="mb-4 flex gap-2">
-        {permissions.includes("users.manage") && (
-          <button
-            onClick={() => setSub("users")}
-            className={
-              sub === "users"
-                ? "rounded-lg bg-[#0F766E] px-4 py-2 text-sm font-bold text-white"
-                : "rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700"
-            }
-          >
-            Staff &amp; User Directory
-          </button>
-        )}
-        {permissions.includes("roles.manage") && (
-          <button
-            onClick={() => setSub("roles")}
-            className={
-              sub === "roles"
-                ? "rounded-lg bg-[#0F766E] px-4 py-2 text-sm font-bold text-white"
-                : "rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700"
-            }
-          >
-            Roles &amp; Permissions
-          </button>
-        )}
-      </div>
-      {sub === "users" && permissions.includes("users.manage") ? (
-        <div className="space-y-4">
-          <MutationForm
-            action="staff.create"
-            fields={[
-              { name: "email", label: "Email", kind: "email", required: true },
-              { name: "password", label: "Temporary password", kind: "password", required: true },
-              { name: "full_name", label: "Full name", required: true },
-              { name: "staff_code", label: "Staff code", required: true },
-              { name: "phone", label: "Phone", required: true },
-              { name: "designation", label: "Designation", required: true },
-              { name: "role_id", label: "Role ID", required: true },
-            ]}
-            onSaved={onSaved}
-            submitLabel="Create staff account"
-          />
-          {roles.length > 0 && (
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <p className="mb-2 text-xs font-bold uppercase text-slate-500">Available role IDs</p>
-              <div className="flex flex-wrap gap-2">
-                {roles.map(role => (
-                  <span key={role.id} className="rounded bg-slate-100 px-2 py-1 text-xs">
-                    {role.name}: {role.id}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <Table
-              headers={["Code", "Name", "Email", "Phone", "Role", "Active", "Access"]}
-              rows={staff.map(s => [
-                s.staff_code,
-                s.full_name,
-                s.email,
-                s.phone,
-                s.role_id,
-                s.is_active ? "Active" : "Inactive",
-                <div key={s.id} className="space-y-2">
-                  <MutationForm
-                    action="staff.active"
-                    fixed={{ id: s.id }}
-                    fields={[{ name: "is_active", label: "Active account", kind: "checkbox" }]}
-                    initial={{ is_active: s.is_active }}
-                    onSaved={onSaved}
-                    submitLabel="Update"
-                  />
-                  <MutationForm
-                    action="staff.password"
-                    fixed={{ id: s.id }}
-                    fields={[{ name: "password", label: "New password", kind: "password", required: true }]}
-                    onSaved={onSaved}
-                    submitLabel="Reset password"
-                  />
-                </div>,
-              ])}
-            />
-          </div>
-        </div>
-      ) : sub === "roles" && permissions.includes("roles.manage") ? (
-        <div className="space-y-4">
-          <MutationForm
-            action="role.upsert"
-            fields={[
-              { name: "id", label: "Existing role ID (leave blank to create)" },
-              { name: "slug", label: "Role slug", required: true },
-              { name: "name", label: "Role name", required: true },
-              { name: "description", label: "Description", kind: "textarea" },
-              { name: "permission_ids", label: "Permission IDs (JSON array)", kind: "json" },
-            ]}
-            onSaved={onSaved}
-            submitLabel="Save role"
-          />
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <p className="mb-2 text-xs font-bold uppercase text-slate-500">Permission IDs for role editing</p>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {permissionCatalog.map(permission => (
-                <p key={permission.id} className="break-all text-xs">
-                  <strong>{permission.code}</strong> · {permission.id}
-                </p>
-              ))}
-            </div>
-          </div>
-          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-            {roles.map(r => (
-              <article key={r.id} className="rounded-2xl border border-slate-200 bg-white p-4">
-                <h3 className="font-bold">{r.name}</h3>
-                <p className="mt-1 text-xs text-slate-500">{r.description}</p>
-                <span className="mt-3 inline-block rounded-full bg-slate-100 px-2 py-1 text-xs">{r.slug}</span>
-                <p className="mt-2 break-all text-[10px] text-slate-400">{r.id}</p>
-                <MutationForm
-                  action="role.delete"
-                  fixed={{ id: r.id }}
-                  fields={[]}
-                  onSaved={onSaved}
-                  submitLabel="Delete role"
-                  confirmMessage="Delete this role? System roles and roles assigned to staff are protected."
-                />
-              </article>
-            ))}
-          </div>
-        </div>
-      ) : (
-        <p className="rounded-xl bg-white p-6 text-sm text-slate-500">No access to this section.</p>
-      )}
     </div>
   );
 }

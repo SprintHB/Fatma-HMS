@@ -1,5 +1,5 @@
 import "server-only";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { resolveBlogCover } from "@/data/hospitalData";
 
 import { requireAnyStaffPermission, requireStaffPermission } from "./adminAuth";
@@ -294,7 +294,7 @@ export async function createPublicEnquiry(input: Partial<EnquiryMessage>) {
 }
 
 export async function listStaffUsers(search = "") {
-  await requireStaffPermission("users.manage");
+  await requireAnyStaffPermission(["users.manage", "roles.manage"]);
   let query = supabaseAdmin.from("staff_users")
     .select("id,auth_user_id,role_id,staff_code,full_name,email,phone,designation,is_active,last_login_at,created_at,updated_at,roles(name,slug)")
     .order("full_name");
@@ -345,22 +345,247 @@ export async function createStaffUser(input: Partial<StaffUser> & { password: st
     throw new Error(inserted.error.message);
   }
   const staff = assertResult(inserted) as { id: string };
-  await activity(actorId, "Access Management", "staff.created", "staff_users", staff.id);
+  await activity(actorId, "Access Management", "staff.created", "staff_users", staff.id, {
+    staff_code: input.staff_code,
+    role_id: input.role_id,
+  });
   return staff.id;
+}
+
+async function isLastActiveSuperAdmin(staffId: string) {
+  const target = assertResult(
+    await supabaseAdmin
+      .from("staff_users")
+      .select("id,is_active,roles(slug)")
+      .eq("id", staffId)
+      .single(),
+  ) as unknown as { id: string; is_active: boolean; roles: { slug: string } | null };
+
+  if (!target.is_active || target.roles?.slug !== "super_admin") {
+    return false;
+  }
+
+  const { data: superAdmins, error } = await supabaseAdmin
+    .from("staff_users")
+    .select("id,roles!inner(slug)")
+    .eq("is_active", true)
+    .eq("roles.slug", "super_admin");
+  if (error) throw new Error(error.message);
+  return (superAdmins ?? []).length <= 1;
+}
+
+export async function updateStaffUser(
+  id: string,
+  input: {
+    full_name?: string;
+    phone?: string;
+    designation?: string;
+    role_id?: string;
+    is_active?: boolean;
+  },
+  actorId: string,
+) {
+  await requireStaffPermission("users.manage");
+  if (!id) throw new Error("Missing staff user ID.");
+
+  const current = assertResult(
+    await supabaseAdmin
+      .from("staff_users")
+      .select("id,auth_user_id,role_id,staff_code,full_name,is_active,roles(slug,name)")
+      .eq("id", id)
+      .single(),
+  ) as unknown as {
+    id: string;
+    auth_user_id: string | null;
+    role_id: string;
+    staff_code: string;
+    full_name: string;
+    is_active: boolean;
+    roles: { slug: string; name: string } | null;
+  };
+
+  if (input.is_active === false && id === actorId) {
+    throw new Error("You cannot deactivate your own active account.");
+  }
+
+  if (input.role_id && input.role_id !== current.role_id) {
+    const nextRole = assertResult(
+      await supabaseAdmin.from("roles").select("id,slug,name").eq("id", input.role_id).single(),
+    ) as Pick<Role, "id" | "slug" | "name">;
+    if (current.roles?.slug === "super_admin" && nextRole.slug !== "super_admin") {
+      if (await isLastActiveSuperAdmin(id)) {
+        throw new Error("At least one active Super Admin account is required.");
+      }
+    }
+  }
+
+  if (input.is_active === false && (await isLastActiveSuperAdmin(id))) {
+    throw new Error("At least one active Super Admin account is required.");
+  }
+
+  const patch: Record<string, unknown> = {};
+  if (input.full_name !== undefined) {
+    if (!input.full_name.trim()) throw new Error("Full name is required.");
+    patch.full_name = input.full_name.trim();
+  }
+  if (input.phone !== undefined) {
+    if (!input.phone.trim()) throw new Error("Phone number is required.");
+    patch.phone = input.phone.trim();
+  }
+  if (input.designation !== undefined) {
+    if (!input.designation.trim()) throw new Error("Designation is required.");
+    patch.designation = input.designation.trim();
+  }
+  if (input.role_id !== undefined) patch.role_id = input.role_id;
+  if (input.is_active !== undefined) patch.is_active = input.is_active;
+
+  const updated = assertResult(
+    await supabaseAdmin
+      .from("staff_users")
+      .update(patch)
+      .eq("id", id)
+      .select("id,auth_user_id,role_id,staff_code,full_name,email,phone,designation,is_active,last_login_at,created_at,updated_at,roles(name,slug)")
+      .single(),
+  ) as unknown as StaffUser & { roles: Pick<Role, "name" | "slug"> };
+
+  if (input.is_active !== undefined && current.auth_user_id) {
+    const authRes = await supabaseAdmin.auth.admin.updateUserById(current.auth_user_id, {
+      ban_duration: input.is_active ? "none" : "876000h",
+    });
+    if (authRes.error) throw new Error(authRes.error.message);
+  }
+
+  const roleChangedOnly =
+    input.role_id !== undefined &&
+    input.role_id !== current.role_id &&
+    input.full_name === undefined &&
+    input.is_active === undefined;
+
+  await activity(
+    actorId,
+    "Access Management",
+    roleChangedOnly ? "staff.role_reassigned" : "staff.updated",
+    "staff_users",
+    id,
+    {
+      staff_code: updated.staff_code,
+      ...(input.role_id !== undefined && input.role_id !== current.role_id
+        ? { previous_role: current.roles?.name ?? current.role_id, new_role: updated.roles?.name ?? input.role_id }
+        : {}),
+      ...(input.is_active !== undefined ? { is_active: input.is_active } : {}),
+    },
+  );
+  return updated;
+}
+
+export async function reassignStaffRole(id: string, roleId: string, actorId: string) {
+  await requireAnyStaffPermission(["users.manage", "roles.manage"]);
+  if (!id || !roleId) throw new Error("Select both a staff member and a role.");
+
+  const current = assertResult(
+    await supabaseAdmin
+      .from("staff_users")
+      .select("id,role_id,staff_code,roles(slug,name)")
+      .eq("id", id)
+      .single(),
+  ) as unknown as { id: string; role_id: string; staff_code: string; roles: { slug: string; name: string } | null };
+
+  const nextRole = assertResult(
+    await supabaseAdmin.from("roles").select("id,slug,name").eq("id", roleId).single(),
+  ) as Pick<Role, "id" | "slug" | "name">;
+
+  if (current.roles?.slug === "super_admin" && nextRole.slug !== "super_admin") {
+    if (await isLastActiveSuperAdmin(id)) {
+      throw new Error("At least one active Super Admin account is required.");
+    }
+  }
+
+  const updated = assertResult(
+    await supabaseAdmin
+      .from("staff_users")
+      .update({ role_id: roleId })
+      .eq("id", id)
+      .select("id,auth_user_id,role_id,staff_code,full_name,email,phone,designation,is_active,last_login_at,created_at,updated_at,roles(name,slug)")
+      .single(),
+  ) as unknown as StaffUser & { roles: Pick<Role, "name" | "slug"> };
+
+  await activity(actorId, "Access Management", "staff.role_reassigned", "staff_users", id, {
+    staff_code: updated.staff_code,
+    previous_role: current.roles?.name ?? current.role_id,
+    new_role: nextRole.name,
+  });
+  return updated;
 }
 
 export async function setStaffActive(id: string, isActive: boolean, actorId: string) {
   await requireStaffPermission("users.manage");
+  if (!isActive && id === actorId) {
+    throw new Error("You cannot deactivate your own active account.");
+  }
+  if (!isActive && (await isLastActiveSuperAdmin(id))) {
+    throw new Error("At least one active Super Admin account is required.");
+  }
   const staff = assertResult(await supabaseAdmin.from("staff_users")
     .update({ is_active: isActive }).eq("id", id)
-    .select("id,auth_user_id").single()) as Pick<StaffUser, "id" | "auth_user_id">;
+    .select("id,auth_user_id,staff_code").single()) as Pick<StaffUser, "id" | "auth_user_id" | "staff_code">;
   if (staff.auth_user_id) {
     const result = await supabaseAdmin.auth.admin.updateUserById(staff.auth_user_id, {
       ban_duration: isActive ? "none" : "876000h",
     });
     if (result.error) throw new Error(result.error.message);
   }
-  await activity(actorId, "Access Management", isActive ? "staff.activated" : "staff.deactivated", "staff_users", id);
+  await activity(actorId, "Access Management", "staff.status_updated", "staff_users", id, {
+    staff_code: staff.staff_code,
+    is_active: isActive,
+  });
+  return { ok: true, id: staff.id, is_active: isActive };
+}
+
+export async function deleteStaffUser(id: string, actorId: string) {
+  await requireStaffPermission("users.manage");
+  if (!id) throw new Error("Missing staff user ID.");
+  if (id === actorId) {
+    throw new Error("You cannot delete your own active account.");
+  }
+  if (await isLastActiveSuperAdmin(id)) {
+    throw new Error("At least one active Super Admin account is required.");
+  }
+
+  const target = assertResult(
+    await supabaseAdmin
+      .from("staff_users")
+      .select("id,auth_user_id,staff_code,email")
+      .eq("id", id)
+      .single(),
+  ) as Pick<StaffUser, "id" | "auth_user_id" | "staff_code" | "email">;
+
+  // Detach nullable audit/assignment foreign keys so deleting the staff record succeeds cleanly.
+  await Promise.all([
+    supabaseAdmin.from("patient_bookings").update({ created_by_staff_id: null }).eq("created_by_staff_id", id),
+    supabaseAdmin.from("patient_bookings").update({ confirmed_by_staff_id: null }).eq("confirmed_by_staff_id", id),
+    supabaseAdmin.from("enquiry_messages").update({ assigned_to_staff_id: null }).eq("assigned_to_staff_id", id),
+    supabaseAdmin.from("career_openings").update({ created_by_staff_id: null }).eq("created_by_staff_id", id),
+    supabaseAdmin.from("career_applications").update({ reviewed_by_staff_id: null }).eq("reviewed_by_staff_id", id),
+    supabaseAdmin.from("events").update({ created_by_staff_id: null }).eq("created_by_staff_id", id),
+    supabaseAdmin.from("blogs").update({ created_by_staff_id: null }).eq("created_by_staff_id", id),
+    supabaseAdmin.from("blogs").update({ updated_by_staff_id: null }).eq("updated_by_staff_id", id),
+  ]);
+
+  const deleted = await supabaseAdmin.from("staff_users").delete().eq("id", id).select("id").single();
+  if (deleted.error) throw new Error(deleted.error.message);
+
+  if (target.auth_user_id) {
+    const authDelete = await supabaseAdmin.auth.admin.deleteUser(target.auth_user_id);
+    if (authDelete.error) {
+      throw new Error(`Staff record removed, but auth cleanup failed: ${authDelete.error.message}`);
+    }
+  }
+
+  await activity(actorId, "Access Management", "staff.deleted", "staff_users", id, {
+    staff_code: target.staff_code,
+    email: target.email,
+  });
+  return { ok: true, id };
 }
 
 export async function resetStaffPassword(id: string, password: string, actorId: string) {
@@ -383,7 +608,7 @@ export async function listRoles() {
 }
 
 export async function listAssignableRoles() {
-  await requireStaffPermission("users.manage");
+  await requireAnyStaffPermission(["users.manage", "roles.manage"]);
   return assertResult(await supabaseAdmin.from("roles")
     .select("id,slug,name,description,is_system,created_at,updated_at")
     .order("name")) as Role[];
@@ -391,13 +616,36 @@ export async function listAssignableRoles() {
 
 export async function upsertRole(input: Partial<Role> & { permission_ids?: string[] }, actorId: string) {
   await requireStaffPermission("roles.manage");
+  const isEdit = Boolean(input.id);
+  const name = input.name?.trim() || "";
+  if (!name) throw new Error("Role display name is required.");
+
+  let slug = (input.slug ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  if (!slug) throw new Error("System identifier slug is required.");
+
+  let isSystem = input.is_system ?? false;
+  if (isEdit && input.id) {
+    const existing = assertResult(
+      await supabaseAdmin.from("roles").select("id,slug,is_system").eq("id", input.id).single(),
+    ) as Pick<Role, "id" | "slug" | "is_system">;
+    isSystem = existing.is_system;
+    if (existing.is_system) {
+      slug = existing.slug;
+    }
+  }
+
+  const roleId = input.id || randomUUID();
   const saved = assertResult(await supabaseAdmin.from("roles").upsert({
-    id: input.id || undefined,
-    slug: input.slug,
-    name: input.name,
-    description: input.description ?? "",
-    is_system: input.is_system ?? false,
-  }).select("id").single()) as { id: string };
+    id: roleId,
+    slug,
+    name,
+    description: (input.description ?? "").trim(),
+    is_system: isSystem,
+  }).select("id,slug,name").single()) as { id: string; slug: string; name: string };
   if (input.permission_ids) {
     const removed = await supabaseAdmin.from("role_permissions").delete().eq("role_id", saved.id);
     if (removed.error) throw new Error(removed.error.message);
@@ -408,8 +656,51 @@ export async function upsertRole(input: Partial<Role> & { permission_ids?: strin
       if (added.error) throw new Error(added.error.message);
     }
   }
-  await activity(actorId, "Access Management", "role.updated", "roles", saved.id);
+  await activity(actorId, "Access Management", isEdit ? "role.updated" : "role.created", "roles", saved.id, {
+    name: saved.name,
+    slug: saved.slug,
+    permission_count: input.permission_ids?.length ?? 0,
+  });
   return saved.id;
+}
+
+export async function listAccessActivityLogs(scope: "access" | "all" = "access") {
+  await requireAnyStaffPermission(["roles.manage", "users.manage"]);
+  let query = supabaseAdmin
+    .from("activity_logs")
+    .select("id,actor_id,module,action,target_table,target_id,metadata,created_at")
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (scope === "access") {
+    query = query.in("module", ["Access Management", "access"]);
+  }
+  const [logsResult, staffResult] = await Promise.all([
+    query,
+    supabaseAdmin.from("staff_users").select("id,full_name,staff_code"),
+  ]);
+  const logs = assertResult(logsResult) as {
+    id: string;
+    actor_id: string;
+    module: string;
+    action: string;
+    target_table: string;
+    target_id: string;
+    metadata: Record<string, unknown>;
+    created_at: string;
+  }[];
+  const staffMap = new Map(
+    ((staffResult.data ?? []) as { id: string; full_name: string; staff_code: string }[]).map(s => [
+      s.id,
+      { full_name: s.full_name, staff_code: s.staff_code },
+    ]),
+  );
+  return logs.map(log => {
+    const actor = staffMap.get(log.actor_id);
+    return {
+      ...log,
+      actor_name: actor ? `${actor.full_name} (${actor.staff_code})` : "System / Admin",
+    };
+  });
 }
 
 export async function deleteRole(id: string, actorId: string) {
