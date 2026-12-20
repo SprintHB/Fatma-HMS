@@ -1,8 +1,9 @@
+import { hospitalVideoEmbed } from "@/lib/hospitalVideo";
+import HospitalVideo from "@/components/about/HospitalVideo";
 import MedicalLeadership from "@/components/about/MedicalLeadership";
 import { Awards } from "@/components/about/HospitalContent";
 import { site } from "@/lib/store";
 import { pageMetadata } from "@/lib/seo";
-import Image from "next/image";
 import Link from "next/link";
 import {
   Activity,
@@ -58,6 +59,7 @@ const infrastructure = [
 
 export default async function AboutPage() {
   const { institution, awards, HOSPITAL_CONFIG: hospital, DOCTORS } = await site();
+  const video = hospitalVideoEmbed(institution.videoUrl);
   const general = hospital.phoneDisplay || hospital.helplineDisplay;
   const values = commitments.map(item => {
     const entry = item.icon === Heart ? institution.mission : item.icon === Eye ? institution.vision : null;
@@ -77,16 +79,7 @@ export default async function AboutPage() {
 
       <main>
         <section className="section-wrap grid gap-8 section-space lg:grid-cols-2 lg:items-center lg:gap-14">
-          <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100">
-            <Image
-              src="/images/Fatma_Hospital.webp"
-              alt="Fatma Hospital exterior in Purnea"
-              fill
-              sizes="(max-width: 1023px) 100vw, 50vw"
-              className="object-cover"
-              priority
-            />
-          </div>
+          <HospitalVideo key={video} src={video} />
           <div>
             <p className="eyebrow">ABOUT US — PURNEA, BIHAR</p>
             <h2 className="section-title">Welcome to Fatma Hospital, Purnea</h2>
@@ -147,7 +140,6 @@ export default async function AboutPage() {
 
         <MedicalLeadership doctors={DOCTORS} overview />
         <Awards items={awards} preview={awards.some(item => !item.approved)} />
-        {/* Future 16:9 Hospital & Leadership Video Section */}
 
         <section id="quality" className="border-y border-slate-200 bg-slate-50 section-space">
           <div className="section-wrap">

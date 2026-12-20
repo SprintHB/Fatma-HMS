@@ -45,6 +45,7 @@ export const defaults = {
   },
   awards: [awardTemplate],
   institution: {
+    videoUrl: "https://youtu.be/XePX2oVQbTc",
     vision: { published: false, text: "" },
     mission: { published: false, text: "" },
     leadership: [{
@@ -106,6 +107,8 @@ function legacyFields(id: string) {
 
 // Older revisions have no classification, hero alt text or structured contacts.
 export function upgrade(section: Section, value: unknown) {
+  if (section === "institution" && value && typeof value === "object")
+    return { videoUrl: defaults.institution.videoUrl, ...value };
   if ((section === "management" || section === "clinicalStaff") && Array.isArray(value))
     return value.map(p => ({ archived: false, ...p }));
   if (section === "awards" && Array.isArray(value))

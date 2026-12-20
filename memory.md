@@ -10,6 +10,16 @@
 - Updated `src/components/layout/Navbar.tsx` to check `/api/admin/session` (`cache: "no-store"`) on route changes, focus, and visibility changes, rendering a `Go to Dashboard` (`/admin`) CTA in both the desktop navbar and mobile drawer only for active signed-in staff/admin users (zero layout shift when signed out).
 - Updated `/admin/login` (`src/components/admin/AdminLoginForm.tsx`) with a top-right `Go Home` (`/`) link, `Admin Portal` pill, `BrandEmblem`, refined card styling, and an `Authenticating...` spinner state while signing in.
 - Local verification passed (`npm run typecheck`, `npm run lint`, and `npm run build` across all 33 routes, plus production `next start` route/header checks on `/`, `/api/admin/session`, `/admin`, and `/admin/login`). `scripts/check-portals.mjs` failed on Windows (`EPERM` on `symlinkSync` into `%TEMP%`), and live browser sign-in/sign-out remains for interactive verification with admin credentials.
+## About introduction video placement · 20 December 2026
+
+- Moved #hospital-video into the introduction before the Welcome text. The desktop grid keeps equal columns. Mobile and tablet stack the video first. Removed the standalone section after Awards. Preserved copy, address, contact, section order and Institution videoUrl. The original /images/Fatma_Hospital.webp serves as poster and static fallback when the URL is cleared.
+- Incognito Chrome on localhost and the team tunnel confirmed playback progression after Play, fullscreen permission, no YouTube requests before activation, no horizontal overflow and identical 16:9 poster and player dimensions. At 900px viewport height, document heights before → after at 390px were 5983 → 5607, at 768px 5405 → 4752 and at 1440px 4554 → 3891. TypeScript and ESLint passed.
+
+## About Us video · 20 December 2026
+
+- Filled the reserved /about#hospital-video slot using the existing entrance WebP as cover. There was no prior player or thumbnail. No MP4 added or removed. Institution CMS videoUrl defaults to https://youtu.be/XePX2oVQbTc including legacy revisions. Publish an empty field to hide it. Hospital YouTube channel setting unchanged.
+- The cover loads the responsive 16:9 YouTube privacy-enhanced iframe on click. The player waits for Play, supports fullscreen and ignores pasted autoplay parameters. Incognito Chrome verified zero initial YouTube requests, loaded cover, paused initial state and playback progress after Play on localhost and the team tunnel at 390, 768 and 1440px.
+- TypeScript, ESLint, isolated production build and portal suite passed including URL validation, hiding and restoring the video. No remote writes or deployment.
 
 ## Context-aware WhatsApp · 20 December 2026
 
