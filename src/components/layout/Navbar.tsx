@@ -10,6 +10,7 @@ import {
   FileText,
   FlaskConical,
   HeartPulse,
+  LayoutDashboard,
   Menu,
   Phone,
   X,
@@ -21,6 +22,7 @@ import { useSite } from "@/lib/site-context";
 import { centreHref } from "@/lib/centreHref";
 import { useHmsModals } from "@/components/modals/HmsModals";
 import { departmentIcons } from "@/components/ui/departmentIcons";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 
 
@@ -106,6 +108,47 @@ function AboutMenu({ item }: { item: NavbarMenu }) {
   );
 }
 
+function PrimaryNavCta({
+  isAdminAuthenticated,
+  onBook,
+  onNavigate,
+  className,
+  showArrow = false,
+}: {
+  isAdminAuthenticated: boolean;
+  onBook: () => void;
+  onNavigate?: () => void;
+  className: string;
+  showArrow?: boolean;
+}) {
+  if (isAdminAuthenticated) {
+    return (
+      <Link
+        prefetch={false}
+        href="/admin"
+        onClick={onNavigate}
+        className={`${className} bg-[#0F172A] text-white shadow-sm hover:bg-[#0F766E] focus-visible:outline-[#0F766E]`}
+      >
+        <LayoutDashboard size={15} aria-hidden="true" />
+        Go to Dashboard
+      </Link>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={onBook}
+      className={`${className} group bg-[#0F766E] text-white shadow-sm hover:bg-[#115E59] focus-visible:outline-[#0F766E]`}
+    >
+      <CalendarDays size={15} aria-hidden="true" />
+      Book Appointment
+      {showArrow && (
+        <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+      )}
+    </button>
+  );
+}
+
 export default function Navbar({ showIvf, showCampaign }: { showIvf: boolean; showCampaign: boolean }) {
   const { CENTRES_OF_EXCELLENCE, HOSPITAL_CONFIG, navigation, SPECIALITIES } = useSite();
   const menus = navigation.map(item => showCampaign && item.label === "About Us"
@@ -147,6 +190,68 @@ export default function Navbar({ showIvf, showCampaign }: { showIvf: boolean; sh
   const [mobileDrawerMounted, setMobileDrawerMounted] = useState(false);
   const [expandedMenu, setExpandedMenu] = useState<string | null>(null);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+
+    async function checkAdminSession() {
+      try {
+        const response = await fetch("/api/admin/session", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!response.ok) {
+          if (active) setIsAdminAuthenticated(false);
+          return;
+        }
+        const payload = (await response.json()) as { isAuthenticated?: boolean };
+        if (active) {
+          setIsAdminAuthenticated(Boolean(payload.isAuthenticated));
+        }
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") return;
+        if (active) setIsAdminAuthenticated(false);
+      }
+    }
+
+    void checkAdminSession();
+    const onVisibilityOrFocus = () => {
+      if (document.visibilityState === "visible") {
+        void checkAdminSession();
+      }
+    };
+    window.addEventListener("focus", onVisibilityOrFocus);
+    document.addEventListener("visibilitychange", onVisibilityOrFocus);
+
+    let unsubscribe: (() => void) | undefined;
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const {
+        data: { subscription },
+      } = supabase.auth.onAuthStateChange(event => {
+        if (event === "SIGNED_OUT") {
+          if (active) setIsAdminAuthenticated(false);
+          return;
+        }
+        if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED") {
+          void checkAdminSession();
+        }
+      });
+      unsubscribe = () => subscription.unsubscribe();
+    } catch {
+      // Public site still verifies session via /api/admin/session if browser env is unavailable.
+    }
+
+    return () => {
+      active = false;
+      controller.abort();
+      unsubscribe?.();
+      window.removeEventListener("focus", onVisibilityOrFocus);
+      document.removeEventListener("visibilitychange", onVisibilityOrFocus);
+    };
+  }, [pathname]);
 
   useEffect(() => {
     if (mobileOpen) {
@@ -226,7 +331,7 @@ export default function Navbar({ showIvf, showCampaign }: { showIvf: boolean; sh
         </Link>
 
         <ReviewLink mobile />
-        <nav aria-label="Main navigation" className="hidden items-center gap-0.5 xl:flex">
+        <nav aria-label="Main navigation" className="hidden min-w-0 items-center gap-1 xl:flex 2xl:gap-2">
           {menus.map((item) => {
             const menuItems = item.label === "Centres of Excellence" ? centreMenu : specialityMenu;
             const isActive =
@@ -235,7 +340,7 @@ export default function Navbar({ showIvf, showCampaign }: { showIvf: boolean; sh
               (item.label === "Specialities" && (pathname === "/specialities" || pathname === "/ivf"));
             return (
               <div
-                className="relative"
+                className="relative shrink-0"
                 key={item.label}
                 onPointerEnter={event => { if (event.pointerType === "mouse") setDesktopMenu(item.label); }}
                 onPointerLeave={event => {
@@ -265,9 +370,9 @@ export default function Navbar({ showIvf, showCampaign }: { showIvf: boolean; sh
                   }}
                   onClick={() => setDesktopMenu(item.label)}
                   aria-current={isActive ? "page" : undefined}
-                  className={`relative inline-flex items-center gap-1 rounded-lg px-2.5 py-2.5 text-[13px] font-semibold transition-colors hover:bg-slate-100/80 hover:text-teal-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700 ${isActive ? "bg-teal-50/80 text-teal-800 after:absolute after:bottom-1 after:left-1/2 after:h-1 after:w-1 after:-translate-x-1/2 after:rounded-full after:bg-teal-600" : "text-slate-700"}`}
+                  className={`relative inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-2 text-[13px] font-semibold transition-colors hover:bg-slate-100/80 hover:text-teal-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700 ${isActive ? "bg-teal-50/80 text-teal-800 after:absolute after:bottom-1 after:left-1/2 after:h-1 after:w-1 after:-translate-x-1/2 after:rounded-full after:bg-teal-600" : "text-slate-700"}`}
                 >
-                  {item.label}<ChevronDown size={14} aria-hidden="true" />
+                  {item.label}<ChevronDown size={14} className="shrink-0" aria-hidden="true" />
                 </button>
                 <div hidden={desktopMenu !== item.label} onClick={() => setDesktopMenu(null)}>
                   {item.label === "About Us" ? (
@@ -279,27 +384,41 @@ export default function Navbar({ showIvf, showCampaign }: { showIvf: boolean; sh
               </div>
             );
           })}
-          <Link prefetch={false} aria-current={pathname === "/doctors" ? "page" : undefined} className={`rounded-lg px-2.5 py-2.5 text-[13px] font-semibold transition-colors hover:bg-slate-100/80 hover:text-teal-700 ${pathname === "/doctors" ? "bg-teal-50/80 text-teal-800" : "text-slate-700"}`} href="/doctors">Doctors</Link>
-          <Link prefetch={false} aria-current={pathname === "/blogs" || pathname?.startsWith("/blogs/") ? "page" : undefined} className={`rounded-lg px-2.5 py-2.5 text-[13px] font-semibold transition-colors hover:bg-slate-100/80 hover:text-teal-700 ${pathname === "/blogs" || pathname?.startsWith("/blogs/") ? "bg-teal-50/80 text-teal-800" : "text-slate-700"}`} href="/blogs">Health Blog</Link>
-          <Link prefetch={false} className="rounded-lg px-2.5 py-2.5 text-[13px] font-semibold text-slate-700 transition hover:bg-slate-100/80 hover:text-teal-700" href="/#health-packages">Packages</Link>
-          <Link prefetch={false} aria-current={pathname === "/contact" ? "page" : undefined} className={`rounded-lg px-2.5 py-2.5 text-[13px] font-semibold transition-colors hover:bg-slate-100/80 hover:text-teal-700 ${pathname === "/contact" ? "bg-teal-50/80 text-teal-800" : "text-slate-700"}`} href="/contact">Contact Us</Link>
+          <Link prefetch={false} aria-current={pathname === "/doctors" ? "page" : undefined} className={`shrink-0 whitespace-nowrap rounded-lg px-2 py-2 text-[13px] font-semibold transition-colors hover:bg-slate-100/80 hover:text-teal-700 ${pathname === "/doctors" ? "bg-teal-50/80 text-teal-800" : "text-slate-700"}`} href="/doctors">Doctors</Link>
+          <Link prefetch={false} aria-current={pathname === "/blogs" || pathname?.startsWith("/blogs/") ? "page" : undefined} className={`shrink-0 whitespace-nowrap rounded-lg px-2 py-2 text-[13px] font-semibold transition-colors hover:bg-slate-100/80 hover:text-teal-700 ${pathname === "/blogs" || pathname?.startsWith("/blogs/") ? "bg-teal-50/80 text-teal-800" : "text-slate-700"}`} href="/blogs">Health Blog</Link>
+          <Link prefetch={false} className="shrink-0 whitespace-nowrap rounded-lg px-2 py-2 text-[13px] font-semibold text-slate-700 transition hover:bg-slate-100/80 hover:text-teal-700" href="/#health-packages">Packages</Link>
+          <Link prefetch={false} aria-current={pathname === "/contact" ? "page" : undefined} className={`shrink-0 whitespace-nowrap rounded-lg px-2 py-2 text-[13px] font-semibold transition-colors hover:bg-slate-100/80 hover:text-teal-700 ${pathname === "/contact" ? "bg-teal-50/80 text-teal-800" : "text-slate-700"}`} href="/contact">Contact Us</Link>
         </nav>
 
         <div className="hidden shrink-0 items-center gap-2 xl:flex">
-          <Link prefetch={false} href="/patient?tab=reports" className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 transition-all duration-200 hover:border-teal-200 hover:bg-slate-50 hover:text-teal-700 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">
-            <FileText size={16} aria-hidden="true" /> Lab Reports
+          <Link
+            prefetch={false}
+            href="/patient?tab=reports"
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] transition-all duration-200 hover:border-teal-200 hover:bg-slate-50 hover:text-[#0F766E] active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0F766E] xl:text-sm"
+          >
+            <FileText size={15} aria-hidden="true" /> Lab Reports
           </Link>
-          <button type="button" onClick={openAppointment} className="group inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-teal-800 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700">
-            <CalendarDays size={16} aria-hidden="true" />
-            Book Appointment
-            <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-          </button>
+          <PrimaryNavCta
+            isAdminAuthenticated={isAdminAuthenticated}
+            onBook={openAppointment}
+            showArrow
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition-all duration-200 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 xl:text-sm"
+          />
         </div>
 
-        <div className="flex items-center gap-2 xl:hidden">
-          <button type="button" onClick={() => openModal("appointment")} className="hidden rounded-xl bg-teal-700 px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-teal-800 sm:inline-flex">
-            Book Appointment
-          </button>
+        <div className="flex shrink-0 items-center gap-2 xl:hidden">
+          <Link
+            prefetch={false}
+            href="/patient?tab=reports"
+            className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] transition hover:border-teal-200 hover:bg-slate-50 hover:text-[#0F766E] lg:inline-flex"
+          >
+            <FileText size={15} aria-hidden="true" /> Lab Reports
+          </Link>
+          <PrimaryNavCta
+            isAdminAuthenticated={isAdminAuthenticated}
+            onBook={() => openModal("appointment")}
+            className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition-colors sm:inline-flex"
+          />
           <button
             type="button"
             ref={toggle}
@@ -382,9 +501,12 @@ export default function Navbar({ showIvf, showCampaign }: { showIvf: boolean; sh
               <a href={`tel:${HOSPITAL_CONFIG.emergencyPhone}`} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 text-xs font-bold text-red-700 transition hover:bg-red-100">
                 <Phone size={15} aria-hidden="true" /> Call Emergency
               </a>
-              <button type="button" onClick={openAppointment} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-teal-700 px-3 text-xs font-bold text-white transition hover:bg-teal-800">
-                <CalendarDays size={15} aria-hidden="true" /> Book Appointment
-              </button>
+              <PrimaryNavCta
+                isAdminAuthenticated={isAdminAuthenticated}
+                onBook={openAppointment}
+                onNavigate={closeMenu}
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-xs font-bold transition-colors"
+              />
             </div>
           </aside>
         </div>

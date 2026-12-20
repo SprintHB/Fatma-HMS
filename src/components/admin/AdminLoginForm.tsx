@@ -1,7 +1,10 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ArrowRight, Home, Loader2, ShieldCheck } from "lucide-react";
+import BrandEmblem from "@/components/layout/BrandEmblem";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 const authorizationErrors: Record<string, string> = {
@@ -17,6 +20,11 @@ export default function AdminLoginForm({ initialError }: { initialError?: string
   const [error, setError] = useState(authorizationErrors[initialError || ""] || "");
   const [pending, setPending] = useState(false);
 
+  useEffect(() => {
+    setError(authorizationErrors[initialError || ""] || "");
+    setPending(false);
+  }, [initialError]);
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setPending(true);
@@ -26,36 +34,66 @@ export default function AdminLoginForm({ initialError }: { initialError?: string
       const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
       if (signInError) {
         setError(signInError.message);
+        setPending(false);
         return;
       }
       router.replace("/admin");
       router.refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Sign-in failed. Please try again.");
-    } finally {
       setPending(false);
     }
   }
 
   return (
-    <main className="grid min-h-screen place-items-center bg-[#F8FAFC] px-4 py-10">
-      <section className="w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl">
-        <div className="bg-[#0F766E] px-7 py-8 text-white">
-          <p className="text-xs font-bold uppercase tracking-[.18em] text-teal-100">Fatma Hospital</p>
-          <h1 className="mt-3 font-display text-2xl font-extrabold text-white">Admin sign in</h1>
-          <p className="mt-2 text-sm text-teal-50">Authorized hospital staff only.</p>
+    <main className="relative flex min-h-screen flex-col items-center justify-center bg-[#F8FAFC] px-4 py-16">
+      <div className="absolute right-4 top-4 sm:right-8 sm:top-6">
+        <Link
+          prefetch={false}
+          href="/"
+          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-[#0F172A] shadow-sm transition-colors hover:border-[#0F766E] hover:text-[#0F766E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E]"
+        >
+          <Home size={16} aria-hidden="true" />
+          Go Home
+        </Link>
+      </div>
+
+      <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+        <div className="flex flex-col items-start">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#0F766E]">
+            <ShieldCheck size={13} aria-hidden="true" />
+            Admin Portal
+          </span>
+          <div className="mt-5">
+            <BrandEmblem />
+          </div>
+          <h1 className="mt-5 font-display text-2xl font-extrabold tracking-tight text-[#0F172A]">
+            Sign in to Fatma Hospital
+          </h1>
+          <p className="mt-1.5 text-sm text-slate-500">
+            Authorized hospital personnel only.
+          </p>
         </div>
-        <form onSubmit={submit} className="grid gap-5 p-7">
-          {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+
+        <form onSubmit={submit} className="mt-7 grid gap-5">
+          {error && (
+            <p
+              role="alert"
+              className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm font-medium text-[#DC2626]"
+            >
+              {error}
+            </p>
+          )}
           <label className="text-sm font-semibold text-[#0F172A]">
             Email Address
             <input
               type="email"
               autoComplete="email"
               required
+              placeholder="admin@fatmahospitalpurnea.com"
               value={email}
               onChange={event => setEmail(event.target.value)}
-              className="mt-1 block w-full rounded-xl border border-slate-200 px-3 py-3 font-normal focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-700/20"
+              className="mt-1.5 block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-normal text-[#0F172A] placeholder:text-slate-400 focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
             />
           </label>
           <label className="text-sm font-semibold text-[#0F172A]">
@@ -64,13 +102,28 @@ export default function AdminLoginForm({ initialError }: { initialError?: string
               type="password"
               autoComplete="current-password"
               required
+              placeholder="Enter your password"
               value={password}
               onChange={event => setPassword(event.target.value)}
-              className="mt-1 block w-full rounded-xl border border-slate-200 px-3 py-3 font-normal focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-700/20"
+              className="mt-1.5 block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-normal text-[#0F172A] placeholder:text-slate-400 focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
             />
           </label>
-          <button type="submit" disabled={pending} className="rounded-xl bg-[#0F766E] px-4 py-3 font-bold text-white transition hover:bg-[#115E59] disabled:cursor-wait disabled:opacity-60">
-            {pending ? "Signing in..." : "Sign in"}
+          <button
+            type="submit"
+            disabled={pending}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#115E59] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F766E] disabled:cursor-wait disabled:opacity-70"
+          >
+            {pending ? (
+              <>
+                <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                Authenticating...
+              </>
+            ) : (
+              <>
+                Sign In
+                <ArrowRight size={16} aria-hidden="true" />
+              </>
+            )}
           </button>
         </form>
       </section>

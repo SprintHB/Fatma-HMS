@@ -127,9 +127,14 @@ export default function ContactPageClient({ showIvf, showAyushman, followUpDesk 
               For urgent care, <a href={`tel:${hospital.emergencyPhone}`} className="inline-flex min-h-11 items-center font-semibold text-red-700 underline underline-offset-2">call the emergency desk</a>.
             </p>}
             {publicOnly ? <EnquiryFallback /> : reference ? (
-              <div role="status" className="mt-4 rounded-xl bg-teal-50 p-5">
+              <div role="status" className="mt-4 rounded-xl border border-teal-200 bg-teal-50 p-5">
                 <h3 className="font-bold text-teal-950">Enquiry received</h3>
-                <p className="mt-2 break-words text-sm">Reference ID: <strong>{reference}</strong></p>
+                <p className="mt-2 break-words text-sm text-teal-900">
+                  Reference Code: <strong className="font-mono">{reference}</strong>
+                </p>
+                <p className="mt-1 text-xs text-teal-800">
+                  Keep this reference code handy when speaking with our desk team.
+                </p>
                 <button type="button" className="btn-secondary mt-4" onClick={() => { setReference(""); setTopic("General Enquiry"); }}>Send Another Message</button>
               </div>
             ) : (

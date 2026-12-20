@@ -107,7 +107,7 @@ create table if not exists public.patient_bookings (
 create table if not exists public.enquiry_messages (
   id uuid primary key default gen_random_uuid(),
   reference_code text not null unique,
-  enquiry_type text not null check (enquiry_type in ('general','callback','admission','health_package','feedback')),
+  enquiry_type text not null check (enquiry_type in ('general','opd_appointment','admission','health_package','insurance_tpa','feedback','hr_careers','callback','others')),
   sender_name text not null,
   sender_phone text not null,
   sender_email text not null default '',
@@ -115,7 +115,7 @@ create table if not exists public.enquiry_messages (
   department_id text references public.departments(id),
   message text not null,
   dpdp_consent boolean not null default false,
-  status text not null check (status in ('new','in_progress','resolved','spam')),
+  status text not null check (status in ('new','contacted','in_progress','resolved','spam')),
   assigned_to_staff_id uuid references public.staff_users(id),
   internal_notes text not null default '',
   resolved_at timestamptz,

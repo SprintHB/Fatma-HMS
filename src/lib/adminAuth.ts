@@ -50,9 +50,13 @@ export async function getCurrentStaffActor(): Promise<StaffActor | null> {
 }
 
 export async function requireStaffPermission(permissionCode: string): Promise<StaffActor> {
+  return requireAnyStaffPermission([permissionCode]);
+}
+
+export async function requireAnyStaffPermission(permissionCodes: string[]): Promise<StaffActor> {
   const actor = await getCurrentStaffActor();
   if (!actor) redirect("/admin/login?error=unauthorized");
-  if (!actor.permissions.includes(permissionCode)) {
+  if (!permissionCodes.some(code => actor.permissions.includes(code))) {
     redirect("/admin/login?error=unauthorized");
   }
   return actor;

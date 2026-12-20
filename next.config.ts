@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
       "/admin",
       "/admin/:path*",
       "/admin/preview/:path*",
+      "/api/admin/:path*",
       "/api/portraits/:path*",
       "/staff",
       "/patient",

@@ -103,10 +103,28 @@ export interface PatientBooking {
   updated_revision?: number;
 }
 
+export type EnquiryType =
+  | "general"
+  | "opd_appointment"
+  | "admission"
+  | "health_package"
+  | "insurance_tpa"
+  | "feedback"
+  | "hr_careers"
+  | "callback"
+  | "others";
+
+export type EnquiryStatus =
+  | "new"
+  | "contacted"
+  | "in_progress"
+  | "resolved"
+  | "spam";
+
 export interface EnquiryMessage {
   id: string;
   reference_code: string;
-  enquiry_type: "general" | "callback" | "admission" | "health_package" | "feedback";
+  enquiry_type: EnquiryType;
   sender_name: string;
   sender_phone: string;
   sender_email: string;
@@ -114,7 +132,7 @@ export interface EnquiryMessage {
   department_id: string | null;
   message: string;
   dpdp_consent: boolean;
-  status: "new" | "in_progress" | "resolved" | "spam";
+  status: EnquiryStatus;
   assigned_to_staff_id: string | null;
   internal_notes: string;
   resolved_at: Timestamp | null;

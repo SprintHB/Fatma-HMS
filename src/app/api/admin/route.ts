@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentStaffActor } from "@/lib/adminAuth";
 import {
-  confirmBooking, createBooking, deleteBlog, deleteCareerOpening, deleteEvent, deleteRole, getDashboardStats, listBlogs,
+  confirmBooking, createBooking, deleteBlog, deleteCareerOpening, deleteEnquiry, deleteEvent, deleteRole, getDashboardStats, listBlogs,
   listBookings, listCareerApplications, listCareerOpenings, listDepartments,
   listDoctors, listEnquiries, listEvents, listPermissions, listRoles, listStaffUsers,
   listAssignableRoles, listEnquiryAssignees, resetStaffPassword, setStaffActive, updateCareerApplication, updateEnquiry,
@@ -16,7 +16,8 @@ const pick = (body: Body, keys: string[]) =>
 
 function requiredGetPermission(moduleName: string) {
   if (moduleName === "dashboard") return "dashboard.view";
-  if (moduleName === "departments" || moduleName === "doctors" || moduleName === "bookings") return "bookings.view";
+  if (moduleName === "doctors" || moduleName === "bookings") return "bookings.view";
+  if (moduleName === "departments") return ["bookings.view", "enquiries.view"];
   if (moduleName === "enquiries") return "enquiries.view";
   if (moduleName === "roles" || moduleName === "permissions") return "roles.manage";
   if (moduleName === "staff_roles") return "users.manage";
@@ -32,7 +33,7 @@ function requiredGetPermission(moduleName: string) {
 function requiredPostPermission(action: string, body: Body) {
   if (action === "booking.create") return "bookings.create";
   if (action === "booking.update") return body.status === "cancelled" ? "bookings.cancel" : "bookings.confirm";
-  if (action === "enquiry.update") return "enquiries.manage";
+  if (action === "enquiry.update" || action === "enquiry.status_update" || action === "enquiry.delete") return "enquiries.manage";
   if (action.startsWith("staff.")) return "users.manage";
   if (action.startsWith("role.")) return "roles.manage";
   if (action === "career.upsert" || action === "career.delete") return "careers.manage";
@@ -44,11 +45,12 @@ function requiredPostPermission(action: string, body: Body) {
   return "";
 }
 
-async function authorized(permission: string) {
-  if (!permission) return { actor: null, response: NextResponse.json({ error: "Unknown operation." }, { status: 400 }) };
+async function authorized(permission: string | string[]) {
+  const required = Array.isArray(permission) ? permission.filter(Boolean) : permission ? [permission] : [];
+  if (required.length === 0) return { actor: null, response: NextResponse.json({ error: "Unknown operation." }, { status: 400 }) };
   const actor = await getCurrentStaffActor();
   if (!actor) return { actor: null, response: NextResponse.json({ error: "Sign in again." }, { status: 401 }) };
-  if (!actor.permissions.includes(permission)) {
+  if (!required.some(code => actor.permissions.includes(code))) {
     return { actor: null, response: NextResponse.json({ error: "You do not have permission for this action." }, { status: 403 }) };
   }
   return { actor, response: null };
@@ -143,12 +145,18 @@ export async function POST(request: Request) {
         },
         actorId,
       ));
-    if (action === "enquiry.update")
+    if (action === "enquiry.status_update")
       return NextResponse.json(await updateEnquiry(text(body, "id"), {
         status: body.status as EnquiryMessage["status"],
-        assigned_to_staff_id: text(body, "assigned_to_staff_id") || null,
-        internal_notes: body.internal_notes === undefined ? undefined : text(body, "internal_notes"),
+      }, actorId, { actionName: "enquiry.status_updated" }));
+    if (action === "enquiry.update")
+      return NextResponse.json(await updateEnquiry(text(body, "id"), {
+        ...(body.status !== undefined ? { status: body.status as EnquiryMessage["status"] } : {}),
+        ...("assigned_to_staff_id" in body ? { assigned_to_staff_id: text(body, "assigned_to_staff_id") || null } : {}),
+        ...("internal_notes" in body ? { internal_notes: String(body.internal_notes ?? "").trim() } : {}),
       }, actorId));
+    if (action === "enquiry.delete")
+      return NextResponse.json(await deleteEnquiry(text(body, "id"), actorId));
     if (action === "staff.create")
       return NextResponse.json({ id: await createStaffUser(pick(body, [
         "email", "password", "full_name", "phone", "designation", "role_id", "staff_code",

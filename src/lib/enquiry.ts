@@ -25,8 +25,9 @@ export function useEnquiry() {
     try {
       const res = await fetch("/api/enquiry", { method: "POST", body: data });
       if (res.ok) {
-        const { id } = await res.json();
-        if (typeof id === "string" && id.startsWith("FH-")) return id;
+        const data = (await res.json()) as { id?: string; reference_code?: string };
+        const reference = data.reference_code || data.id;
+        if (typeof reference === "string" && reference.startsWith("FH-")) return reference;
       }
     } catch {
       // A lost response cannot confirm whether the request was saved.

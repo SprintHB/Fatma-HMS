@@ -1,13 +1,16 @@
 import "server-only";
+import { randomBytes } from "node:crypto";
 import { resolveBlogCover } from "@/data/hospitalData";
 
-import { requireStaffPermission } from "./adminAuth";
+import { requireAnyStaffPermission, requireStaffPermission } from "./adminAuth";
 import { supabaseAdmin } from "./supabase/admin";
 import type {
   BlogArticle,
   CareerApplication,
   CareerOpening,
   EnquiryMessage,
+  EnquiryStatus,
+  EnquiryType,
   HospitalEvent,
   PatientBooking,
   StaffUser,
@@ -68,7 +71,7 @@ export async function getDashboardStats() {
 }
 
 export async function listDepartments() {
-  await requireStaffPermission("bookings.view");
+  await requireAnyStaffPermission(["bookings.view", "enquiries.view"]);
   return assertResult(await supabaseAdmin.from("departments")
     .select("id,slug,name,is_bookable,is_active,display_order,created_at")
     .eq("is_active", true).order("display_order")) as Department[];
@@ -146,39 +149,147 @@ export async function confirmBooking(id: string, status: PatientBooking["status"
   return result.data;
 }
 
+const ENQUIRY_STATUSES = new Set<EnquiryStatus>(["new", "contacted", "in_progress", "resolved", "spam"]);
+const ENQUIRY_TYPES = new Set<EnquiryType>([
+  "general",
+  "opd_appointment",
+  "admission",
+  "health_package",
+  "insurance_tpa",
+  "feedback",
+  "hr_careers",
+  "callback",
+  "others",
+]);
+
+function generateEnquiryReferenceCode() {
+  const istDate = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  })
+    .format(new Date())
+    .replace(/-/g, "");
+  const suffix = randomBytes(2).toString("hex").toUpperCase();
+  return `FH-MSG-${istDate}-${suffix}`;
+}
+
 export async function listEnquiries(filters: {
-  type?: string; status?: string; search?: string; page?: number; pageSize?: number;
+  type?: string;
+  status?: string;
+  search?: string;
+  page?: number;
+  pageSize?: number;
 } = {}) {
   await requireStaffPermission("enquiries.view");
   const { from, to, page, pageSize } = pageArgs(filters.page, filters.pageSize);
-  let query = supabaseAdmin.from("enquiry_messages")
-    .select("id,reference_code,enquiry_type,sender_name,sender_phone,sender_email,preferred_callback_time,department_id,message,dpdp_consent,status,assigned_to_staff_id,internal_notes,resolved_at,created_at,updated_at", { count: "exact" });
-  if (filters.type) query = query.eq("enquiry_type", filters.type);
-  if (filters.status) query = query.eq("status", filters.status);
+  let query = supabaseAdmin
+    .from("enquiry_messages")
+    .select(
+      "id,reference_code,enquiry_type,sender_name,sender_phone,sender_email,preferred_callback_time,department_id,message,dpdp_consent,status,assigned_to_staff_id,internal_notes,resolved_at,created_at,updated_at",
+      { count: "exact" },
+    );
+  if (filters.type && filters.type !== "all" && ENQUIRY_TYPES.has(filters.type as EnquiryType)) {
+    query = query.eq("enquiry_type", filters.type);
+  }
+  if (filters.status && filters.status !== "all" && ENQUIRY_STATUSES.has(filters.status as EnquiryStatus)) {
+    query = query.eq("status", filters.status);
+  }
   const search = filters.search && escapeSearch(filters.search);
-  if (search) query = query.or(`reference_code.ilike.%${search}%,sender_name.ilike.%${search}%,sender_phone.ilike.%${search}%`);
+  if (search) {
+    query = query.or(
+      `reference_code.ilike.%${search}%,sender_name.ilike.%${search}%,sender_phone.ilike.%${search}%,sender_email.ilike.%${search}%,message.ilike.%${search}%`,
+    );
+  }
   const result = await query.order("created_at", { ascending: false }).range(from, to);
   return { items: assertResult(result) as EnquiryMessage[], total: result.count ?? 0, page, pageSize };
 }
 
-export async function updateEnquiry(id: string, input: {
-  status?: EnquiryMessage["status"]; assigned_to_staff_id?: string | null; internal_notes?: string;
-}, actorId: string) {
+export async function updateEnquiry(
+  id: string,
+  input: {
+    status?: EnquiryMessage["status"];
+    assigned_to_staff_id?: string | null;
+    internal_notes?: string;
+  },
+  actorId: string,
+  options?: { actionName?: string },
+) {
   await requireStaffPermission("enquiries.manage");
-  const result = assertResult(await supabaseAdmin.from("enquiry_messages").update({
-    ...input,
-    resolved_at: input.status === "resolved" ? new Date().toISOString() : null,
-  }).eq("id", id).select("id,status").single());
-  await activity(actorId, "Enquiry Messages", `enquiry.${input.status || "updated"}`, "enquiry_messages", id);
+  if (!id) throw new Error("Missing enquiry identifier.");
+  const patch: Record<string, unknown> = {};
+  if (input.status !== undefined) {
+    if (!ENQUIRY_STATUSES.has(input.status)) {
+      throw new Error("Invalid enquiry status.");
+    }
+    patch.status = input.status;
+    patch.resolved_at = input.status === "resolved" ? new Date().toISOString() : null;
+  }
+  if (input.assigned_to_staff_id !== undefined) {
+    patch.assigned_to_staff_id = input.assigned_to_staff_id;
+  }
+  if (input.internal_notes !== undefined) {
+    patch.internal_notes = input.internal_notes;
+  }
+  if (Object.keys(patch).length === 0) {
+    throw new Error("No enquiry fields provided to update.");
+  }
+
+  const result = assertResult(
+    await supabaseAdmin
+      .from("enquiry_messages")
+      .update(patch)
+      .eq("id", id)
+      .select(
+        "id,reference_code,enquiry_type,sender_name,sender_phone,sender_email,preferred_callback_time,department_id,message,dpdp_consent,status,assigned_to_staff_id,internal_notes,resolved_at,created_at,updated_at",
+      )
+      .single(),
+  ) as EnquiryMessage;
+
+  await activity(
+    actorId,
+    "Enquiry Messages",
+    options?.actionName || (input.status ? "enquiry.status_updated" : "enquiry.updated"),
+    "enquiry_messages",
+    id,
+    {
+      reference_code: result.reference_code,
+      ...(input.status !== undefined ? { status: result.status } : {}),
+    },
+  );
   return result;
 }
 
+export async function deleteEnquiry(id: string, actorId: string) {
+  await requireStaffPermission("enquiries.manage");
+  if (!id) throw new Error("Missing enquiry identifier.");
+  const deleted = assertResult(
+    await supabaseAdmin
+      .from("enquiry_messages")
+      .delete()
+      .eq("id", id)
+      .select("id,reference_code")
+      .single(),
+  ) as { id: string; reference_code: string };
+  await activity(actorId, "Enquiry Messages", "enquiry.deleted", "enquiry_messages", id, {
+    reference_code: deleted.reference_code,
+  });
+  return { ok: true, id: deleted.id };
+}
+
 export async function createPublicEnquiry(input: Partial<EnquiryMessage>) {
-  const saved = assertResult(await supabaseAdmin.from("enquiry_messages").insert({
-    ...input,
-    reference_code: `FH-MSG-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
-    status: "new",
-  }).select("reference_code").single()) as { reference_code: string };
+  const saved = assertResult(
+    await supabaseAdmin
+      .from("enquiry_messages")
+      .insert({
+        ...input,
+        reference_code: generateEnquiryReferenceCode(),
+        status: "new",
+      })
+      .select("reference_code")
+      .single(),
+  ) as { reference_code: string };
   return saved.reference_code;
 }
 
