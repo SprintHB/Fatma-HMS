@@ -1,5 +1,6 @@
 "use client";
 import EnquiryFallback from "@/components/ui/EnquiryFallback";
+import { selectChatTopic } from "@/lib/useWhatsApp";
 import { useEnquiry } from "@/lib/enquiry";
 import { useState, useMemo, type FormEvent } from "react";
 import { CheckCircle2 } from "lucide-react";
@@ -122,6 +123,7 @@ export function AppointmentForm({
               onChange={(event) => {
                 setDepartment(event.target.value);
                 setDoctor("");
+                selectChatTopic("opd");
               }}
               required
             >
@@ -139,7 +141,11 @@ export function AppointmentForm({
               className={inputClass}
               name="doctor"
               value={doctor}
-              onChange={(event) => setDoctor(event.target.value)}
+              onChange={(event) => {
+                const doctorId = event.target.value;
+                setDoctor(doctorId);
+                selectChatTopic(doctorId ? { doctorId } : "opd");
+              }}
               required
             >
               <option value="">Select doctor</option>

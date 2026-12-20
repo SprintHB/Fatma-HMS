@@ -1,3 +1,4 @@
+import { localReview } from "@/lib/localReview";
 import "server-only";
 import { cache } from "react";
 import { publicOnly, rows } from "./database";
@@ -21,6 +22,7 @@ export async function campaign(draft = false) {
     (draft ? "ORDER BY id DESC LIMIT 1" : "AND live<=? ORDER BY live DESC,id DESC LIMIT 1"),
     ...(draft ? [] : [Date.now()])
   );
+  if (localReview && !draft && !row) return { copy: cleanCopy(initialCopy), revision: "0" };
   const value = row ? JSON.parse(row.content) : initialCopy;
   const copy = cleanCopy(value);
   if (!draft && (value.published !== true || !Object.values(copy).every(Boolean))) return null;

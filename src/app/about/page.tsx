@@ -146,7 +146,7 @@ export default async function AboutPage() {
         </section>
 
         <MedicalLeadership doctors={DOCTORS} overview />
-        <Awards items={awards} />
+        <Awards items={awards} preview={awards.some(item => !item.approved)} />
         {/* Future 16:9 Hospital & Leadership Video Section */}
 
         <section id="quality" className="border-y border-slate-200 bg-slate-50 section-space">

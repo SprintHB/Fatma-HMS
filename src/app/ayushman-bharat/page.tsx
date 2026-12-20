@@ -5,7 +5,10 @@ import { publicCampaign } from "@/lib/campaignStore";
 import TopUtilityBar from "@/components/layout/TopUtilityBar";
 import { Navbar, Footer } from "@/components/layout/PublicNavigation";
 
-export const metadata = {title:"Ayushman Bharat | Fatma Hospital",alternates:{canonical:"/ayushman-bharat"}};
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata("/ayushman-bharat", "Ayushman Bharat | Fatma Hospital",
+  "Ask about Ayushman Bharat eligibility, treatment coverage and hospital participation before your visit.");
 
 export default async function Page({searchParams}:{searchParams:Promise<{lang?:string}>}) {
   const copy = await publicCampaign();

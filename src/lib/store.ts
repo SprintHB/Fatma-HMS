@@ -1,3 +1,4 @@
+import { localReview } from "@/lib/localReview";
 import "server-only";
 import { db, publicOnly, rows, transaction } from "./database";
 export { db, rows, transaction };
@@ -244,7 +245,24 @@ export async function published(now = Date.now()) {
 export const site = cache(async () => {
   if (publicOnly) return catalog();
   try {
-    return await published();
+    const data = await published();
+    if (localReview) {
+      // Only overlay the prepared examples on the original local baseline.
+      // Never read private drafts or reintroduce withdrawn sections.
+      const live = await rows<{section:string; id:number}>(
+        "SELECT section,id FROM hms.revisions WHERE section IN ('awards','ivf') AND live<=? ORDER BY live DESC,id DESC",
+        Date.now(),
+      );
+      if (!live.some(row => row.section === "awards")) {
+        const { awardDraft } = await import("./awardDraft");
+        data.awards = awardDraft();
+      }
+      if (data.ivf.published && !data.ivf.education && live.find(row => row.section === "ivf")?.id === 1) {
+        const { educationDraft } = await import("./ivfDraft");
+        data.ivf.education = educationDraft;
+      }
+    }
+    return data;
   } catch (error) {
     console.error("Published site content is unavailable; using bundled hospital data.", error);
     return catalog();
