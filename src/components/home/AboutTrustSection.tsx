@@ -61,7 +61,7 @@ export default async function AboutTrustSection({ review }: { review?: Recogniti
             <article className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 via-white to-teal-50 px-4 py-3 sm:px-5">
               <Award className="shrink-0 text-amber-700" size={26} aria-hidden />
               <div className="min-w-0 flex-1 basis-44 break-words">
-                <h4 className="font-display font-bold text-slate-900">{featured.title}</h4>
+                <h4 className="font-display font-bold text-slate-900">{featured.title}{!featured.approved && " · Pending verification"}</h4>
                 <p className="line-clamp-2 text-sm leading-6 text-slate-700">{featured.description}</p>
               </div>
               <a className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-teal-800 hover:underline"

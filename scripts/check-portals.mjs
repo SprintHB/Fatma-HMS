@@ -124,15 +124,22 @@ async function page(path,cookie=""){
    {enquiryType:"Ayushman Bharat"},{enquiryType:"IVF & Fertility Consultation"}])
    await submit({...contactFields,...invalid},400);
  assert.doesNotMatch(await page("/contact"),/<option[^>]*>(Ayushman Bharat|IVF &amp; Fertility Consultation)/);
+ for (const path of ["/ivf","/ayushman-bharat","/blogs/missing-article"])
+   assert.equal((await fetch(origin+path)).status,404,path);
+ assert.doesNotMatch(await page("/"),/Local review only|Corona Warrior Award/);
  const campaign={published:true,overview:"test",treatments:"test",eligibility:"test",consultation:"test",
    overviewHi:"test",treatmentsHi:"test",eligibilityHi:"test",consultationHi:"test"};
  const campaignRevision=db.prepare("INSERT INTO revisions(section,content,author,at,live) VALUES('ayushman',?,'fixture',1,1)");
  campaignRevision.run(JSON.stringify(campaign));
+ assert.equal((await fetch(origin+"/ayushman-bharat")).status,200);
+ assert.match(await page("/sitemap.xml"),/ayushman-bharat/);
  assert.match(await page("/contact"),/<option[^>]*>Ayushman Bharat/);
  await submit({...contactFields,enquiryType:"Ayushman Bharat",utm_source:"google",utm_medium:"private"},200);
  assert.equal(fixture.writes.at(-1).body.message,"Ayushman Bharat · utm_source=google");
  assert.equal(fixture.writes.at(-1).body.enquiry_type,"callback");
  campaignRevision.run(JSON.stringify({...campaign,published:false}));
+ assert.equal((await fetch(origin+"/ayushman-bharat")).status,404);
+ assert.doesNotMatch(await page("/sitemap.xml"),/ayushman-bharat/);
  await submit({...contactFields,enquiryType:"Ayushman Bharat"},400);
  console.log("Appointment and enquiry HTTP checks passed (loopback Supabase fixture)");
  const admin=await post({area:"admin",action:"login",id:"admin",password},"","");

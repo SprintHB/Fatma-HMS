@@ -1,5 +1,33 @@
 # Fatma Hospital Project Memory
 
+## Context-aware WhatsApp · 20 December 2026
+
+- Reused src/lib/whatsapp.ts and useWhatsApp for the utility bar, floating footer widget, Contact, Careers confirmation and the standalone patient dashboard component. The latter has no active route import. No new buttons. The CMS destination remains +91 9297933313. Follow-up stays excluded.
+- Updated general, OPD and speciality wording. Contact category changes and appointment doctor selection now update the existing links. Changing department clears the doctor context. Only public catalog names enter the six templates. Unavailable names, placeholders and unknown topics fall back to general. Duplicate Dr. prefixes are normalized. No form details, tokens or query values enter the message.
+- Incognito Chrome checked encoded wa.me targets on localhost and the shared tunnel with WhatsApp requests blocked. Wait for remote hydration before testing interactive controls. Locally checked centre and doctor CTAs and Careers using an intercepted test confirmation. TypeScript, ESLint, title normalization, unpublished doctor, missing context and special character tests passed. Native WhatsApp handoff was not tested. No messages sent.
+
+## Unified development and temporary sharing · 20 December 2026
+
+- Supersedes previous start instructions. npm run dev starts the single loopback site on http://localhost:3000 with prepared review sections and simulated public forms. npm run review is an alias. Removed the yellow banner. CMS approvals and pending production checks below remain unchanged. Stopped the old 3146 launch job without deleting data.
+- In another terminal run npm run share with cloudflared installed. Share the temporary HTTPS link printed there only with reviewers. Anyone with it can view the public review content. Ctrl+C stops sharing without stopping development. Each restart creates a new URL.
+- scripts/share.mjs restricts the tunnel to public pages, client assets and simulated enquiries. Cookies, auth headers, private routes, server actions and dev sockets are excluded. Source and image edits trigger remote refresh. No separate snapshot or database.
+- Verified remote incognito Chrome at 390/768/1440px, footer navigation to IVF, images, campaign, recognition, simulated callback, automatic refresh after layout timestamp change, private route denials and local admin redirect. TypeScript and ESLint passed. No deployment or remote data writes.
+
+## Complete local visual review · 20 December 2026
+
+- Supersedes the review instructions below. Use http://localhost:3000/ with npm run review on loopback. npm run dev remains the ordinary CMS view with real enquiry integration. Stop one before starting the other. Older isolated snapshots including 3146 are unnecessary for this review.
+- Development-only FATMA_LOCAL_REVIEW uses workspace SQLite, a visible review notice, localhost canonicals, noindex response headers and simulated enquiry responses (FH-LOCAL-REVIEW). No public enquiry persistence. Use test data. Admin permissions unchanged.
+- Published IVF revision 1 remains the only live revision. Display prepared education only against that baseline. Show initial campaign and award copy only without live history for each section. No arbitrary saved drafts, synthetic evidence or changes to approval flags. Later publication and withdrawal take precedence. No database import, remote write, commit or deployment.
+- Fresh incognito Chrome at 390, 768 and 1440px checked the 17 sitemap pages including six articles. Desktop rerun completed after the first browser stalled. No observed horizontal overflow or broken completed image loads. Five hero images decoded, 17 centre tabs, 23 doctors, both leadership groups, five IVF FAQs, homepage campaign and award, About recognition, mobile footer and WhatsApp destinations. Checked 56 internal link targets including modal actions and portal routes. Legal placeholders remain outside the sitemap.
+- Browser appointment and Contact returned simulation references. Ten valid and ten invalid form API cases passed. SEO, typecheck, lint, isolated Next production build and portal regressions passed. Scoped the loading skeleton to Doctors to allow true 404s. Regression checks cover missing IVF, missing blog, campaign publication, sitemap inclusion and withdrawal.
+- Pending clinical review of IVF education, campaign participation and copy, award evidence and attribution, founder copy, legal notices, contact ownership and hours, LinkedIn and YouTube confirmation, real backend readiness and final production authorization.
+## Consolidated local public review · 20 December 2026
+
+- Use http://localhost:3000/ for approved local review. Run npm run dev from the workspace. Pinned loopback 127.0.0.1 and port 3000 after finding a wildcard listener. Restarted Next against .next-dev and verified the open workspace .hms/hospital.sqlite and WAL. No production build was serving this port. Keep admin and API routes off the LAN.
+- Earlier preview addresses refer to separate snapshots. Port 3146 remains loopback only with four unpublished IVF revisions. The stopped 3283 Contact snapshot overrides publication in code. The other temporary campaign, education and award review copies remain separate. Do not import their fixtures. No stale cache or login dependency reproduced on main.
+- Main contains one live IVF revision for local service review only. Education lacks approval. No live campaign or award revisions. Anonymous Chrome showed no review sections. Ayushman rendered a 404 screen with streamed HTTP 200. Admin redirected to login.
+- Fresh incognito Chrome with cookies cleared per navigation returned 200 on home, Contact, IVF, About, Leadership, Doctors, Specialities, Careers, Gallery, Blogs, Privacy and Terms. At 390px each had two sets of three social links, an IVF footer link and no horizontal overflow. Both mobile footer groups expanded. Seven unique Contact telephone destinations matched configuration including Contact-only follow-up. Checked general, IVF and speciality WhatsApp links in Chrome and all message templates locally. YouTube remains inactive. External destinations, hospital ownership and real submissions were not tested. No CMS writes or deployments.
+
 ## Social links, follow-up desk and mobile footer · 19 December 2026
 
 - Local preview at http://127.0.0.1:3283/contact. Both footer social rows now use CMS hospital settings with secure new tabs. Facebook share link resolved to Fatma Hospital and Instagram returned @fatma_hospital. LinkedIn returned HTTP 999 and needs manual confirmation. YouTube stays visible and inactive until a channel URL is configured. Legacy revisions inherit new fields and replace the obsolete default Instagram address.

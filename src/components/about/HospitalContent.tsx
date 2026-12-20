@@ -118,7 +118,7 @@ export function Awards({ items, preview = false }: { items: Content["awards"]; p
             </div>
             <div className="min-w-0 break-words">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-amber-800">
-                <Award size={23} aria-hidden />{preview ? "Private preview · Unpublished changes" : "Recognition"}
+                <Award size={23} aria-hidden />{preview ? "Draft · Pending verification" : "Recognition"}
               </div>
               <h3 className="mt-3 font-display text-2xl font-bold text-slate-900 lg:text-3xl">{award.title}</h3>
               {award.subtitle && <p className="mt-2 font-semibold text-teal-800">{award.subtitle}</p>}

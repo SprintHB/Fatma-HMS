@@ -1,5 +1,5 @@
 "use client";
-import { useWhatsApp } from "@/lib/useWhatsApp";
+import { selectChatTopic, useWhatsApp } from "@/lib/useWhatsApp";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -44,6 +44,15 @@ export default function ContactPageClient({ showIvf, showAyushman, followUpDesk 
     { title: "Ophthalmology & Eye Camp Desk", icon: Eye, numbers: [hospital.ophthalmologyDeskPhone, hospital.ophthalmologyAlternatePhone] },
     { title: "Email Assistance", icon: Mail, numbers: [], email: hospital.email },
   ];
+
+  function changeTopic(label: string) {
+    setTopic(label);
+    setError("");
+    const category = contactCategory(label)?.source;
+    selectChatTopic(category === "IVFConsultation" ? "ivf"
+      : category === "AyushmanBharat" ? "ayushman"
+      : label === "OPD Appointment" ? "opd" : "general");
+  }
 
   async function submitMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -130,13 +139,13 @@ export default function ContactPageClient({ showIvf, showAyushman, followUpDesk 
               <div role="status" className="mt-4 rounded-xl bg-teal-50 p-5">
                 <h3 className="font-bold text-teal-950">Enquiry received</h3>
                 <p className="mt-2 break-words text-sm">Reference ID: <strong>{reference}</strong></p>
-                <button type="button" className="btn-secondary mt-4" onClick={() => { setReference(""); setTopic("General Enquiry"); }}>Send Another Message</button>
+                <button type="button" className="btn-secondary mt-4" onClick={() => { setReference(""); changeTopic("General Enquiry"); }}>Send Another Message</button>
               </div>
             ) : (
               <form className="mt-2 space-y-3" onSubmit={submitMessage}>
                 <fieldset className="grid min-w-0 gap-3 sm:grid-cols-2" disabled={pending}>
                   <label className={field + " sm:col-span-2"}>Enquiry Type
-                    <select className="form-control" name="enquiryType" value={topic} onChange={e => { setTopic(e.target.value); setError(""); }}>
+                    <select className="form-control" name="enquiryType" value={topic} onChange={e => changeTopic(e.target.value)}>
                       {contactCategories.filter(c => (showIvf || c.source !== "IVFConsultation") && (showAyushman || c.source !== "AyushmanBharat"))
                         .map(c => <option key={c.label}>{c.label}</option>)}
                     </select>

@@ -1,3 +1,4 @@
+import { localReview } from "@/lib/localReview";
 import { contactCategory } from "@/lib/contactEnquiries";
 import { publicCampaign } from "@/lib/campaignStore";
 import { attribution } from "@/lib/ayushman";
@@ -20,6 +21,7 @@ const isDateOnly = (value: string) => {
 };
 
 export async function POST(request: Request) {
+  if (request.headers.has("x-team-preview") && !localReview) return new Response(null, { status: 403 });
   const origin = request.headers.get("origin");
   let validOrigin = false;
   try {
@@ -56,16 +58,21 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Please check the submitted contact details." }, { status: 400 });
   }
 
+  // Run normal validation, then stop before any remote lookup or write.
+  const simulated = () => NextResponse.json({ id: "FH-LOCAL-REVIEW", simulated: true });
   try {
     if (source === "CareerApplication" || source === "TalentPool") {
       const openingId = text(form, "opening", 100);
       if (source === "CareerApplication") {
         if (!openingId) return NextResponse.json({ error: "Choose an open position." }, { status: 400 });
+        if (localReview) return (await site()).CAREER_OPENINGS.some(job => job.id === openingId)
+          ? simulated() : NextResponse.json({ error: "Unknown opening." }, { status: 409 });
         const opening = await supabaseAdmin.from("career_openings")
           .select("id").eq("id", openingId).eq("status", "open").maybeSingle();
         if (opening.error) throw new Error(opening.error.message);
         if (!opening.data) return NextResponse.json({ error: "This position is no longer accepting applications." }, { status: 409 });
       }
+      if (localReview) return simulated();
       const id = await createPublicCareerApplication({
         opening_id: source === "CareerApplication" ? openingId : null,
         is_talent_pool: source === "TalentPool",
@@ -87,6 +94,12 @@ export async function POST(request: Request) {
       const preferredSlot = text(form, "time", 80);
       if (!departmentId || !doctorId || !isDateOnly(preferredDate) || !preferredSlot) {
         return NextResponse.json({ error: "Select a department, doctor, date and time." }, { status: 400 });
+      }
+      if (localReview) {
+        const { DOCTORS, departments } = await site();
+        return departments.some(d => d.id === departmentId) &&
+          DOCTORS.some(d => d.id === doctorId && d.departmentId === departmentId && d.onlineBooking)
+          ? simulated() : NextResponse.json({ error: "Unavailable appointment." }, { status: 400 });
       }
       const [department, doctor] = await Promise.all([
         supabaseAdmin.from("departments").select("id").eq("id", departmentId).eq("is_active", true).eq("is_bookable", true).maybeSingle(),
@@ -113,6 +126,7 @@ export async function POST(request: Request) {
     if (source === "AyushmanBharat") {
       if (form.get("consent") !== "on" || !/^[6-9]\d{9}$/.test(phone) || !await publicCampaign())
         return NextResponse.json({error:"Request unavailable."},{status:400});
+      if (localReview) return simulated();
       const tags = attribution(form).toString();
       const id = await createPublicEnquiry({
         enquiry_type:"callback", sender_name:name, sender_phone:phone, sender_email:"",
@@ -124,6 +138,7 @@ export async function POST(request: Request) {
     const fertility = source === "IVFConsultation";
     if (fertility && (!(await site()).ivf.published || text(form, "consent") !== "on"))
       return NextResponse.json({ error: "Consultation request unavailable or consent missing." }, { status: 400 });
+    if (localReview) return simulated();
     const type = source === "Admission" ? "admission"
       : source === "Callback" || fertility ? "callback"
       : source === "HealthPackage" ? "health_package"
