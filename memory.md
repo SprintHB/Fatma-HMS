@@ -1,5 +1,9 @@
 # Fatma Hospital Project Memory
 
+## Windows development startup · 21 December 2026
+
+The dev command now uses scripts/dev.mjs to pass review settings directly to Next on all platforms. Windows npm.cmd run dev started on 127.0.0.1:3000, homepage HTTP 200 and review noindex passed. Launcher ESLint passed. npm.cmd run check:dev stopped at missing homepage IVF content. The workspace SQLite revisions table has zero IVF entries. No CMS data or approvals were changed. Team preview was not tested.
+
 ## Merge verification · 21 December 2026
 
 Kept both branches’ history, Communication and Announcements → Updates in the admin workspace. Typecheck, targeted ESLint, isolated production build, portal and Chromium request flows, announcement lifecycle and 16 SEO entries passed. The existing localhost server lacked the required noindex header, so check:dev failed its review safeguard. Team preview remains unverified. Existing approval requirements are unchanged.
