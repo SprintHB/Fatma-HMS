@@ -22,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import type { Permission } from "@/types/adminSchema";
+import { formatAuditAction, getPermissionDisplay } from "@/lib/permissionLabels";
 import InviteUserModal from "./InviteUserModal";
 import {
   type AccessActivityEntry,
@@ -48,6 +49,10 @@ const ROLE_PRESETS: { label: string; codes: string[] | "ALL" | "NONE" }[] = [
       "bookings.confirm",
       "bookings.cancel",
     ],
+  },
+  {
+    label: "Lab Coordinator",
+    codes: ["dashboard.view", "labs.view", "labs.verify", "labs.update", "labs.release"],
   },
   {
     label: "HR & Careers Manager",
@@ -706,35 +711,38 @@ export default function RolesPermissionsConsole({
                         {moduleName}
                       </td>
                     </tr>
-                    {perms.map(permission => (
-                      <tr key={permission.id} className="hover:bg-slate-50/60">
-                        <td className="sticky left-0 bg-white px-4 py-3">
-                          <p className="font-mono text-xs font-semibold text-[#0F172A]">{permission.code}</p>
-                          <p className="text-xs text-slate-500">{permission.description}</p>
-                        </td>
-                        {roles.map(role => {
-                          const hasPerm = role.role_permissions?.some(
-                            rp => rp.permission_id === permission.id || rp.permissions?.code === permission.code,
-                          );
-                          return (
-                            <td key={role.id} className="px-4 py-3 text-center">
-                              {hasPerm ? (
-                                <span
-                                  aria-label="Granted"
-                                  className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-teal-50 text-[#0F766E]"
-                                >
-                                  <Check size={14} strokeWidth={2.5} />
-                                </span>
-                              ) : (
-                                <span aria-label="Not granted" className="text-slate-300">
-                                  &mdash;
-                                </span>
-                              )}
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    ))}
+                    {perms.map(permission => {
+                      const display = getPermissionDisplay(permission.code, permission.description);
+                      return (
+                        <tr key={permission.id} className="hover:bg-slate-50/60">
+                          <td className="sticky left-0 bg-white px-4 py-3">
+                            <p className="text-xs font-semibold text-[#0F172A]">{display.title}</p>
+                            <p className="text-xs text-slate-500">{display.description}</p>
+                          </td>
+                          {roles.map(role => {
+                            const hasPerm = role.role_permissions?.some(
+                              rp => rp.permission_id === permission.id || rp.permissions?.code === permission.code,
+                            );
+                            return (
+                              <td key={role.id} className="px-4 py-3 text-center">
+                                {hasPerm ? (
+                                  <span
+                                    aria-label="Granted"
+                                    className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-teal-50 text-[#0F766E]"
+                                  >
+                                    <Check size={14} strokeWidth={2.5} />
+                                  </span>
+                                ) : (
+                                  <span aria-label="Not granted" className="text-slate-300">
+                                    &mdash;
+                                  </span>
+                                )}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      );
+                    })}
                   </Fragment>
                 ))}
               </tbody>
@@ -814,8 +822,8 @@ export default function RolesPermissionsConsole({
                           {entry.actor_name || "Hospital Admin"}
                         </td>
                         <td className="px-4 py-3">
-                          <span className="inline-flex rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#0F766E]">
-                            {entry.action}
+                          <span className="inline-flex rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#0F766E]">
+                            {formatAuditAction(entry.action)}
                           </span>
                         </td>
                         <td className="px-4 py-3 text-xs text-slate-600">{entry.target_table}</td>
@@ -1092,22 +1100,29 @@ function RoleEditorModal({
             </p>
             <div className="grid gap-4 md:grid-cols-2">
               {grouped.map(([moduleName, perms]) => {
-                const allSelected = perms.every(p => selectedIds.has(p.id));
+                const selectedInModule = perms.filter(p => selectedIds.has(p.id)).length;
+                const allSelected = selectedInModule === perms.length;
                 return (
                   <div key={moduleName} className="rounded-2xl border border-slate-200 bg-white p-4">
-                    <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
                       <h4 className="font-display text-sm font-bold text-[#0F172A]">{moduleName}</h4>
-                      <button
-                        type="button"
-                        onClick={() => toggleModule(perms)}
-                        className="text-xs font-semibold text-[#0F766E] hover:underline"
-                      >
-                        {allSelected ? "Unselect All" : "Toggle All"}
-                      </button>
+                      <div className="flex items-center gap-2.5">
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                          {selectedInModule} / {perms.length} selected
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => toggleModule(perms)}
+                          className="text-xs font-semibold text-[#0F766E] hover:underline"
+                        >
+                          {allSelected ? "Unselect All" : "Toggle All"}
+                        </button>
+                      </div>
                     </div>
                     <div className="mt-3 space-y-2">
                       {perms.map(perm => {
                         const checked = selectedIds.has(perm.id);
+                        const display = getPermissionDisplay(perm.code, perm.description);
                         return (
                           <label
                             key={perm.id}
@@ -1124,10 +1139,12 @@ function RoleEditorModal({
                               className="mt-0.5 h-4 w-4 shrink-0 rounded accent-[#0F766E]"
                             />
                             <span className="min-w-0">
-                              <span className="block font-mono text-xs font-bold text-[#0F172A]">
-                                {perm.code}
+                              <span className="block text-xs font-bold text-[#0F172A]">
+                                {display.title}
                               </span>
-                              <span className="block text-xs text-slate-500">{perm.description}</span>
+                              <span className="mt-0.5 block text-xs leading-4 text-slate-500">
+                                {display.description}
+                              </span>
                             </span>
                           </label>
                         );
