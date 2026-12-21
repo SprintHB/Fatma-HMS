@@ -1,7 +1,7 @@
 "use client";
 
 import Communication, { canMessage } from "./Communication";
-import {slots} from "@/lib/requests";
+import {slots, statuses} from "@/lib/requests";
 import RequestQueue,{requestApi} from "./RequestQueue";
 import dynamic from "next/dynamic";
 import EnquiriesConsole from "./EnquiriesConsole";
@@ -460,6 +460,7 @@ export default function AdminWorkspace({
   const displayStaffName = staffName || "Fatma Hospital Admin";
   const displayRoleName = roleName || "Super Admin";
   const [counts, setCounts] = useState<Record<string, number>>({});
+  const [labCounts, setLabCounts] = useState<Record<string, number>>({});
   useEffect(() => {
     let active = true;
     async function update() {
@@ -468,7 +469,10 @@ export default function AdminWorkspace({
           ? requestApi<Record<string, number>>(queue, "metrics").catch(() => ({}))
           : {},
       ));
-      if (active) setCounts(Object.assign({}, ...metrics));
+      if (active) {
+        setCounts(metrics[0]);
+        setLabCounts(metrics[1]);
+      }
     }
     void update();
     const refreshVisible = () => { if (!document.hidden) void update(); };
@@ -482,7 +486,7 @@ export default function AdminWorkspace({
   }, [permissions, refreshVersion, tab]);
   const pendingCount = counts.pending ?? 0;
   const unreadEnquiries = stats?.unread_enquiries ?? 0;
-  const unreadTotal = pendingCount + unreadEnquiries+(counts.new||0);
+  const unreadTotal = pendingCount + unreadEnquiries+(labCounts.new||0);
 
   const quickJumpTargets: { tab: Tab; sub?: Sub; label: string; hint: string }[] = [
     ...(canSeeTab("lab-reports",permissions)?[{tab:"lab-reports" as Tab,label:"Search Lab Report Requests",hint:"Filter requests by name, phone, test or reference"}]:[]),
@@ -751,7 +755,7 @@ export default function AdminWorkspace({
                     <div className="mt-2 space-y-1.5">
                       {canSeeTab("lab-reports", permissions) && (
                         <a className="block p-3 text-sm" href="?tab=lab-reports&status=new">
-                          New lab requests · {counts.new ?? "—"}
+                          New lab requests · {labCounts.new ?? "—"}
                         </a>
                       )}
                       {canSeeTab("bookings", permissions) && (
@@ -879,7 +883,9 @@ export default function AdminWorkspace({
           {tab === "dashboard" && (
             <Dashboard
               bookings={bookings}
-              stats={{ ...stats, ...counts }}
+              stats={stats}
+              bookingCounts={counts}
+              labCounts={labCounts}
               recentActivity={recentActivity}
               staffName={displayStaffName}
               roleName={displayRoleName}
@@ -963,7 +969,7 @@ export default function AdminWorkspace({
               permissions={permissions}
               initialSearch={search}
               refresh={refreshVersion}
-              newLabCount={tab === "lab-reports" ? counts.new : undefined}
+              metrics={tab === "lab-reports" ? labCounts : counts}
               onSaved={() => setRefreshVersion((v) => v + 1)}
             />
           )}
@@ -1004,6 +1010,8 @@ export default function AdminWorkspace({
 }
 
 function Dashboard({
+  bookingCounts,
+  labCounts,
   bookings,
   stats,
   recentActivity,
@@ -1012,6 +1020,8 @@ function Dashboard({
   permissions,
   onNavigate,
 }: {
+  bookingCounts: Record<string,number>;
+  labCounts: Record<string,number>;
   bookings: PatientBooking[];
   stats: Record<string, number> | null;
   recentActivity: ActivityLog[];
@@ -1118,28 +1128,28 @@ function Dashboard({
         </div>
       </section>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        {(
-          [
-            ["bookings", "pending", "Pending bookings"],
-            ["bookings", "today", "Confirmed today"],
-            ["lab-reports", "new", "New lab requests"],
-            ["lab-reports", "under_verification", "Pending verification"],
-            ["lab-reports", "ready", "Ready for delivery"],
-          ] as const
-        ).map(
-          ([target, key, text]) =>
-            canSeeTab(target, permissions) && (
-              <a
-                key={key}
-                className="rounded-2xl border bg-white p-5 text-sm font-semibold text-slate-600 hover:border-teal-600"
-                href={"?tab=" + target + "&status=" + key}
-              >
-                {text}
-                <span className="mt-3 block text-3xl font-bold text-teal-800">{stats?.[key] ?? "—"}</span>
-              </a>
-            ),
-        )}
+      <div className="grid gap-4 xl:grid-cols-2">
+        {(["bookings","lab-reports"] as const).map(target=>{
+          if(!canSeeTab(target,permissions)) return null;
+          const lab=target==="lab-reports";
+          const values=lab?labCounts:bookingCounts;
+          const title=lab?"Lab Report Requests":"Patient Bookings";
+          return <section key={target} aria-label={title} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <a href={"?tab="+target} className="flex items-center justify-between gap-2 font-bold text-slate-900 hover:text-teal-800">
+              {title}<span className="text-sm text-teal-800">View all · {values.total ?? "—"}</span>
+            </a>
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {[...statuses(lab),...(lab?[]:["today"])].map(key=>(
+                <a href={"?tab="+target+"&status="+key} key={key} className="rounded-xl bg-slate-50 p-3 text-xs font-semibold text-slate-600 hover:bg-teal-50">
+                  <span className="mb-1 block text-xl font-bold text-teal-800">{values[key] ?? "—"}</span>
+                  {key==="today"?"Confirmed today":key.replaceAll("_"," ").replace(/^./,c=>c.toUpperCase())}
+                </a>
+              ))}
+            </div>
+          </section>
+        })}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
         {cards.map(({ label, value, target, helper, icon: Icon, badgeClass }) => {
           const allowed = canSeeTab(target, permissions);
           return (

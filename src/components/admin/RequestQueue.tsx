@@ -58,20 +58,20 @@ export default function RequestQueue({
   lab,
   permissions,
   refresh,
-  newLabCount,
+  metrics,
   onSaved,
   initialSearch,
 }: {
   lab: boolean;
   permissions: string[];
   refresh: number;
-  newLabCount?: number;
+  metrics: Metrics;
   onSaved: () => void;
   initialSearch: string;
 }) {
   const queue = lab ? "labs" : "bookings";
+  const metricKey = JSON.stringify(metrics);
   const [data, setData] = useState<Data>(),
-    [metrics, setMetrics] = useState<Metrics>({}),
     [row, select] = useState<Row>(),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true);
@@ -95,9 +95,6 @@ export default function RequestQueue({
     setLoading(true);
     setError("");
     const timer = setTimeout(() => {
-      requestApi<Metrics>(queue, "metrics")
-        .then(m => { if (live) setMetrics(m); })
-        .catch(() => { if (live) setMetrics({}); });
       requestApi<Data>(queue, "list", { search, status, service, doctor: doctorFilter, date, page })
         .then(list => { if (live) setData(list); })
         .catch(e => { if (live) setError(e.message); })
@@ -107,7 +104,7 @@ export default function RequestQueue({
       live = false;
       clearTimeout(timer);
     };
-  }, [queue, page, status, service, doctorFilter, search, date, refresh, newLabCount]);
+  }, [queue, page, status, service, doctorFilter, search, date, refresh, metricKey]);
   const options = statuses(lab);
   function filter(v: string) {
     setPage(1);

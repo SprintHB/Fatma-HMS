@@ -2,7 +2,7 @@ import "server-only";
 import { communicate, communicationHistory } from "./communicationService";
 import { getCurrentStaffActor } from "./adminAuth";
 import { supabaseAdmin as db } from "./supabase/admin";
-import { permissionFor, today, transitions, validDate } from "./requests";
+import { permissionFor, statuses, today, transitions, validDate } from "./requests";
 import { eligible, currentCatalog, hiddenTests } from "./requestIntake";
 
 type Body = Record<string, unknown>;
@@ -47,9 +47,7 @@ export async function manageRequests(b: Body) {
     return status ? q.eq("status", status) : q;
   }
   if (b.action === "metrics") {
-    const keys = lab
-      ? ["new", "under_verification", "ready", "delivered", "unresolved"]
-      : ["", "pending", "contacted", "confirmed", "completed", "today"];
+    const keys = ["", ...statuses(lab), lab ? "unresolved" : "today"];
     return Object.fromEntries(
       await Promise.all(
         keys.map(async (key) => {

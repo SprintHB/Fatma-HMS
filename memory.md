@@ -1,5 +1,17 @@
 # Fatma Hospital Project Memory
 
+## Live appointment and lab intake · 21 December 2026
+
+This checkout now sets HMS_REQUEST_MODE=supabase in the ignored .env. Direct localhost appointment and lab submissions persist to configured Supabase. Never submit test records on this server. Shared team preview requests and unrelated local forms still simulate. Previous simulated receipts have no database records. Dashboard and queues use separate permission-scoped status counts refreshed on focus and every 30 seconds while visible.
+
+Verified local live banners with POST blocked, team header simulation via GET, read-only Supabase counts, TypeScript, lint, isolated production build, dashboard totals and filtering, request workflows, announcements and 16 SEO entries. No live insert or authenticated live browser check performed. check:dev still fails on missing IVF homepage content. Team tunnel and pending hospital approvals remain unverified.
+
+## Appointment problem suggestions · 21 December 2026
+
+The appointment form offers bilingual reasons based on the selected service and general symptoms from hospital content. Multiple choices append to the editable problem text. Language changes preserve the entered text. The existing 1000-character limit and patient_notes storage apply. Hospital wording review remains pending.
+
+TypeScript, ESLint, local Edge at five widths, isolated production build, portal suite and 16 SEO entries passed. A synthetic mixed-language submission matched the booking reference and description in both the staff list and Review. Configured Supabase aggregate reads succeeded. No remote writes or live staff login were tested. Development review receipts are simulated. The local check:dev baseline still stops at the missing IVF homepage section. Team preview was not tested.
+
 ## Windows development startup · 21 December 2026
 
 The dev command now uses scripts/dev.mjs to pass review settings directly to Next on all platforms. Windows npm.cmd run dev started on 127.0.0.1:3000, homepage HTTP 200 and review noindex passed. Launcher ESLint passed. npm.cmd run check:dev stopped at missing homepage IVF content. The workspace SQLite revisions table has zero IVF entries. No CMS data or approvals were changed. Team preview was not tested.
