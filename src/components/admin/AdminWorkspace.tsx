@@ -54,7 +54,8 @@ import type {
 const CampaignEditor = dynamic(() => import("./CampaignEditor"));
 const IvfEditor = dynamic(() => import("./IvfEditor"));
 
-type Tab = "lab-reports" | "ayushman" | "ivf" | "dashboard" | "enquiries" | "access" | "bookings" | "announcements" | "blogs";
+import Communication, {canMessage} from "./Communication";
+type Tab = "communication" | "lab-reports" | "ayushman" | "ivf" | "dashboard" | "enquiries" | "access" | "bookings" | "announcements" | "blogs";
 type Sub = "users" | "roles" | "career" | "applications" | "events";
 type MutationField = {
   name: string;
@@ -70,6 +71,7 @@ const nav: { id: Tab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "enquiries", label: "Enquiry Msg", icon: ClipboardList },
   { id: "access", label: "Access Management", icon: ShieldCheck },
   { id: "lab-reports", label:"Lab Report Requests", icon:ClipboardList },
+  { id:"communication",label:"Communication",icon:ClipboardList },
   { id: "bookings", label: "Patient Bookings", icon: CalendarDays },
   { id: "announcements", label: "Announcements", icon: BriefcaseBusiness },
   { id: "ayushman", label: "Ayushman Bharat", icon: ClipboardList },
@@ -84,12 +86,14 @@ const permissionForTab: Record<Tab, string> = {
   enquiries: "enquiries.view",
   access: "users.manage",
   "lab-reports":"labs.view",
+  communication:"bookings.update",
   bookings: "bookings.view",
   announcements: "careers.manage",
   blogs: "blogs.manage",
 };
 
 function canSeeTab(tab: Tab, permissions: string[]) {
+  if(tab==="communication")return canMessage(permissions,"labs")||canMessage(permissions,"bookings");
   if (tab==="bookings"&&permissions.includes("bookings.assigned")||tab==="lab-reports"&&permissions.includes("labs.assigned"))return true;
   if (tab === "access") return permissions.includes("users.manage") || permissions.includes("roles.manage");
   if (tab === "announcements") {
@@ -149,7 +153,7 @@ export default function AdminWorkspace({
   currentStaffId?: string;
 }) {
   const router = useRouter();
-  const isKnownRequestedTab = ["lab-reports","dashboard", "enquiries", "access", "bookings", "announcements", "blogs", "ayushman", "ivf"].includes(initialTab);
+  const isKnownRequestedTab = ["communication","lab-reports","dashboard", "enquiries", "access", "bookings", "announcements", "blogs", "ayushman", "ivf"].includes(initialTab);
   const requestedTab = (isKnownRequestedTab ? initialTab : "dashboard") as Tab;
   const tabAllowed = canSeeTab(requestedTab, permissions);
   const selectedTab = tabAllowed
@@ -466,9 +470,12 @@ export default function AdminWorkspace({
       if (active) setCounts(Object.assign({}, ...metrics));
     }
     void update();
-    const timer = setInterval(update, 60000);
+    const refreshVisible = () => { if (!document.hidden) void update(); };
+    window.addEventListener("focus", refreshVisible);
+    const timer = setInterval(refreshVisible, 30000);
     return () => {
       active = false;
+      window.removeEventListener("focus", refreshVisible);
       clearInterval(timer);
     };
   }, [permissions, refreshVersion, tab]);
@@ -947,6 +954,7 @@ export default function AdminWorkspace({
                 <p className="mt-1">You do not have permission to view this Access Management section.</p>
               </section>
             ))}
+          {tab==="communication" && <Communication permissions={permissions}/>}
           {(tab === "bookings" || tab === "lab-reports") && (
             <RequestQueue
               key={tab}
@@ -954,6 +962,7 @@ export default function AdminWorkspace({
               permissions={permissions}
               initialSearch={search}
               refresh={refreshVersion}
+              newLabCount={tab === "lab-reports" ? counts.new : undefined}
               onSaved={() => setRefreshVersion((v) => v + 1)}
             />
           )}

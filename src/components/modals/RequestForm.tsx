@@ -1,6 +1,15 @@
 "use client";
 import { useEffect, useState, useId, useRef, type FormEvent } from "react";
 import { mobile, slots, today, type RequestCatalog, type Option } from "@/lib/requests";
+// Older browsers may support getRandomValues but lack randomUUID.
+function submissionId() {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  const hex = Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+  return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join("-");
+}
 const groups = {
   department: ["Departments", "विभाग"],
   test: ["Diagnostics", "जाँच"],
@@ -238,7 +247,12 @@ export default function RequestForm({
     }
     if (lab && service === "other") data.set("other", custom.trim());
     if (!lab && !context) setPreference(data.get("date") + " · " + data.get("time"));
-    key.current ||= crypto.randomUUID();
+    try {
+      key.current ||= submissionId();
+    } catch {
+      setError(503);
+      return;
+    }
     for (const [k, v] of Object.entries({
       source: lab ? "LabReport" : "Appointment",
       department: service,

@@ -1,5 +1,14 @@
 # Fatma Hospital Project Memory
 
+## WhatsApp communication and patient request updates · 21 December 2026
+
+- See [WhatsApp setup and tests](docs/whatsapp.md). Apply supabase/20261221_whatsapp.sql after the request migration on an approved staging project before using messaging. No remote migration, seed, deployment or message was performed.
+- Staff use Review → Send WhatsApp or /admin?tab=communication. The default click-to-chat adapter needs no Meta credentials. Queue read plus update permission, assignment scope, and a single required request contact consent apply. History records metadata only. Opening, staff-confirmed sending and report release remain distinct.
+- WhatsApp preview now offers Confirm appointment or Reschedule appointment before drafting for staff with bookings.confirm. It saves changes via the existing revision-checked update action and reloads messagePreview. Dates and times use IST. No SQL changes are needed for this addition.
+- Templates use confirmed schedules and exclude medical fields. Staff can select a language, add a name and edit the closing within listed phrases. The mock provider is disabled in production. Meta configuration and transport contracts exist but sending, webhook processing, queue workers and the Supabase SMS hook are pending. The loopback-only OTP demo requires development and ENABLE_LOCAL_OTP_DEMO=true and creates no session.
+- The shared request dialog handles lab links and the anonymous legacy entry. Custom tests use other_test with service_id other, maximum 150. New lab requests omit patient_notes. Staff can filter custom tests and booking doctors.
+- Passed typecheck, lint, production build, provider tests, disposable PostgreSQL migrations and grants, isolated portal/API and browser checks, 15 SEO entries and the sessionless OTP browser test. Synthetic WhatsApp navigation was intercepted. Live device handoff, real Supabase writes, recipient approvals and Meta integration remain unverified.
+
 ## Patient booking and lab report requests - 21 December 2026
 
 This update supersedes the baseline scan below. See [patient request documentation](docs/patient-requests.md) for the CTA inventory, diagnostic evidence, API contract, permissions, transition rules, file list, verification and release procedure.
