@@ -1,5 +1,9 @@
 # Fatma Hospital Project Memory
 
+## Main branch integration — 21 December 2026
+
+Merged the lab request changes from ca8192f with the announcement dashboard and unified review workflow in 17b954a. The lab form supports a custom test name with server validation, omits appointment notes and distinguishes a simulated receipt from a real submission. Both announcement and lab regression cases run in check-portals. TypeScript, ESLint, production fixture build, portal and SEO checks, local/team parity and both Chrome lab modals passed. Only localhost received a synthetic preview submission. Existing approval and release requirements remain unchanged.
+
 ## Unified development and regression checks — 21 December 2026
 
 This entry supersedes all earlier startup, snapshot, temporary sync and preview instructions. Older entries remain as history.

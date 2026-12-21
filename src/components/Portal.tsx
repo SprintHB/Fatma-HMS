@@ -1,4 +1,4 @@
-import RequestForm from "./modals/RequestForm";
+import { ReportEntry } from "./modals/HmsModals";
 import AppointmentCta from "./about/AppointmentCta";
 import { awardDraft } from "@/lib/awardDraft";
 import { serviceLabels } from "@/lib/doctorServices";
@@ -73,7 +73,7 @@ export default async function Portal({
       <main className="min-h-screen bg-slate-50 px-3 py-8">
         <div className="mx-auto max-w-xl rounded-2xl bg-white p-5 shadow-lg sm:p-8">
           <Link className="mb-5 block font-bold text-teal-800" href="/">← Fatma Hospital</Link>
-          <RequestForm lab />
+          <ReportEntry />
         </div>
       </main>
     );

@@ -57,6 +57,7 @@ export async function manageRequests(b: Body) {
   if (b.action === "list") {
     const page = Math.max(1, Math.min(100000, Math.floor(Number(b.page) || 1)));
     let q = filter(query(), read("status"));
+    if (!lab && read("doctor")) q = q.eq("doctor_id", read("doctor"));
     if (read("service")) q = q.eq("service_id", read("service"));
     if (read("date")) q = q.eq(lab ? "test_date" : "preferred_date", read("date"));
     const search = read("search")

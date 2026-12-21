@@ -143,8 +143,19 @@ export async function checkRequests(origin, fixture) {
       await p.getByRole("combobox").fill("blood sugar");
       await p.getByRole("combobox").press("Enter");
       await p.locator("[name=consent]").check();
-      await p.locator(".btn-primary").click();
+      await form.locator(".btn-primary").click();
       await p.getByText(/FH-LAB-/).waitFor();
+      await p.goto(origin + "/");
+      const trigger = p.locator('a.quick-action[href="/patient?tab=reports"]');
+      await trigger.click();
+      await form.getByRole("combobox").fill("मेरी जाँच");
+      await form.getByRole("combobox").press("Enter");
+      await form.getByText("English",{exact:true}).click();
+      assert.equal(await form.getByRole("combobox").inputValue(),"मेरी जाँच");
+      assert.equal(await form.locator("textarea").count(),0);
+      assert.equal(p.url(),origin+"/");
+      await p.keyboard.press("Escape");
+      await form.waitFor({state:"hidden"});
       await p.evaluate(() => localStorage.removeItem("fh-language"));
       for (const [route, selector, context] of [
         ["/", "header button:visible", false],

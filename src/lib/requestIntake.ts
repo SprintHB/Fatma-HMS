@@ -29,7 +29,9 @@ export async function publicOptions() {
   const services = catalog.services.filter((s) => {
     if (s.category !== "department") return !hidden.includes(s.id);
     if (!depts.data.some((d) => d.id === s.id)) return false;
-    return !catalog.doctors.some((d) => d.departmentId === s.id) || active.some((d) => d.departmentId === s.id);
+    return (
+      !catalog.doctors.some((d) => d.departmentId === s.id) || active.some((d) => d.departmentId === s.id)
+    );
   });
   return {
     ...catalog,
@@ -91,7 +93,8 @@ export async function intake(form: FormData, lab: boolean, request: Request) {
     key = read("submission");
   if (
     !allowed(
-      "ip:" + (request.headers.get("x-nf-client-connection-ip") || request.headers.get("x-real-ip") || "local"),
+      "ip:" +
+        (request.headers.get("x-nf-client-connection-ip") || request.headers.get("x-real-ip") || "local"),
       100,
     )
   )
@@ -105,15 +108,19 @@ export async function intake(form: FormData, lab: boolean, request: Request) {
     read("website") ||
     !["hi", "en"].includes(language) ||
     !/^([a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12})$/i.test(key) ||
-    String(form.get("problem") ?? "").length > 1000 ||
-    (!lab && !problem)
+    (!lab && (!problem || String(form.get("problem") ?? "").length > 1000))
   )
     return fail();
   if (!lab && !["selected", "general", ""].includes(read("context"))) return fail();
   const contextual = form.get("context") === "selected";
   if (
     lab
-      ? !validDate(date) || date > today() || read("reference").length > 100 || read("other").length > 120
+      ? !validDate(date) ||
+        date > today() ||
+        read("reference").length > 100 ||
+        String(form.get("other") ?? "").length > 150 ||
+        form.getAll("department").length !== 1 ||
+        form.getAll("other").length > 1
       : contextual
         ? date || slot
         : !validDate(date) || date < today() || !slots.includes(slot)
@@ -121,7 +128,7 @@ export async function intake(form: FormData, lab: boolean, request: Request) {
     return fail();
   const catalog = await currentCatalog();
   const service = (lab ? catalog.tests : catalog.services).find((o) => o.id === read("department"));
-  if (!service || (lab && service.id === "other" && !read("other"))) return fail();
+  if (!service || (lab && (service.id === "other") !== !!read("other"))) return fail();
   if (!localReview && service.category === "test" && (await hiddenTests()).includes(service.id)) return fail();
   const dept = service.category === "department" ? service.id : null;
   const doctors = catalog.doctors.filter((d) => d.departmentId === dept);
@@ -146,7 +153,6 @@ export async function intake(form: FormData, lab: boolean, request: Request) {
     patient_phone: phone,
     preferred_language: language,
     consent_at: new Date().toISOString(),
-    patient_notes: problem,
     service_id: service.id,
     service_name: service.name,
   };
@@ -161,6 +167,7 @@ export async function intake(form: FormData, lab: boolean, request: Request) {
       }
     : {
         ...common,
+        patient_notes: problem,
         booking_source: "website",
         department_id: dept,
         doctor_id: doctor || null,

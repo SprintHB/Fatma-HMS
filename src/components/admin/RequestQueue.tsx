@@ -94,6 +94,7 @@ export default function RequestQueue({
   const [savingCatalog, setSavingCatalog] = useState(false);
   const [search, setSearch] = useState(initialSearch),
     [status, setStatus] = useState(""),
+    [doctorFilter, setDoctorFilter] = useState(""),
     [service, setService] = useState(""),
     [date, setDate] = useState(""),
     [page, setPage] = useState(1);
@@ -112,7 +113,7 @@ export default function RequestQueue({
     const timer = setTimeout(
       () =>
         Promise.all([
-          requestApi<Data>(queue, "list", { search, status, service, date, page }),
+          requestApi<Data>(queue, "list", { search, status, service, doctor: doctorFilter, date, page }),
           requestApi<Metrics>(queue, "metrics"),
         ])
           .then(([list, m]) => {
@@ -133,7 +134,7 @@ export default function RequestQueue({
       live = false;
       clearTimeout(timer);
     };
-  }, [queue, page, status, service, search, date, refresh]);
+  }, [queue, page, status, service, doctorFilter, search, date, refresh]);
   const options = statuses(lab);
   function filter(v: string) {
     setPage(1);
@@ -218,10 +219,28 @@ export default function RequestQueue({
           <option value="">{lab ? "All tests" : "All services"}</option>
           {data?.options.map((o) => (
             <option key={o.id} value={o.id}>
-              {o.name}
+              {lab && o.id === "other" ? "Custom tests" : o.name}
             </option>
           ))}
         </select>
+        {!lab && (
+          <select
+            className="form-control"
+            aria-label="Doctor"
+            value={doctorFilter}
+            onChange={(e) => {
+              setDoctorFilter(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="">All doctors</option>
+            {data?.doctors.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </select>
+        )}
         <label className="text-xs">
           {lab ? "Test date" : "Preferred date"}
           <input
@@ -274,7 +293,7 @@ export default function RequestQueue({
                   </td>
                   <td>{r.patient_phone}</td>
                   <td>
-                    {r.service_name || r.department_id}
+                    {r.other_test ? "Custom · " + r.other_test : r.service_name || r.department_id}
                     <br />
                     {lab ? (
                       r.test_date
@@ -409,9 +428,7 @@ function Review({
           {r.booking_ref} · {r.preferred_language} · {stamp(r.created_at)} IST
         </p>
         <div className="rounded-xl bg-teal-50 p-4">
-          <strong>
-            {r.service_name || r.department_id} {r.other_test}
-          </strong>
+          <strong>{r.other_test ? "Custom · " + r.other_test : r.service_name || r.department_id}</strong>
           {lab ? (
             <>
               <p>
@@ -435,7 +452,7 @@ function Review({
               </p>
             </>
           )}
-          <p className="mt-2 whitespace-pre-wrap break-words">{r.patient_notes}</p>
+          {r.patient_notes && <p className="mt-2 whitespace-pre-wrap break-words">{r.patient_notes}</p>}
           <p>Consent {stamp(r.consent_at)}</p>
         </div>
         {phone && (

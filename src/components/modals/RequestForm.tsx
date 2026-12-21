@@ -9,15 +9,17 @@ const groups = {
   other: ["Help", "सहायता"],
 };
 function Picker({
+  custom,
   options,
   id,
   select,
   hi,
   label,
 }: {
+  custom?: string;
   options: Option[];
   id: string;
-  select: (id: string) => void;
+  select: (id: string, text?: string) => void;
   hi: boolean;
   label: string;
 }) {
@@ -29,8 +31,18 @@ function Picker({
   const results = options.filter((o) =>
     [o.name, o.hi, o.aliases].join(" ").toLowerCase().includes(search.trim().toLowerCase()),
   );
+  const editable = custom !== undefined;
+  const typed = search.trim();
+  if (editable && typed)
+    results.push({
+      id: "other",
+      category: "other",
+      aliases: "",
+      name: 'Use "' + typed + '"',
+      hi: '"' + typed + '" चुनें',
+    });
   function choose(o: Option) {
-    select(o.id);
+    select(o.id, o.id === "other" ? typed : "");
     setOpen(false);
     setSearch("");
   }
@@ -53,18 +65,23 @@ function Picker({
         aria-activedescendant={open && results[active] ? uid + active : undefined}
         autoComplete="off"
         placeholder={hi ? "खोजें या चुनें" : "Search or choose"}
-        value={open ? search : name(options.find((o) => o.id === id))}
+        maxLength={editable ? 150 : undefined}
+        value={open ? search : custom || name(options.find((o) => o.id === id))}
         onFocus={() => {
+          setSearch(custom || "");
           setActive(0);
           setOpen(true);
         }}
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          if (!open) setSearch(custom || "");
+          setOpen(true);
+        }}
         onBlur={() => {
           setOpen(false);
           setSearch("");
         }}
         onChange={(e) => {
-          select("");
+          select(editable && e.target.value.trim() ? "other" : "", e.target.value);
           setActive(0);
           setSearch(e.target.value);
           setOpen(true);
@@ -82,7 +99,7 @@ function Picker({
               Math.max(0, Math.min(results.length - 1, open ? active + (e.key === "ArrowDown" ? 1 : -1) : 0)),
             );
           }
-          if (open && e.key === "Enter") {
+          if (!e.nativeEvent.isComposing && open && e.key === "Enter") {
             e.preventDefault();
             if (results[active]) choose(results[active]);
           }
@@ -93,7 +110,7 @@ function Picker({
         id={uid + "list"}
         role="listbox"
         aria-label={label}
-        className="absolute inset-x-0 z-30 max-h-56 overflow-auto rounded-xl border bg-white p-2 shadow-xl"
+        className="absolute inset-x-0 z-30 break-words max-h-40 overflow-auto rounded-xl border bg-white p-2 shadow-xl"
       >
         {results.map((o, i) => (
           <div
@@ -107,14 +124,16 @@ function Picker({
               "cursor-pointer rounded-lg p-3 text-sm hover:bg-teal-50 " + (active === i ? "bg-teal-100" : "")
             }
           >
-            {results[i - 1]?.category !== o.category && (
+            {!(editable && o.id === "other") && results[i - 1]?.category !== o.category && (
               <strong className="block text-xs text-teal-800">{groups[o.category][+hi]}</strong>
             )}
             {name(o)}
           </div>
         ))}
         {!results.length &&
-          (hi ? "कोई परिणाम नहीं। अन्य चुनने के लिए खोज हटाएँ।" : "No matches. Clear search to choose Other.")}
+          (hi
+            ? "कोई परिणाम नहीं। अन्य चुनने के लिए खोज हटाएँ।"
+            : "No matches. Clear search to choose Other.")}
       </div>
     </div>
   );
@@ -143,6 +162,16 @@ export default function RequestForm({
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(0),
     [ref, setRef] = useState("");
+  const [invalid, setInvalid] = useState("");
+  const hint = (field: string, en: string, hindi: string) =>
+    invalid === field && (
+      <span role="alert" className="block text-sm text-red-800">
+        {t(en, hindi)}
+      </span>
+    );
+  const [custom, setCustom] = useState("");
+  const simulated = ref === "FH-LOCAL-REVIEW";
+  const [preference, setPreference] = useState("");
   const key = useRef("");
   const t = (en: string, hindi: string) => (hi ? hindi : en);
   useEffect(() => {
@@ -187,12 +216,29 @@ export default function RequestForm({
       !String(data.get("name")).trim() ||
       (!lab && !problem.trim()) ||
       (!lab && !context && doctors.length && !doctor) ||
-      (lab && service === "other" && !String(data.get("other")).trim())
+      (lab && service === "other" && !custom.trim())
     ) {
       setError(400);
-      form.querySelector<HTMLElement>(!chosen ? '[role="combobox"]' : ":invalid")?.focus();
+      const bad = form.querySelector<HTMLInputElement>(":invalid");
+      const field = !chosen
+        ? "service"
+        : !String(data.get("name")).trim()
+          ? "name"
+          : !mobile(String(data.get("phone")))
+            ? "phone"
+            : !lab && !problem.trim()
+              ? "problem"
+              : bad?.name || "";
+      setInvalid(field);
+      form
+        .querySelector<HTMLElement>(
+          field === "service" ? '[role="combobox"]' : field ? '[name="' + field + '"]' : ":invalid",
+        )
+        ?.focus();
       return;
     }
+    if (lab && service === "other") data.set("other", custom.trim());
+    if (!lab && !context) setPreference(data.get("date") + " · " + data.get("time"));
     key.current ||= crypto.randomUUID();
     for (const [k, v] of Object.entries({
       source: lab ? "LabReport" : "Appointment",
@@ -205,6 +251,7 @@ export default function RequestForm({
       submission: key.current,
     }))
       data.set(k, v);
+    setInvalid("");
     setBusy(true);
     setError(0);
     try {
@@ -219,20 +266,29 @@ export default function RequestForm({
     }
   }
   const picker = (
-    <Picker
-      options={options}
-      select={(v) => {
-        setService(v);
-        setDoctor("");
-      }}
-      hi={hi}
-      id={service}
-      label={
-        lab
-          ? t("Type of test", "जाँच का प्रकार")
-          : t("Department, speciality or facility", "विभाग, विशेषज्ञता या सुविधा")
-      }
-    />
+    <div>
+      <Picker
+        options={lab ? options.filter((o) => o.id !== "other") : options}
+        custom={lab ? custom : undefined}
+        select={(v, text) => {
+          setCustom(text || "");
+          setService(v);
+          setDoctor("");
+        }}
+        hi={hi}
+        id={service}
+        label={
+          lab
+            ? t("Type of test", "जाँच का प्रकार")
+            : t("Department, speciality or facility", "विभाग, विशेषज्ञता या सुविधा")
+        }
+      />
+      {hint(
+        "service",
+        lab ? "Enter a test name" : "Choose a service",
+        lab ? "जाँच का नाम भरें" : "सेवा चुनें",
+      )}
+    </div>
   );
   return (
     <section lang={hi ? "hi" : "en"} className="text-slate-900">
@@ -254,16 +310,36 @@ export default function RequestForm({
           </button>
         ))}
       </div>
+      {lab && (
+        <p className="text-xs font-bold tracking-widest text-teal-800">
+          {t("DIAGNOSTIC SERVICES", "जाँच सेवाएँ")}
+        </p>
+      )}
       <h2 id="modal-heading" className="text-2xl font-bold">
-        {lab ? t("Lab report request", "लैब रिपोर्ट का अनुरोध") : t("Book an appointment", "अपॉइंटमेंट लें")}
+        {lab ? t("Request lab report", "लैब रिपोर्ट का अनुरोध") : t("Book an appointment", "अपॉइंटमेंट लें")}
       </h2>
       {ref ? (
         <div role="status" className="mt-5 space-y-4 rounded-xl bg-teal-50 p-5">
           <strong>
-            {ref === "FH-LOCAL-REVIEW" ? t("Development preview", "विकास पूर्वावलोकन") : t("Request received", "अनुरोध प्राप्त हुआ")} · {ref}
+            ✓{" "}
+            {simulated
+              ? t("Development preview", "विकास पूर्वावलोकन")
+              : lab
+                ? t("Lab report request submitted successfully", "लैब रिपोर्ट का अनुरोध सफलतापूर्वक जमा हुआ")
+                : t("Appointment request submitted successfully", "अपॉइंटमेंट का अनुरोध सफलतापूर्वक जमा हुआ")}
+            <span className="block">{ref}</span>
           </strong>
+          {!lab && chosen && (
+            <p>
+              {t(chosen.name, chosen.hi)}
+              <br />
+              {profile?.name}
+              <br />
+              {preference}
+            </p>
+          )}
           <p>
-            {ref === "FH-LOCAL-REVIEW" ? t("No request was sent or saved.", "कोई अनुरोध भेजा या सहेजा नहीं गया।") : lab
+            {simulated ? t("No request was sent or saved.", "कोई अनुरोध भेजा या सहेजा नहीं गया।") : lab
               ? t(
                   "Our team will verify your request before contacting you.",
                   "हमारी टीम संपर्क करने से पहले आपके अनुरोध की जाँच करेगी।",
@@ -275,7 +351,7 @@ export default function RequestForm({
           </p>
           {onClose && (
             <button className="btn-primary" onClick={onClose}>
-              {t("Close", "बंद करें")}
+              {t("Done", "हो गया")}
             </button>
           )}
         </div>
@@ -286,12 +362,12 @@ export default function RequestForm({
             : t("Loading…", "लोड हो रहा है…")}
         </button>
       ) : (
-        <form noValidate onSubmit={submit} className="mt-3 space-y-4">
+        <form onChange={() => setInvalid("")} noValidate onSubmit={submit} className="mt-3 space-y-4">
           <p className="text-sm text-slate-600">
             {lab
               ? t(
-                  "We verify identity and report ownership before release. This form does not grant record access.",
-                  "रिपोर्ट देने से पहले पहचान और रिपोर्ट के स्वामित्व की जाँच होगी। यहाँ रिकॉर्ड नहीं खुलेंगे।",
+                  "Enter your test details. Our team will verify your request and contact you.",
+                  "जाँच का विवरण भरें। हमारी टीम अनुरोध की जाँच कर आपसे संपर्क करेगी।",
                 )
               : t(
                   "Our team will call to confirm your visit. Online requests are not for emergencies.",
@@ -323,6 +399,7 @@ export default function RequestForm({
                   {t("Doctor", "डॉक्टर")}
                   <select
                     className="form-control"
+                    name="doctor"
                     value={doctor}
                     disabled={!doctors.length}
                     required={!!doctors.length}
@@ -339,10 +416,12 @@ export default function RequestForm({
                       </option>
                     ))}
                   </select>
+                  {hint("doctor", "Choose a doctor", "डॉक्टर चुनें")}
                 </label>
                 <label className="form-label">
                   {t("Preferred date", "पसंदीदा तारीख")}
                   <input type="date" className="form-control" name="date" min={today()} required />
+                  {hint("date", "Choose today or later", "आज या बाद की तारीख चुनें")}
                 </label>
                 <label className="form-label">
                   {t("Preferred time", "पसंदीदा समय")}
@@ -354,6 +433,7 @@ export default function RequestForm({
                       </option>
                     ))}
                   </select>
+                  {hint("time", "Choose a time", "समय चुनें")}
                 </label>
               </div>
             ))}
@@ -375,6 +455,7 @@ export default function RequestForm({
               ? t("Patient full name as registered", "पंजीकृत पूरा नाम")
               : t("Patient full name", "मरीज़ का पूरा नाम")}
             <input name="name" className="form-control" autoComplete="name" required maxLength={120} />
+            {hint("name", "Enter your name", "अपना नाम भरें")}
           </label>
           <label className="form-label">
             {lab ? t("WhatsApp mobile number", "व्हाट्सऐप मोबाइल नंबर") : t("Mobile number", "मोबाइल नंबर")}
@@ -386,49 +467,44 @@ export default function RequestForm({
               maxLength={20}
               required
             />
+            {hint("phone", "Enter a valid Indian mobile number", "सही भारतीय मोबाइल नंबर भरें")}
           </label>
           {lab && (
             <>
-              <label className="form-label">
-                {t("Date of test", "जाँच की तारीख")}
-                <input className="form-control" type="date" name="date" max={today()} required />
-              </label>
-              {picker}
-              {service === "other" && (
+              <div className="grid gap-4 sm:grid-cols-2">
                 <label className="form-label">
-                  {t("Test name or description", "जाँच का नाम या विवरण")}
-                  <input className="form-control" name="other" maxLength={120} required />
+                  {t("Date of test", "जाँच की तारीख")}
+                  <input className="form-control" type="date" name="date" max={today()} required />
+                  {hint("date", "Choose today or earlier", "आज या पहले की तारीख चुनें")}
                 </label>
-              )}
+                {picker}
+              </div>
               <label className="form-label">
                 {t("Patient ID or receipt (optional)", "मरीज़ आईडी या रसीद (वैकल्पिक)")}
                 <input className="form-control" name="reference" maxLength={100} />
               </label>
             </>
           )}
-          <label className="form-label">
-            {lab
-              ? t("Additional information (optional)", "अतिरिक्त जानकारी (वैकल्पिक)")
-              : t("Problem description", "समस्या का विवरण")}
-            <textarea
-              className="form-control"
-              rows={3}
-              name="problem"
-              required={!lab}
-              value={problem}
-              onChange={(e) => setProblem(e.target.value)}
-              maxLength={1000}
-              placeholder={
-                lab
-                  ? ""
-                  : t(
-                      "Briefly describe your health concern or reason for visiting the hospital.",
-                      "अपनी स्वास्थ्य समस्या या अस्पताल आने का कारण संक्षेप में बताएं।",
-                    )
-              }
-            />
-            <span className="block text-right text-xs">{problem.length}/1000</span>
-          </label>
+          {!lab && (
+            <label className="form-label">
+              {t("Problem description", "समस्या का विवरण")}
+              <textarea
+                className="form-control"
+                rows={3}
+                name="problem"
+                required
+                value={problem}
+                onChange={(e) => setProblem(e.target.value)}
+                maxLength={1000}
+                placeholder={t(
+                  "Briefly describe your health concern or reason for visiting the hospital.",
+                  "अपनी स्वास्थ्य समस्या या अस्पताल आने का कारण संक्षेप में बताएं।",
+                )}
+              />
+              <span className="block text-right text-xs">{problem.length}/1000</span>
+              {hint("problem", "Describe your concern", "समस्या का विवरण भरें")}
+            </label>
+          )}
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" className="mt-1 size-5 shrink-0 accent-teal-700" required name="consent" />
             {t(
@@ -436,6 +512,7 @@ export default function RequestForm({
               "मैं फ़ातमा अस्पताल को इस अनुरोध के लिए मेरी जानकारी का उपयोग कर मुझसे संपर्क करने की सहमति देता/देती हूँ।",
             )}
           </label>
+          {hint("consent", "Consent is required", "सहमति आवश्यक है")}
           {!!error && (
             <p role="alert" className="text-sm text-red-800">
               {error === 429
@@ -466,6 +543,17 @@ export default function RequestForm({
                 ? t("Request lab report", "रिपोर्ट अनुरोध भेजें")
                 : t("Request appointment", "अपॉइंटमेंट का अनुरोध करें")}
           </button>
+          <p className="text-center text-xs text-slate-600">
+            {lab
+              ? t(
+                  "Reports are released only after patient verification.",
+                  "मरीज़ की पहचान की पुष्टि के बाद ही रिपोर्ट दी जाती है।",
+                )
+              : t(
+                  "Staff will call to confirm your appointment.",
+                  "कर्मचारी अपॉइंटमेंट की पुष्टि के लिए कॉल करेंगे।",
+                )}
+          </p>
         </form>
       )}
     </section>
