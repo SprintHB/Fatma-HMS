@@ -9,7 +9,7 @@ const quickActions = [
   { title: "Admission Enquiry", description: "We’re here to guide you", icon: ClipboardPlus, action: "admission" as const },
   { title: "Book OPD Appointment", description: "See a specialist", icon: CalendarDays, action: "appointment" as const },
   { title: "Health Packages", description: "Preventive care plans", icon: HeartPulse, href: "#health-packages" },
-  { title: "Online Lab Reports", description: "Access your results", icon: FileText, href: "/patient?tab=reports" },
+  { title: "Online Lab Reports", description: "Request a report", icon: FileText, href: "/patient?tab=reports" },
 ];
 
 export default function HeroSection() {
@@ -31,7 +31,7 @@ export default function HeroSection() {
               {HOSPITAL_CONFIG.tagline}. Expert doctors and thoughtful teams are here for you and your family at every stage of life.
             </p>
             <div style={{ animationDelay: "240ms" }} className="motion-safe:animate-fadeIn mt-5 flex flex-col gap-3 sm:mt-8 sm:flex-row">
-              <a href="#open-appointment" className="btn-primary" onClick={(event) => { event.preventDefault(); openModal("appointment"); }}>Book an appointment <ArrowRight size={17} /></a>
+              <a href="#open-appointment" className="btn-primary" onClick={(event) => { event.preventDefault(); openModal("appointment",undefined,undefined,"hero"); }}>Book an appointment <ArrowRight size={17} /></a>
               <a href="#about" className="btn-secondary">Our Story <ArrowDown size={16} aria-hidden="true" /></a>
             </div>
             <div className="mt-5 flex items-center gap-3 border-t border-slate-200 pt-4 sm:mt-6 sm:gap-4">
@@ -51,7 +51,7 @@ export default function HeroSection() {
             return href ? (
               <a key={title} href={href} className="group quick-action">{content}</a>
             ) : (
-              <a key={title} href={`#open-${action}`} onClick={(event) => { event.preventDefault(); if (action) openModal(action); }} className="group quick-action">{content}</a>
+              <a key={title} href={`#open-${action}`} onClick={(event) => { event.preventDefault(); if (action) openModal(action,undefined,undefined,"hero"); }} className="group quick-action">{content}</a>
             );
           })}
         </div>

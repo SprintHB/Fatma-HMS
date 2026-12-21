@@ -101,7 +101,13 @@ for (const [table, rows] of [
   ["career_openings", careerRows],
   ["blogs", blogRows],
 ]) {
-  const result = await supabaseAdmin.from(table).upsert(rows, { onConflict: "id" });
+  const catalogOnly = process.argv.includes("--booking-catalog");
+  if (catalogOnly && !["departments","doctors"].includes(table)) continue;
+  if (process.argv.includes("--dry-run")) {
+    console.log(table, rows.length, rows.map(row=>row.id).join(", "));
+    continue;
+  }
+  const result = await supabaseAdmin.from(table).upsert(rows, { onConflict: "id", ignoreDuplicates:catalogOnly });
   assertNoError(result, table);
-  console.log(`Upserted ${rows.length} ${table}.`);
+  console.log(`Processed ${rows.length} ${table}.`);
 }

@@ -35,8 +35,9 @@ export default async function TermsPage() {
       <section>
         <h2 className="text-xl font-bold text-slate-900">Appointments and urgent care</h2>
         <p className="mt-3 text-sm leading-7 text-slate-600">
-          Online appointment and enquiry interactions are demonstration
-          interfaces and do not confirm a booking or contact hospital staff.
+          A reference records a request. Staff must confirm the appointment time
+          or verify identity and report ownership before releasing a report.
+          Online requests are unsuitable for emergencies.
           For emergencies, call {HOSPITAL_CONFIG.emergencyDisplay}.
         </p>
       </section>

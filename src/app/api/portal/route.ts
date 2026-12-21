@@ -348,7 +348,7 @@ export async function POST(req: Request) {
             assigned: root ? get("assigned") : self ? "" : a.id,
             dept: root || self ? dept : a.dept,
           };
-          check(self ? kind === "appointments" : can(a, write, entry));
+          check(!self && can(a, write, entry), "Access denied. Use the appointment request form.");
           check(
             !entry.assigned ||
               (await db

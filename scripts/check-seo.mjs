@@ -70,7 +70,10 @@ if (urls.some((u) => u.pathname.startsWith("/blogs/")))
 const admin = await fetch(new URL("/admin", base), { redirect: "manual" });
 assert.equal(admin.status, 307);
 assert.equal(new URL(admin.headers.get("location"), base).pathname, "/admin/login");
-for (const path of ["/admin/login", "/staff", "/patient", "/privacy", "/terms"]) {
+const staff=await fetch(new URL("/staff",base),{redirect:"manual"});
+assert.equal(staff.status,307);
+assert.equal(new URL(staff.headers.get("location"),base).pathname,"/admin/login");
+for (const path of ["/admin/login", "/patient", "/privacy", "/terms"]) {
   if (!paths.has(path))
     assert.match(await read(path), /<meta name="robots" content="noindex/);
 }

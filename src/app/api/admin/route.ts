@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentStaffActor } from "@/lib/adminAuth";
 import {
-  confirmBooking, createBooking, deleteBlog, deleteCareerOpening, deleteEnquiry, deleteEvent, deleteRole, deleteStaffUser,
+  createBooking, deleteBlog, deleteCareerOpening, deleteEnquiry, deleteEvent, deleteRole, deleteStaffUser,
   getDashboardStats, listAccessActivityLogs, listBlogs,
   listBookings, listCareerApplications, listCareerOpenings, listDepartments,
   listDoctors, listEnquiries, listEvents, listPermissions, listRoles, listStaffUsers,
@@ -33,7 +33,6 @@ function requiredGetPermission(moduleName: string) {
 
 function requiredPostPermission(action: string, body: Body) {
   if (action === "booking.create") return "bookings.create";
-  if (action === "booking.update") return body.status === "cancelled" ? "bookings.cancel" : "bookings.confirm";
   if (action === "enquiry.update" || action === "enquiry.status_update" || action === "enquiry.delete") return "enquiries.manage";
   if (action === "staff.role_reassign") return ["users.manage", "roles.manage"];
   if (action.startsWith("staff.")) return "users.manage";
@@ -139,18 +138,6 @@ export async function POST(request: Request) {
         "department_id", "doctor_id", "preferred_date", "preferred_slot", "patient_notes",
         "dpdp_consent", "consent_at",
       ]) as Partial<PatientBooking>, actorId));
-    if (action === "booking.update")
-      return NextResponse.json(await confirmBooking(
-        text(body, "id"),
-        body.status as PatientBooking["status"],
-        {
-          confirmed_date: text(body, "confirmed_date") || undefined,
-          confirmed_slot: text(body, "confirmed_slot") || undefined,
-          staff_remarks: text(body, "staff_remarks") || undefined,
-          revision: Number(body.revision),
-        },
-        actorId,
-      ));
     if (action === "enquiry.status_update")
       return NextResponse.json(await updateEnquiry(text(body, "id"), {
         status: body.status as EnquiryMessage["status"],
@@ -222,6 +209,7 @@ export async function POST(request: Request) {
     }
     return NextResponse.json({ error: "Unknown action." }, { status: 400 });
   } catch (error) {
+    if(action==="booking.create")return NextResponse.json({error:"Check booking details and availability."},{status:409});
     console.error("Admin mutation failed.", error);
     return NextResponse.json({ error: error instanceof Error ? error.message : "Admin action failed." }, { status: 409 });
   }

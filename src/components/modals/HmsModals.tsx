@@ -18,7 +18,7 @@ const loading = () => (
   </p>
 );
 const AppointmentForm = dynamic(
-  () => import("./ModalForms").then((m) => m.AppointmentForm),
+  () => import("./RequestForm"),
   { loading },
 );
 const AdmissionForm = dynamic(
@@ -32,7 +32,7 @@ const FertilityForm = dynamic(
 
 type ModalType = "ivf" | "ivf-preview" | "appointment" | "admission" | null;
 type ModalContextValue = {
-  openModal: (type: Exclude<ModalType, null>, doctorId?: string, packageName?: string) => void;
+  openModal: (type: Exclude<ModalType, null>, doctorId?: string, serviceId?: string, section?: string) => void;
 };
 
 const ModalContext = createContext<ModalContextValue | null>(null);
@@ -48,19 +48,32 @@ type HmsModalsProps = { children: ReactNode };
 export default function HmsModals({ children }: HmsModalsProps) {
   const [activeModal, setActiveModal] = useState<ModalType>(null);
   const [isClosing, setIsClosing] = useState(false);
-  const [selectedPackage, setSelectedPackage] = useState("");
+  const [sourceSection, setSourceSection] = useState("hero");
+  const [selectedService, setSelectedService] = useState("");
   const [selectedDoctor, setSelectedDoctor] = useState("");
   const closeTimer = useRef<number | null>(null);
-  const openModal = (type: Exclude<ModalType, null>, doctorId?: string, packageName?: string) => {
+  const openModal = (type: Exclude<ModalType, null>, doctorId?: string, serviceId?: string, section?: string) => {
     if (closeTimer.current) window.clearTimeout(closeTimer.current);
     closeTimer.current = null;
     setIsClosing(false);
-    setSelectedPackage(packageName ?? "");
+    setSourceSection(
+      section ||
+        (type === "ivf"
+          ? "ivf"
+          : doctorId
+            ? "doctor"
+            : serviceId?.startsWith("package:")
+              ? "packages"
+              : serviceId
+                ? "specialities"
+                : "general"),
+    );
+    setSelectedService(type === "ivf" ? "ivf" : (serviceId ?? ""));
     setSelectedDoctor(doctorId ?? "");
     if (type === "appointment") selectChatTopic(doctorId ? { doctorId } : "opd");
     else if (type === "ivf") selectChatTopic("ivf");
     else selectChatTopic("general");
-    setActiveModal(type);
+    setActiveModal(type === "ivf" ? "appointment" : type);
   };
   // Native hero links retain the requested form if tapped before hydration.
   useEffect(() => {
@@ -111,7 +124,8 @@ export default function HmsModals({ children }: HmsModalsProps) {
         <ModalShell onClose={closeModal} isOpen={!isClosing}>
           {activeModal === "appointment" && (
             <AppointmentForm
-              packageName={selectedPackage}
+              sourceSection={sourceSection}
+              serviceId={selectedService}
               initialDoctor={selectedDoctor}
               onClose={closeModal}
             />

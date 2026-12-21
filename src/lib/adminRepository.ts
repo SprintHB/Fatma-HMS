@@ -1,4 +1,6 @@
 import "server-only";
+import {mobile,slots,today,validDate} from "./requests";
+import {currentCatalog,eligible} from "./requestIntake";
 import { randomBytes, randomUUID } from "node:crypto";
 import { resolveBlogCover } from "@/data/hospitalData";
 
@@ -55,17 +57,35 @@ export async function getDashboardStats() {
   const actor = await requireStaffPermission("dashboard.view");
   const [statsResult, pendingResult, activityResult] = await Promise.all([
     supabaseAdmin.from("v_admin_dashboard_stats").select("*").single(),
-    supabaseAdmin.from("patient_bookings")
-      .select("id,booking_ref,patient_name,patient_phone,department_id,doctor_id,preferred_date,preferred_slot,status,created_at,updated_revision")
-      .eq("status", "pending").order("created_at", { ascending: false }).limit(8),
-    supabaseAdmin.from("activity_logs")
+    actor.permissions.includes("bookings.view")
+      ? supabaseAdmin
+          .from("patient_bookings")
+          .select("id,booking_ref,patient_name,preferred_date,status")
+          .eq("status", "pending")
+          .order("created_at", { ascending: false })
+          .limit(8)
+      : { data: [], error: null },
+    supabaseAdmin
+      .from("activity_logs")
       .select("id,actor_id,module,action,target_table,target_id,metadata,created_at")
-      .order("created_at", { ascending: false }).limit(10),
+      .order("created_at", { ascending: false })
+      .limit(10),
   ]);
+  const stats = assertResult(statsResult) as Record<string, number>;
+  if (!actor.permissions.includes("bookings.view")) {
+    delete stats.pending_confirmations;
+    delete stats.todays_bookings;
+  }
   return {
-    stats: assertResult(statsResult) as Record<string, number>,
-    pendingBookings: assertResult(pendingResult) as unknown as PatientBooking[],
-    recentActivity: assertResult(activityResult),
+    stats,
+    pendingBookings: assertResult(pendingResult),
+    recentActivity: assertResult(activityResult).filter((row) =>
+      row.target_table === "patient_bookings"
+        ? actor.permissions.includes("bookings.view")
+        : row.target_table === "lab_report_requests"
+          ? actor.permissions.includes("labs.view")
+          : true,
+    ),
     actor: { name: actor.staffUser.full_name, role: actor.role.name },
   };
 }
@@ -105,48 +125,39 @@ export async function listBookings(filters: {
 
 export async function createBooking(input: Partial<PatientBooking>, actorId: string) {
   await requireStaffPermission("bookings.create");
+  const phone = mobile(String(input.patient_phone ?? ""));
+  const notes = String(input.patient_notes ?? "").trim();
+  if (
+    !phone ||
+    !notes ||
+    notes.length > 1000 ||
+    !input.patient_name?.trim() ||
+    input.patient_name.length > 120 ||
+    !input.preferred_date ||
+    !validDate(input.preferred_date) ||
+    input.preferred_date < today() ||
+    !slots.includes(input.preferred_slot || "") ||
+    !input.department_id ||
+    !input.doctor_id ||
+    !(await currentCatalog()).doctors.some(
+      (d) => d.id === input.doctor_id && d.departmentId === input.department_id,
+    ) ||
+    !(await eligible(input.department_id, input.doctor_id))
+  )
+    throw new Error("Check appointment details.");
+  input = { ...input, patient_phone: phone, patient_notes: notes };
   const payload = {
     ...input,
     booking_ref: input.booking_ref || `FH-OPD-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
     booking_source: input.booking_source || "front_desk",
     status: input.status || "pending",
     created_by_staff_id: actorId,
+    changed_by: actorId,
   };
-  const saved = assertResult(await supabaseAdmin.from("patient_bookings")
-    .insert(payload).select("id,booking_ref").single()) as { id: string; booking_ref: string };
-  await activity(actorId, "Patient Bookings", "booking.created", "patient_bookings", saved.id, { booking_ref: saved.booking_ref });
+  const saved = assertResult(
+    await supabaseAdmin.from("patient_bookings").insert(payload).select("id,booking_ref").single(),
+  ) as { id: string; booking_ref: string };
   return saved;
-}
-
-export async function createPublicBooking(input: Partial<PatientBooking>) {
-  const saved = assertResult(await supabaseAdmin.from("patient_bookings").insert({
-    ...input,
-    booking_source: "website",
-    status: "pending",
-    booking_ref: `FH-OPD-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
-  }).select("booking_ref").single()) as { booking_ref: string };
-  return saved.booking_ref;
-}
-
-export async function confirmBooking(id: string, status: PatientBooking["status"], input: {
-  confirmed_date?: string; confirmed_slot?: string; staff_remarks?: string; revision: number;
-}, actorId: string) {
-  const permission = status === "cancelled" ? "bookings.cancel" : "bookings.confirm";
-  await requireStaffPermission(permission);
-  const result = await supabaseAdmin.from("patient_bookings").update({
-    status,
-    confirmed_date: input.confirmed_date ?? null,
-    confirmed_slot: input.confirmed_slot ?? null,
-    staff_remarks: input.staff_remarks ?? "",
-    confirmed_by_staff_id: actorId,
-    confirmed_at: status === "pending" ? null : new Date().toISOString(),
-    updated_revision: input.revision + 1,
-  }).eq("id", id).eq("updated_revision", input.revision)
-    .select("id,status,updated_revision").maybeSingle();
-  if (result.error) throw new Error(result.error.message);
-  if (!result.data) throw new Error("Booking was changed by another user. Refresh and retry.");
-  await activity(actorId, "Patient Bookings", `booking.${status}`, "patient_bookings", id, { status });
-  return result.data;
 }
 
 const ENQUIRY_STATUSES = new Set<EnquiryStatus>(["new", "contacted", "in_progress", "resolved", "spam"]);

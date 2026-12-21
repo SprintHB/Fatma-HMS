@@ -9,7 +9,16 @@ export async function portalFixture() {
   const writes = [];
   const secret = randomBytes(24).toString("hex");
   const user = { id: crypto.randomUUID(), email: "test@example.invalid" };
-  const fixture = { writes, bookingEnabled: true, failInsert: false, permissions: ["users.manage"] };
+  const requests = [],
+    staffId = crypto.randomUUID();
+  const fixture = {
+    requests,
+    staffId,
+    writes,
+    bookingEnabled: true,
+    failInsert: false,
+    permissions: ["users.manage"],
+  };
   const server = createServer(async (req, res) => {
     const { pathname, searchParams: query } = new URL(req.url, "http://localhost");
     const reply = (data, status = 200) => {
@@ -21,27 +30,104 @@ export async function portalFixture() {
     const body = raw && JSON.parse(raw);
     if (pathname === "/auth/v1/token" && body.email === user.email && body.password === secret)
       return reply({ user, access_token: secret, refresh_token: secret, token_type: "bearer", expires_in: 3600 });
-    if (pathname === "/auth/v1/user" && req.headers.authorization === "Bearer " + secret)
-      return reply(user);
+    if (pathname === "/auth/v1/user" && req.headers.authorization === "Bearer " + secret) return reply(user);
     if (req.headers.apikey !== secret) return reply({}, 401);
-    if (pathname === "/rest/v1/staff_users" && query.get("auth_user_id") === "eq." + user.id && query.get("is_active") === "eq.true")
-      return reply([{ full_name: "Fixture Admin", roles: { name: "Test role",
-        role_permissions: fixture.permissions.map(code => ({ permissions: { code } })) } }]);
+    if (
+      pathname === "/rest/v1/staff_users" &&
+      query.get("auth_user_id") === "eq." + user.id &&
+      query.get("is_active") === "eq.true"
+    )
+      return reply([
+        {
+          id: staffId,
+          full_name: "Fixture Admin",
+          roles: {
+            name: "Test role",
+            role_permissions: fixture.permissions.map((code) => ({ permissions: { code } })),
+          },
+        },
+      ]);
+    if (pathname === "/rest/v1/staff_users") return reply([{ id: staffId, full_name: "Fixture Admin" }]);
+    if (pathname === "/rest/v1/v_admin_dashboard_stats") return reply({pending_confirmations:1,todays_bookings:1,unread_enquiries:0});
+    if (pathname === "/rest/v1/activity_logs") return reply([]);
+    if (
+      ["/rest/v1/lab_report_requests", "/rest/v1/patient_bookings"].includes(pathname) &&
+      req.method !== "POST"
+    ) {
+      let rows = requests.filter((r) => r.path === pathname);
+      for (const [k, v] of query) {
+        if (v.startsWith("eq.")) rows = rows.filter((r) => String(r[k]) === v.slice(3));
+        if(v.startsWith("in.("))rows=rows.filter(r=>v.slice(4,-1).split(",").includes(r[k]));
+        if(v.startsWith("not.in.("))rows=rows.filter(r=>!v.slice(8,-1).split(",").includes(r[k]));
+        if (k === "or")
+          rows = rows.filter((r) =>
+            v
+              .slice(1, -1)
+              .split(",")
+              .some((c) => {
+                const [field, , term] = c.split(".");
+                return String(r[field] || "")
+                  .toLowerCase()
+                  .includes(term.replaceAll("%", "").toLowerCase());
+              }),
+          );
+      }
+      if (req.method === "PATCH")
+        for (const r of rows) Object.assign(r, body, { updated_revision: r.updated_revision + 1 });
+      res.setHeader("content-range", "*/" + rows.length);
+      const offset = Number(query.get("offset"));
+      return reply(rows.slice(offset, offset + Number(query.get("limit") || 100)));
+    }
+    if (pathname === "/rest/v1/diagnostic_visibility") {
+      if (req.method === "POST") {
+        fixture.hidden = body.visible ? [] : [{ test_id: body.test_id }];
+        return reply(body, 201);
+      }
+      return reply(fixture.hidden || []);
+    }
     if (pathname === "/rest/v1/departments") {
-      const available = query.get("id") === "eq.nephrology" &&
-        (!query.has("is_active") || (query.get("is_active") === "eq.true" && query.get("is_bookable") === "eq.true"));
+      if (!query.has("id"))
+        return reply([{ id: "nephrology" }, { id: "general-surgery-urology" }, { id: "obstetrics-gynaecology" }]);
+      const available =
+        query.get("id") === "eq.nephrology" &&
+        (!query.has("is_active") ||
+          (query.get("is_active") === "eq.true" && query.get("is_bookable") === "eq.true"));
       return reply(available ? [{ id: "nephrology" }] : []);
     }
     if (pathname === "/rest/v1/doctors") {
-      const available = fixture.bookingEnabled && query.get("id") === "eq.dr-manoj-gupta" &&
-        query.get("department_id") === "eq.nephrology" && query.get("is_active") === "eq.true" &&
+      if (!query.has("id"))
+        return reply([
+          { id: "dr-manoj-gupta", department_id: "nephrology" },
+          { id: "dr-md-tanweer-alam", department_id: "general-surgery-urology" },
+          { id: "dr-nikhat-fatma", department_id: "obstetrics-gynaecology" },
+        ]);
+      const available =
+        fixture.bookingEnabled &&
+        query.get("id") === "eq.dr-manoj-gupta" &&
+        query.get("department_id") === "eq.nephrology" &&
+        query.get("is_active") === "eq.true" &&
         query.get("online_booking_enabled") === "eq.true";
       return reply(available ? [{ id: "dr-manoj-gupta" }] : []);
     }
-    if (req.method === "POST" && ["/rest/v1/patient_bookings", "/rest/v1/enquiry_messages"].includes(pathname)) {
+    if (
+      req.method === "POST" &&
+      ["/rest/v1/lab_report_requests", "/rest/v1/patient_bookings", "/rest/v1/enquiry_messages"].includes(pathname)
+    ) {
       if (fixture.failInsert) return reply({ message: "Simulated storage failure" }, 503);
+      if (body.submission_id) {
+        if (requests.some((r) => r.submission_id === body.submission_id))
+          return reply({ code: "23505", message: "Duplicate" }, 409);
+        requests.push({
+          ...body,
+          id: crypto.randomUUID(),
+          path: pathname,
+          updated_revision: 0,
+          staff_remarks: "",
+          created_at: new Date().toISOString(),
+        });
+      }
       writes.push({ pathname, body });
-      const field = pathname.endsWith("patient_bookings") ? "booking_ref" : "reference_code";
+      const field = !pathname.endsWith("enquiry_messages") ? "booking_ref" : "reference_code";
       return reply({ [field]: body[field] }, 201);
     }
     reply({}, 404);

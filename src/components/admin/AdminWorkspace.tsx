@@ -1,5 +1,7 @@
 "use client";
 
+import {slots} from "@/lib/requests";
+import RequestQueue,{requestApi} from "./RequestQueue";
 import dynamic from "next/dynamic";
 import EnquiriesConsole from "./EnquiriesConsole";
 import RolesPermissionsConsole from "./RolesPermissionsConsole";
@@ -20,7 +22,6 @@ import {
   ChevronDown,
   ChevronRight,
   ClipboardList,
-  Clock,
   ExternalLink,
   Inbox,
   KeyRound,
@@ -53,7 +54,7 @@ import type {
 const CampaignEditor = dynamic(() => import("./CampaignEditor"));
 const IvfEditor = dynamic(() => import("./IvfEditor"));
 
-type Tab = "ayushman" | "ivf" | "dashboard" | "enquiries" | "access" | "bookings" | "announcements" | "blogs";
+type Tab = "lab-reports" | "ayushman" | "ivf" | "dashboard" | "enquiries" | "access" | "bookings" | "announcements" | "blogs";
 type Sub = "users" | "roles" | "career" | "applications" | "events";
 type MutationField = {
   name: string;
@@ -68,6 +69,7 @@ const nav: { id: Tab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
   { id: "enquiries", label: "Enquiry Msg", icon: ClipboardList },
   { id: "access", label: "Access Management", icon: ShieldCheck },
+  { id: "lab-reports", label:"Lab Report Requests", icon:ClipboardList },
   { id: "bookings", label: "Patient Bookings", icon: CalendarDays },
   { id: "announcements", label: "Announcements", icon: BriefcaseBusiness },
   { id: "ayushman", label: "Ayushman Bharat", icon: ClipboardList },
@@ -81,12 +83,14 @@ const permissionForTab: Record<Tab, string> = {
   dashboard: "dashboard.view",
   enquiries: "enquiries.view",
   access: "users.manage",
+  "lab-reports":"labs.view",
   bookings: "bookings.view",
   announcements: "careers.manage",
   blogs: "blogs.manage",
 };
 
 function canSeeTab(tab: Tab, permissions: string[]) {
+  if (tab==="bookings"&&permissions.includes("bookings.assigned")||tab==="lab-reports"&&permissions.includes("labs.assigned"))return true;
   if (tab === "access") return permissions.includes("users.manage") || permissions.includes("roles.manage");
   if (tab === "announcements") {
     return (
@@ -111,6 +115,7 @@ function defaultSub(tab: Tab, permissions: string[]): Sub {
 function inferSearchTab(query: string, permissions: string[], currentTab: Tab): Tab {
   const q = query.trim().toLowerCase();
   if (!q) return currentTab;
+  if (/(lab|report)/.test(q) && canSeeTab("lab-reports",permissions)) return "lab-reports";
   if (/(staff|user|role|admin|access|permission)/.test(q) && canSeeTab("access", permissions)) return "access";
   if (/(enquir|callback|contact|message|feedback|lead)/.test(q) && canSeeTab("enquiries", permissions)) return "enquiries";
   if (/(blog|article|post)/.test(q) && canSeeTab("blogs", permissions)) return "blogs";
@@ -144,7 +149,7 @@ export default function AdminWorkspace({
   currentStaffId?: string;
 }) {
   const router = useRouter();
-  const isKnownRequestedTab = ["dashboard", "enquiries", "access", "bookings", "announcements", "blogs", "ayushman", "ivf"].includes(initialTab);
+  const isKnownRequestedTab = ["lab-reports","dashboard", "enquiries", "access", "bookings", "announcements", "blogs", "ayushman", "ivf"].includes(initialTab);
   const requestedTab = (isKnownRequestedTab ? initialTab : "dashboard") as Tab;
   const tabAllowed = canSeeTab(requestedTab, permissions);
   const selectedTab = tabAllowed
@@ -281,14 +286,8 @@ export default function AdminWorkspace({
       setDataError("");
       try {
         if (tab === "dashboard") {
-          const [bookingResponse, statsResponse] = await Promise.all([
-            fetch("/api/admin?module=bookings&status=pending&pageSize=8"),
-            fetch("/api/admin?module=dashboard"),
-          ]);
-          setBookings((await responseJson<{ items: PatientBooking[] }>(bookingResponse)).items || []);
-          const dashboard = await responseJson<{ stats: Record<string, number>; recentActivity: ActivityLog[] }>(
-            statsResponse,
-          );
+          const dashboard = await responseJson<{ stats: Record<string, number>; recentActivity: ActivityLog[];pendingBookings:PatientBooking[] }>(await fetch("/api/admin?module=dashboard"));
+          setBookings(dashboard.pendingBookings||[]);
           setStats(dashboard.stats);
           setRecentActivity(dashboard.recentActivity || []);
         }
@@ -345,18 +344,9 @@ export default function AdminWorkspace({
           setStaff(staffData);
           setAccessLogs(logData);
         }
-        if (tab === "bookings") {
-          const [bookingResponse, departmentResponse, doctorResponse] = await Promise.all([
-            fetch(`/api/admin?module=bookings&search=${encodeURIComponent(search)}&pageSize=20`),
-            fetch("/api/admin?module=departments"),
-            fetch("/api/admin?module=doctors"),
-          ]);
-          const [bookingData, departmentData, doctorData] = await Promise.all([
-            responseJson<{ items: PatientBooking[] }>(bookingResponse),
-            responseJson<Department[]>(departmentResponse),
-            responseJson<Doctor[]>(doctorResponse),
-          ]);
-          setBookings(bookingData.items || []);
+        if(tab==="bookings"&&permissions.includes("bookings.create")&&permissions.includes("bookings.view")){
+          const [departmentResponse,doctorResponse]=await Promise.all([fetch("/api/admin?module=departments"),fetch("/api/admin?module=doctors")]);
+          const departmentData=await responseJson<Department[]>(departmentResponse),doctorData=await responseJson<Doctor[]>(doctorResponse);
           setDepartments(departmentData);
           setDoctors(doctorData);
         }
@@ -412,7 +402,7 @@ export default function AdminWorkspace({
       setEnquiryPage(1);
     }
     const url = new URL(window.location.href);
-    url.searchParams.set("tab", next);
+    url.searchParams.set("tab", next);url.searchParams.delete("status");
     if (options?.sub) {
       url.searchParams.set("sub", options.sub);
     } else if (next === "access") {
@@ -464,11 +454,30 @@ export default function AdminWorkspace({
       : nav.find(n => n.id === tab)?.label || "Dashboard";
   const displayStaffName = staffName || "Fatma Hospital Admin";
   const displayRoleName = roleName || "Super Admin";
-  const pendingCount = stats?.pending_confirmations ?? 0;
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  useEffect(() => {
+    let active = true;
+    async function update() {
+      const metrics = await Promise.all(["bookings", "labs"].map(queue =>
+        canSeeTab(queue === "labs" ? "lab-reports" : "bookings", permissions)
+          ? requestApi<Record<string, number>>(queue, "metrics").catch(() => ({}))
+          : {},
+      ));
+      if (active) setCounts(Object.assign({}, ...metrics));
+    }
+    void update();
+    const timer = setInterval(update, 60000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [permissions, refreshVersion, tab]);
+  const pendingCount = counts.pending ?? 0;
   const unreadEnquiries = stats?.unread_enquiries ?? 0;
-  const unreadTotal = pendingCount + unreadEnquiries;
+  const unreadTotal = pendingCount + unreadEnquiries+(counts.new||0);
 
   const quickJumpTargets: { tab: Tab; sub?: Sub; label: string; hint: string }[] = [
+    ...(canSeeTab("lab-reports",permissions)?[{tab:"lab-reports" as Tab,label:"Search Lab Report Requests",hint:"Filter requests by name, phone, test or reference"}]:[]),
     ...(canSeeTab("bookings", permissions)
       ? [{ tab: "bookings" as Tab, label: "Search Patient Bookings", hint: "Filter appointments by name, phone, or ref" }]
       : []),
@@ -530,7 +539,7 @@ export default function AdminWorkspace({
                         if (tab !== "access") navigate("access");
                         return;
                       }
-                      setAccessMenuExpanded(value => !value);
+                      setAccessMenuExpanded((value) => !value);
                     }}
                     className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-colors ${
                       tab === "access"
@@ -643,7 +652,7 @@ export default function AdminWorkspace({
               <button
                 type="button"
                 aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-                onClick={() => setSidebarCollapsed(value => !value)}
+                onClick={() => setSidebarCollapsed((value) => !value)}
                 className="hidden rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-[#0F172A] md:inline-flex"
               >
                 {sidebarCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
@@ -672,7 +681,7 @@ export default function AdminWorkspace({
                   type="search"
                   value={search}
                   onFocus={() => setSearchFocused(true)}
-                  onChange={e => {
+                  onChange={(e) => {
                     setSearch(e.target.value);
                     setEnquiryPage(1);
                   }}
@@ -686,7 +695,7 @@ export default function AdminWorkspace({
                   <p className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                     Search &ldquo;{search.trim()}&rdquo; in
                   </p>
-                  {quickJumpTargets.map(target => (
+                  {quickJumpTargets.map((target) => (
                     <button
                       key={`${target.tab}-${target.sub ?? "default"}`}
                       type="button"
@@ -710,7 +719,7 @@ export default function AdminWorkspace({
                   type="button"
                   aria-label={`Notifications${unreadTotal > 0 ? ` (${unreadTotal} pending items)` : ""}`}
                   aria-expanded={bellOpen}
-                  onClick={() => setBellOpen(value => !value)}
+                  onClick={() => setBellOpen((value) => !value)}
                   className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-[#0F172A]"
                 >
                   <Bell size={17} aria-hidden="true" />
@@ -732,10 +741,15 @@ export default function AdminWorkspace({
                       </span>
                     </div>
                     <div className="mt-2 space-y-1.5">
+                      {canSeeTab("lab-reports", permissions) && (
+                        <a className="block p-3 text-sm" href="?tab=lab-reports&status=new">
+                          New lab requests · {counts.new ?? "—"}
+                        </a>
+                      )}
                       {canSeeTab("bookings", permissions) && (
                         <button
                           type="button"
-                          onClick={() => navigate("bookings")}
+                          onClick={() => location.assign("?tab=bookings&status=pending")}
                           className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm transition-colors hover:bg-slate-50"
                         >
                           <span className="font-medium text-[#0F172A]">Pending Confirmations</span>
@@ -829,17 +843,13 @@ export default function AdminWorkspace({
           {tab !== "enquiries" && tab !== "access" && (
             <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#0F766E]">
-                  Admin / {title}
-                </p>
-                <h1 className="mt-1 font-display text-2xl font-extrabold text-[#0F172A] sm:text-3xl">
-                  {title}
-                </h1>
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#0F766E]">Admin / {title}</p>
+                <h1 className="mt-1 font-display text-2xl font-extrabold text-[#0F172A] sm:text-3xl">{title}</h1>
               </div>
               {tab !== "dashboard" && tab !== "ayushman" && tab !== "ivf" && (
                 <input
                   value={search}
-                  onChange={e => setSearch(e.target.value)}
+                  onChange={(e) => setSearch(e.target.value)}
                   placeholder={`Filter ${title.toLowerCase()}...`}
                   className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#0F766E] focus:outline-none md:hidden"
                 />
@@ -861,12 +871,12 @@ export default function AdminWorkspace({
           {tab === "dashboard" && (
             <Dashboard
               bookings={bookings}
-              stats={stats}
+              stats={{ ...stats, ...counts }}
               recentActivity={recentActivity}
               staffName={displayStaffName}
               roleName={displayRoleName}
               permissions={permissions}
-              onNavigate={next => navigate(next)}
+              onNavigate={(next) => navigate(next)}
             />
           )}
           {tab === "enquiries" && permissions.includes("enquiries.view") && (
@@ -881,33 +891,34 @@ export default function AdminWorkspace({
               departments={departments}
               assignees={assignees}
               canManage={permissions.includes("enquiries.manage")}
-              onSearchChange={value => {
+              onSearchChange={(value) => {
                 setSearch(value);
                 setEnquiryPage(1);
               }}
-              onTypeFilterChange={value => {
+              onTypeFilterChange={(value) => {
                 setEnquiryTypeFilter(value);
                 setEnquiryPage(1);
               }}
-              onStatusFilterChange={value => {
+              onStatusFilterChange={(value) => {
                 setEnquiryStatusFilter(value);
                 setEnquiryPage(1);
               }}
-              onPageChange={nextPage => setEnquiryPage(nextPage)}
-              onRefresh={() => setRefreshVersion(v => v + 1)}
-              onRowUpdated={updated => {
-                setEnquiries(prev => prev.map(item => (item.id === updated.id ? updated : item)));
-                setRefreshVersion(v => v + 1);
+              onPageChange={(nextPage) => setEnquiryPage(nextPage)}
+              onRefresh={() => setRefreshVersion((v) => v + 1)}
+              onRowUpdated={(updated) => {
+                setEnquiries((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+                setRefreshVersion((v) => v + 1);
               }}
-              onRowDeleted={deletedId => {
-                setEnquiries(prev => prev.filter(item => item.id !== deletedId));
-                setEnquiryTotal(prev => Math.max(0, prev - 1));
-                setRefreshVersion(v => v + 1);
+              onRowDeleted={(deletedId) => {
+                setEnquiries((prev) => prev.filter((item) => item.id !== deletedId));
+                setEnquiryTotal((prev) => Math.max(0, prev - 1));
+                setRefreshVersion((v) => v + 1);
               }}
             />
           )}
-          {tab === "access" && (permissions.includes("users.manage") || permissions.includes("roles.manage")) && (
-            sub === "roles" && permissions.includes("roles.manage") ? (
+          {tab === "access" &&
+            (permissions.includes("users.manage") || permissions.includes("roles.manage")) &&
+            (sub === "roles" && permissions.includes("roles.manage") ? (
               <RolesPermissionsConsole
                 roles={roles}
                 staff={staff}
@@ -917,8 +928,8 @@ export default function AdminWorkspace({
                 canManageUsers={permissions.includes("users.manage")}
                 currentStaffId={currentStaffId}
                 loading={accessLoading}
-                onAuditScopeChange={scope => setAuditScope(scope)}
-                onRefresh={() => setRefreshVersion(v => v + 1)}
+                onAuditScopeChange={(scope) => setAuditScope(scope)}
+                onRefresh={() => setRefreshVersion((v) => v + 1)}
               />
             ) : sub === "users" && permissions.includes("users.manage") ? (
               <StaffDirectoryConsole
@@ -927,27 +938,37 @@ export default function AdminWorkspace({
                 search={search}
                 currentStaffId={currentStaffId}
                 loading={accessLoading}
-                onSearchChange={value => setSearch(value)}
-                onRefresh={() => setRefreshVersion(v => v + 1)}
+                onSearchChange={(value) => setSearch(value)}
+                onRefresh={() => setRefreshVersion((v) => v + 1)}
               />
             ) : (
               <section className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-950">
                 <p className="font-bold">Access Restricted</p>
                 <p className="mt-1">You do not have permission to view this Access Management section.</p>
               </section>
-            )
-          )}
-          {tab === "bookings" && (
-            <Bookings
-              items={bookings}
-              departments={departments}
-              doctors={doctors}
-              canCreate={permissions.includes("bookings.create")}
-              canConfirm={permissions.includes("bookings.confirm")}
-              canCancel={permissions.includes("bookings.cancel")}
-              onSaved={() => setRefreshVersion(v => v + 1)}
+            ))}
+          {(tab === "bookings" || tab === "lab-reports") && (
+            <RequestQueue
+              key={tab}
+              lab={tab === "lab-reports"}
+              permissions={permissions}
+              initialSearch={search}
+              refresh={refreshVersion}
+              onSaved={() => setRefreshVersion((v) => v + 1)}
             />
           )}
+          {tab === "bookings" &&
+            permissions.includes("bookings.create") &&
+            permissions.includes("bookings.view") && (
+              <details>
+                <summary className="cursor-pointer py-3 font-bold">Create desk booking</summary>
+                <DeskBooking
+                  departments={departments}
+                  doctors={doctors}
+                  onSaved={() => setRefreshVersion((v) => v + 1)}
+                />
+              </details>
+            )}
           {tab === "announcements" && (
             <Announcements
               sub={sub}
@@ -956,7 +977,7 @@ export default function AdminWorkspace({
               applications={applications}
               events={events}
               permissions={permissions}
-              onSaved={() => setRefreshVersion(v => v + 1)}
+              onSaved={() => setRefreshVersion((v) => v + 1)}
             />
           )}
           {tab === "ayushman" && permissions.includes("users.manage") && (
@@ -965,7 +986,7 @@ export default function AdminWorkspace({
           {tab === "ivf" && permissions.includes("cms.ivf") && (
             <IvfEditor canPublish={permissions.includes("cms.publish")} />
           )}
-          {tab === "blogs" && <Blogs items={blogs} onSaved={() => setRefreshVersion(v => v + 1)} />}
+          {tab === "blogs" && <Blogs items={blogs} onSaved={() => setRefreshVersion((v) => v + 1)} />}
         </main>
       </div>
     </div>
@@ -997,22 +1018,6 @@ function Dashboard({
     icon: typeof CalendarDays;
     badgeClass: string;
   }[] = [
-    {
-      label: "Today's Bookings",
-      value: stats?.todays_bookings ?? 0,
-      target: "bookings",
-      helper: "Website & desk requests today",
-      icon: CalendarDays,
-      badgeClass: "bg-teal-50 text-[#0F766E]",
-    },
-    {
-      label: "Pending Confirmations",
-      value: stats?.pending_confirmations ?? bookings.length,
-      target: "bookings",
-      helper: "Awaiting desk confirmation",
-      icon: Clock,
-      badgeClass: "bg-amber-50 text-amber-700",
-    },
     {
       label: "Unread Enquiries",
       value: stats?.unread_enquiries ?? 0,
@@ -1065,7 +1070,7 @@ function Dashboard({
             {permissions.includes("bookings.view") && (
               <Link
                 href="?tab=bookings"
-                onClick={event => {
+                onClick={(event) => {
                   event.preventDefault();
                   onNavigate("bookings");
                 }}
@@ -1078,7 +1083,7 @@ function Dashboard({
             {permissions.includes("enquiries.view") && (
               <Link
                 href="?tab=enquiries"
-                onClick={event => {
+                onClick={(event) => {
                   event.preventDefault();
                   onNavigate("enquiries");
                 }}
@@ -1090,7 +1095,7 @@ function Dashboard({
             {(permissions.includes("users.manage") || permissions.includes("roles.manage")) && (
               <Link
                 href="?tab=access"
-                onClick={event => {
+                onClick={(event) => {
                   event.preventDefault();
                   onNavigate("access");
                 }}
@@ -1104,20 +1109,39 @@ function Dashboard({
       </section>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        {(
+          [
+            ["bookings", "pending", "Pending bookings"],
+            ["bookings", "today", "Confirmed today"],
+            ["lab-reports", "new", "New lab requests"],
+            ["lab-reports", "under_verification", "Pending verification"],
+            ["lab-reports", "ready", "Ready for delivery"],
+          ] as const
+        ).map(
+          ([target, key, text]) =>
+            canSeeTab(target, permissions) && (
+              <a
+                key={key}
+                className="rounded-2xl border bg-white p-5 text-sm font-semibold text-slate-600 hover:border-teal-600"
+                href={"?tab=" + target + "&status=" + key}
+              >
+                {text}
+                <span className="mt-3 block text-3xl font-bold text-teal-800">{stats?.[key] ?? "—"}</span>
+              </a>
+            ),
+        )}
         {cards.map(({ label, value, target, helper, icon: Icon, badgeClass }) => {
           const allowed = canSeeTab(target, permissions);
           return (
             <Link
               key={label}
               href={allowed ? `?tab=${target}` : "?tab=dashboard"}
-              onClick={event => {
+              onClick={(event) => {
                 event.preventDefault();
                 if (allowed) onNavigate(target);
               }}
               className={`group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all ${
-                allowed
-                  ? "cursor-pointer hover:border-[#0F766E]/40 hover:shadow-md"
-                  : "cursor-default opacity-80"
+                allowed ? "cursor-pointer hover:border-[#0F766E]/40 hover:shadow-md" : "cursor-default opacity-80"
               }`}
             >
               <div className="flex items-start justify-between gap-3">
@@ -1134,24 +1158,26 @@ function Dashboard({
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
-            <h2 className="font-display text-base font-bold text-[#0F172A]">Pending Patient Bookings</h2>
-            {permissions.includes("bookings.view") && (
-              <Link
-                href="?tab=bookings"
-                onClick={event => {
-                  event.preventDefault();
-                  onNavigate("bookings");
-                }}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F766E] transition-colors hover:text-[#115E59]"
-              >
-                View all <ArrowRight size={13} aria-hidden="true" />
-              </Link>
-            )}
-          </div>
-          <QuickBookings items={bookings} />
-        </section>
+        {permissions.includes("bookings.view") && (
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+              <h2 className="font-display text-base font-bold text-[#0F172A]">Pending Patient Bookings</h2>
+              {permissions.includes("bookings.view") && (
+                <Link
+                  href="?tab=bookings"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    onNavigate("bookings");
+                  }}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F766E] transition-colors hover:text-[#115E59]"
+                >
+                  View all <ArrowRight size={13} aria-hidden="true" />
+                </Link>
+              )}
+            </div>
+            <QuickBookings items={bookings} />
+          </section>
+        )}
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
@@ -1159,7 +1185,7 @@ function Dashboard({
             {activityTarget !== "dashboard" && (
               <Link
                 href={`?tab=${activityTarget}`}
-                onClick={event => {
+                onClick={(event) => {
                   event.preventDefault();
                   onNavigate(activityTarget);
                 }}
@@ -1171,7 +1197,7 @@ function Dashboard({
           </div>
           <div className="mt-3 divide-y divide-slate-100">
             {recentActivity.length ? (
-              recentActivity.map(item => (
+              recentActivity.map((item) => (
                 <div key={item.id} className="flex items-center justify-between gap-3 py-3 text-sm">
                   <div className="min-w-0">
                     <p className="truncate font-semibold text-[#0F172A]">{item.action}</p>
@@ -1209,7 +1235,7 @@ function QuickBookings({ items }: { items: PatientBooking[] }) {
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-[#0F172A]">{b.patient_name}</p>
               <p className="text-xs text-slate-500">
-                {b.booking_ref} · {b.preferred_date}
+                {b.booking_ref} · {b.preferred_date || "Awaiting schedule"}
               </p>
             </div>
             <span className="shrink-0 rounded-full border border-amber-200/80 bg-amber-50 px-2.5 py-1 text-xs font-bold capitalize text-amber-800">
@@ -1230,102 +1256,47 @@ function QuickBookings({ items }: { items: PatientBooking[] }) {
   );
 }
 
-function Bookings({
-  items,
+function DeskBooking({
   departments,
   doctors,
-  canCreate,
-  canConfirm,
-  canCancel,
   onSaved,
 }: {
-  items: PatientBooking[];
   departments: Department[];
   doctors: Doctor[];
-  canCreate: boolean;
-  canConfirm: boolean;
-  canCancel: boolean;
   onSaved: () => void;
 }) {
-  const allowedStatuses = [
-    ...(canConfirm ? ["pending", "confirmed", "rescheduled", "completed", "no_show"] : []),
-    ...(canCancel ? ["cancelled"] : []),
-  ];
   return (
-    <div className="space-y-4">
-      {canCreate && (
-        <MutationForm
-          action="booking.create"
-          fields={[
-            { name: "patient_name", label: "Patient name", required: true },
-            { name: "patient_phone", label: "Phone", required: true },
-            { name: "patient_email", label: "Email", kind: "email" },
-            { name: "patient_age", label: "Age", kind: "number" },
-            { name: "patient_gender", label: "Gender" },
-            {
-              name: "department_id",
-              label: "Department",
-              kind: "select",
-              required: true,
-              options: departments.map(d => d.id),
-              optionLabels: departments.map(d => ({ value: d.id, label: d.name })),
-            },
-            {
-              name: "doctor_id",
-              label: "Doctor",
-              kind: "select",
-              required: true,
-              options: doctors.map(d => d.id),
-              optionLabels: doctors.map(d => ({ value: d.id, label: d.full_name })),
-            },
-            { name: "preferred_date", label: "Preferred date", kind: "date", required: true },
-            { name: "preferred_slot", label: "Preferred time", required: true },
-            { name: "patient_notes", label: "Patient notes", kind: "textarea" },
-          ]}
-          onSaved={onSaved}
-          submitLabel="Create desk booking"
-        />
-      )}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <Table
-          headers={
-            allowedStatuses.length
-              ? ["Reference", "Patient", "Phone", "Date", "Source", "Status", "Update"]
-              : ["Reference", "Patient", "Phone", "Date", "Source", "Status"]
-          }
-          rows={items.map(b => [
-            b.booking_ref,
-            b.patient_name,
-            b.patient_phone,
-            b.preferred_date,
-            b.booking_source,
-            b.status,
-            ...(allowedStatuses.length
-              ? [
-                  <MutationForm
-                    key={b.id}
-                    action="booking.update"
-                    fixed={{ id: b.id, revision: b.updated_revision ?? 0 }}
-                    fields={[
-                      { name: "status", label: "Status", kind: "select", options: allowedStatuses },
-                      { name: "confirmed_date", label: "Confirmed date", kind: "date" },
-                      { name: "confirmed_slot", label: "Confirmed time", kind: "text" },
-                      { name: "staff_remarks", label: "Staff notes", kind: "text" },
-                    ]}
-                    initial={{
-                      status: allowedStatuses.includes(b.status) ? b.status : allowedStatuses[0],
-                      confirmed_date: b.confirmed_date ?? "",
-                      confirmed_slot: b.confirmed_slot ?? "",
-                      staff_remarks: b.staff_remarks,
-                    }}
-                    onSaved={onSaved}
-                  />,
-                ]
-              : []),
-          ])}
-        />
-      </div>
-    </div>
+    <MutationForm
+      action="booking.create"
+      fields={[
+        { name: "patient_name", label: "Patient name", required: true },
+        { name: "patient_phone", label: "Phone", required: true },
+        { name: "patient_notes", label: "Problem description", kind: "textarea", required: true },
+        { name: "patient_email", label: "Email", kind: "email" },
+        { name: "patient_age", label: "Age", kind: "number" },
+        { name: "patient_gender", label: "Gender" },
+        {
+          name: "department_id",
+          label: "Department",
+          kind: "select",
+          required: true,
+          options: departments.map((d) => d.id),
+          optionLabels: departments.map((d) => ({ value: d.id, label: d.name })),
+        },
+        {
+          name: "doctor_id",
+          label: "Doctor",
+          kind: "select",
+          required: true,
+          options: doctors.map((d) => d.id),
+          optionLabels: doctors.map((d) => ({ value: d.id, label: d.full_name })),
+        },
+        { name: "preferred_date", label: "Preferred date", kind: "date", required: true },
+        { name: "preferred_slot", label: "Preferred time", kind: "select", options: slots, required: true },
+      ]}
+      onSaved={onSaved}
+      submitLabel="Create desk booking"
+    />
   );
 }
 
@@ -1670,7 +1641,7 @@ function MutationForm({
                     ? JSON.stringify(initial[field.name])
                     : String(initial[field.name])
               }
-              rows={field.kind === "json" ? 4 : 2}
+              maxLength={field.name==="patient_notes"?1000:undefined} rows={field.kind === "json" ? 4 : 3}
               className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-normal text-slate-900"
             />
           ) : field.kind === "checkbox" ? (

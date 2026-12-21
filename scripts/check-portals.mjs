@@ -1,7 +1,8 @@
+import {checkRequests} from "./check-requests.mjs";
 import assert from "node:assert/strict";
 import {spawn,execFileSync} from "node:child_process";
 import {portalFixture} from "./portal-fixture.mjs";
-import {cpSync, mkdirSync, symlinkSync, writeFileSync, mkdtempSync,rmSync} from "node:fs";
+import {existsSync,cpSync, mkdirSync, symlinkSync, writeFileSync, mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {createRequire} from "node:module";
@@ -11,14 +12,14 @@ import {createServer} from "node:net";
 import {once} from "node:events";
 const require=createRequire(import.meta.url);
 const fixture=await portalFixture();
-const root=mkdtempSync(join(tmpdir(),"fatma-test-"));
+const root=mkdtempSync(join(process.platform==="win32"?process.cwd():tmpdir(),".fatma-test-"));
 const env={...process.env,...fixture.env,HMS_DATABASE:"sqlite",HMS_DIR:join(root,".hms"),NEXT_TELEMETRY_DISABLED:"1",NODE_ENV:"production"};
-let server;
+let server,db;
 try {
  // Next inlines public URLs at build time. Build outside the checkout with loopback settings.
  for(const file of ["src","next.config.ts","tsconfig.json","global.d.ts","package.json","postcss.config.js","tailwind.config.ts"])
   cpSync(file,join(root,file),{recursive:true});
- for(const dir of ["node_modules","public"])symlinkSync(join(process.cwd(),dir),join(root,dir),"dir");
+ for(const dir of ["node_modules","public"])symlinkSync(join(process.cwd(),dir),join(root,dir),process.platform==="win32"?"junction":"dir");
  // Exercise the existing SQLite CMS form separately from the Supabase /admin workspace.
  const legacyDir=join(root,"src/app/legacy-admin");
  mkdirSync(legacyDir);
@@ -26,6 +27,12 @@ try {
  import Portal from "@/components/Portal";
  export default async function TestAdmin({searchParams}:{searchParams:Promise<Record<string,string>>}) {
    return <Portal area="admin" query={await searchParams}/>;
+ }`);
+ const legacyStaff=join(root,"src/app/legacy-staff");
+ mkdirSync(legacyStaff);
+ writeFileSync(join(legacyStaff,"page.tsx"),`import Portal from "@/components/Portal";
+ export default async function TestStaff({searchParams}:{searchParams:Promise<Record<string,string>>}) {
+   return <Portal area="staff" query={await searchParams}/>;
  }`);
  execFileSync(process.execPath,[require.resolve("next/dist/bin/next"),"build"],{cwd:root,env,stdio:"inherit"});
 const setup=execFileSync(process.execPath,["scripts/setup-admin.mjs"],{env,encoding:"utf8"});
@@ -60,9 +67,9 @@ async function page(path,cookie=""){
  for(let i=0;i<80;i++){
   try{await fetch(origin+"/admin");break}catch{await new Promise(r=>setTimeout(r,200))}
  }
- const db=new DatabaseSync(join(env.HMS_DIR,"hospital.sqlite"));
+ db=new DatabaseSync(join(env.HMS_DIR,"hospital.sqlite"));
  const slot={date:new Date(Date.now()+86400000).toISOString().slice(0,10),time:"Morning · 9 am – 12 pm"};
- const appointment={source:"Appointment",name:"Test enquiry",phone:"0000000000",department:"nephrology",doctor:"dr-manoj-gupta",consent:"on",...slot};
+ const appointment={source:"Appointment",name:"Test enquiry",phone:"+91 9000000000",language:"hi",problem:"परीक्षण",submission:crypto.randomUUID(),department:"nephrology",doctor:"dr-manoj-gupta",consent:"on",...slot};
  async function submit(fields,expected,requestOrigin=origin){
   const body=new FormData();
   for(const [key,value] of Object.entries(fields))body.set(key,value);
@@ -70,19 +77,20 @@ async function page(path,cookie=""){
   const res=await fetch(origin+"/api/enquiry",{method:"POST",headers:{origin:requestOrigin},body});
   const result=await res.json();
   assert.equal(res.status,expected,result.error);
-  assert.equal(fixture.writes.length,before+Number(expected===200));
-  if(expected!==200)assert.ok(result.error&&!result.id);
+  assert.equal(fixture.writes.length,before+Number(expected===201));
+  if(expected!==201)assert.ok(result.error&&!result.id);
   return result;
  }
- for(const field of ["name","phone","department","doctor","date","time"]){
+ for(const field of ["name","phone","department","doctor","date","time","problem","consent"]){
   const incomplete={...appointment};
   delete incomplete[field];
   await submit(incomplete,400);
  }
  await submit({...appointment,date:"2027-02-30"},400);
  await submit(appointment,403,"https://example.invalid");
- const booking=await submit(appointment,200);
+ const booking=await submit(appointment,201);
  const saved=fixture.writes.at(-1);
+ await submit(appointment,409);
  assert.equal(saved.pathname,"/rest/v1/patient_bookings");
  assert.match(booking.id,/^FH-OPD-[A-F0-9]{8}$/);
  assert.equal(saved.body.booking_ref,booking.id);
@@ -93,31 +101,45 @@ async function page(path,cookie=""){
  assert.equal(saved.body.status,"pending");
  assert.equal(saved.body.booking_source,"website");
  assert.ok(saved.body.dpdp_consent&&saved.body.consent_at);
+ for(const patch of [{problem:" "},{problem:"x".repeat(1001)},{date:"2000-01-01"},{time:"bad"},{doctor:"fake"}])await submit({...appointment,...patch},400);
+ const context={...appointment,context:"selected",date:"",time:"",submission:crypto.randomUUID()};
+ await submit(context,201);
+ assert.equal(fixture.writes.at(-1).body.preferred_date,null);
+ const lab={...appointment,source:"LabReport",date:"2000-01-01",department:"test:sugar",doctor:"",submission:crypto.randomUUID()};
+ await submit({...lab,date:slot.date},400);
+ await submit(lab,201);
+ assert.equal(fixture.writes.at(-1).pathname,"/rest/v1/lab_report_requests");
+ assert.equal(fixture.writes.at(-1).body.patient_phone,"9000000000");
  fixture.failInsert=true;
  await submit(appointment,503);
  fixture.failInsert=false;
+ await checkRequests(origin,fixture);
+ const serviceRequest={...context,doctor:"",phone:"9000000003"};
+ for(const department of ["nephrology","package:basic","test:sugar"])await submit({...serviceRequest,department,submission:crypto.randomUUID()},201);
+ for(const department of ["ivf","ayushman","package:unknown"])await submit({...serviceRequest,department},400);
+ if(process.env.FH_SEO)execFileSync(process.execPath,["scripts/check-seo.mjs",origin],{env,stdio:"inherit"});
  for(const [source,type] of [["Admission","admission"],["Callback","callback"]]){
   const fields={source,name:"Test enquiry",phone:"0000000000"};
   if(source==="Callback")fields.department="nephrology";
-  const {id}=await submit(fields,200);
+  const {id}=await submit(fields,201);
   const record=fixture.writes.at(-1);
   assert.equal(record.pathname,"/rest/v1/enquiry_messages");
-  assert.match(id,/^FH-MSG-[A-F0-9]{8}$/);
+  assert.match(id,/^FH-MSG-\d{8}-[A-F0-9]{4}$/);
   assert.equal(record.body.reference_code,id);
   assert.equal(record.body.enquiry_type,type);
   assert.equal(record.body.department_id,fields.department??null);
  }
  const contactFields={source:"Contact",name:"Test enquiry",mobile:"9000000000",consent:"on",enquiryType:"General Enquiry",message:"Please call"};
  for (const [enquiryType,type] of [
-   ["General Enquiry","general"], ["OPD Appointment","general"], ["Admission Enquiry","admission"],
-   ["Health Packages","health_package"], ["Insurance & TPA","general"], ["Feedback & Suggestions","feedback"],
-   ["HR / Careers","general"], ["Other","general"],
+   ["General Enquiry","general"], ["OPD Appointment","opd_appointment"], ["Admission Enquiry","admission"],
+   ["Health Packages","health_package"], ["Insurance & TPA","insurance_tpa"], ["Feedback & Suggestions","feedback"],
+   ["HR / Careers","hr_careers"], ["Other","others"],
  ]) {
-   await submit({...contactFields,enquiryType},200);
+   await submit({...contactFields,enquiryType},201);
    const record=fixture.writes.at(-1);
    assert.equal(record.pathname,"/rest/v1/enquiry_messages");
    assert.equal(record.body.enquiry_type,type);
-   assert.equal(record.body.message,enquiryType+"\nPlease call");
+   assert.equal(record.body.message,"Please call");
    assert.equal(record.body.dpdp_consent,true);
  }
  for(const invalid of [{consent:""},{consent:"off"},{message:" "},{mobile:"123"},{enquiryType:"Unknown"},
@@ -134,7 +156,7 @@ async function page(path,cookie=""){
  assert.equal((await fetch(origin+"/ayushman-bharat")).status,200);
  assert.match(await page("/sitemap.xml"),/ayushman-bharat/);
  assert.match(await page("/contact"),/<option[^>]*>Ayushman Bharat/);
- await submit({...contactFields,enquiryType:"Ayushman Bharat",utm_source:"google",utm_medium:"private"},200);
+ await submit({...contactFields,enquiryType:"Ayushman Bharat",utm_source:"google",utm_medium:"private"},201);
  assert.equal(fixture.writes.at(-1).body.message,"Ayushman Bharat · utm_source=google");
  assert.equal(fixture.writes.at(-1).body.enquiry_type,"callback");
  campaignRevision.run(JSON.stringify({...campaign,published:false}));
@@ -152,7 +174,7 @@ async function page(path,cookie=""){
  for(const who of ["staff1","patient1","patient2"])await post({action:"account",id:who,role:who==="staff1"?id:"patient",name:who,dept,password:pass,enabled:"on"},admin);
  await post({action:"deleteRole",id},admin,"Reassign");
  for(const area of ["patient","admin","staff"]){
-  const screen=await page(area==="admin"?"/legacy-admin":"/"+area);
+  const screen=await page(area==="admin"?"/legacy-admin":area==="staff"?"/legacy-staff":"/"+area);
   assert.doesNotMatch(screen,/<a\b[^>]*href="\/(?:patient|admin|staff)/);
   if(area==="patient")assert.match(screen,/name="tab" value="reports"/);
   for(const [role,id] of [["patient","patient1"],["staff","staff1"],["admin","admin"]]){
@@ -165,13 +187,14 @@ async function page(path,cookie=""){
  const staff=await login("staff","staff1"),p1=await login("patient","patient1"),p2=await login("patient","patient2");
  assert.doesNotMatch(await page("/legacy-admin",staff),/Save role/);
  await post({action:"role",name:"Denied"},staff,"Access denied");
- await post({action:"create",kind:"appointments",dept,detail:"Appointment test"},p1);
+ await post({action:"create",kind:"appointments",dept,detail:"Appointment test"},p1,"Access denied");
+ await post({action:"create",kind:"appointments",dept,patient:"patient1",detail:"Appointment test"},admin);
  assert.match(await page("/patient?tab=appointments",p1),/Appointment test/);
  assert.doesNotMatch(await page("/patient?tab=appointments",p2),/Appointment test/);
  const entry={action:"create",kind:"opd",patient:"patient1",dept,detail:"OPD-NEPH"};
  await post(entry,admin);
  await post({...entry,detail:"OPD-SURGERY",dept:"general-surgery-urology"},admin);
- const queue=await page("/staff?tab=opd",staff);
+ const queue=await page("/legacy-staff?tab=opd",staff);
  assert.match(queue,/OPD-NEPH/);assert.doesNotMatch(queue,/OPD-SURGERY/);
  const row=db.prepare("SELECT id FROM records WHERE detail='OPD-NEPH'").get();
  await post({action:"update",id:row.id,kind:"opd",status:"Complete"},staff);
@@ -273,9 +296,10 @@ async function page(path,cookie=""){
  assert.match(await page("/sitemap.xml"),/\/ivf<\/loc>/);
  await submit({...enquiry,consent:""},400);
  assert.match(await page("/contact"),/<option[^>]*>IVF &amp; Fertility Consultation/);
- await submit({...contactFields,enquiryType:"IVF & Fertility Consultation",message:""},200);
+ await submit({...contactFields,enquiryType:"IVF & Fertility Consultation",message:""},201);
  assert.equal(fixture.writes.at(-1).body.message,"IVF & Fertility Care");
- await submit(enquiry,200);
+ await submit({...serviceRequest,department:"ivf",submission:crypto.randomUUID()},201);
+ await submit(enquiry,201);
  assert.equal(fixture.writes.at(-1).body.message,"IVF & Fertility Care");
  assert.equal(fixture.writes.at(-1).body.enquiry_type,"callback");
  assert.equal(fixture.writes.at(-1).body.department_id,null);
@@ -391,7 +415,7 @@ async function page(path,cookie=""){
   assert.ok(teamPreview.includes(label),label);
  for(const path of ["/","/doctors"])
   assert.doesNotMatch(await (await fetch(origin+path)).text(),/api\/portraits|Shobha Topno|Talha Salim/);
- await post({action:"create",kind:"appointments",dept,detail:"Historical doctor dr-sumit-kumar"},p1);
+ await post({action:"create",kind:"appointments",dept,patient:"patient1",detail:"Historical doctor dr-sumit-kumar"},admin);
  const doctors=await content("DOCTORS");
  const listed=doctors.filter(d=>d.published);
  assert.equal(listed.length,23);
@@ -405,7 +429,8 @@ async function page(path,cookie=""){
   "dr-shyam-kishor","dr-nishit-anand","dr-nikhil-arya","dr-sp-jha",
   "dr-akhlaqur-rahman","dr-rajeev-kumar","dr-amitabh-chakravarti"
  ].sort());
- assert.equal(listed.filter(d=>!d.image).length,10);
+ const optionalPhotos=["dr-satish-kumar","dr-pradeep-kumar"].filter(id=>existsSync(join(root,"public/images/assets/doctor",id+".webp")));
+ assert.equal(listed.filter(d=>!d.image).length,12-optionalPhotos.length);
  assert.ok(listed.find(d=>d.id==="dr-kumar-sumit" && !d.onlineBooking && !d.image));
  for(const route of ["/","/doctors"]){
   const html=await page(route);
@@ -490,9 +515,9 @@ async function page(path,cookie=""){
  await post({...cms,action:"publish"},admin);
  assert.match(await page("/"),/PreviewOnlyHeading/);
  await post({action:"role",id,name:role.name},admin);
- assert.doesNotMatch(await page("/staff?tab=opd",staff),/OPD-NEPH/);
+ assert.doesNotMatch(await page("/legacy-staff?tab=opd",staff),/OPD-NEPH/);
  await post({action:"account",editing:"yes",id:"staff1",role:"lab",name:"staff1",dept},admin);
- assert.doesNotMatch(await page("/staff",staff),/Sign out/);
+ assert.doesNotMatch(await page("/legacy-staff",staff),/Sign out/);
  await post({action:"deleteRole",id},admin);
  assert.equal(db.prepare("select * from roles where id=?").get(id),undefined);
  const change={area:"admin",action:"password",login:"office@example.test",old:password,password:pass,confirm:pass};
@@ -505,9 +530,10 @@ async function page(path,cookie=""){
  await post({area:"admin",action:"login",id:change.login,password},"","Check your ID");
  const updated=await post({area:"admin",action:"login",id:change.login,password:pass},"","");
  assert.match(await page("/legacy-admin?tab=password",updated),/Administrator login ID/);
- db.close();
+
  console.log("Portal checks passed");
 }finally{
+ db?.close();
  fixture.close();
  if(server?.exitCode===null){server.kill();await once(server,"exit")}
  rmSync(root,{recursive:true,force:true,maxRetries:3});

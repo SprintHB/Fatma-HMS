@@ -995,7 +995,7 @@ export const hospitalFaqs = [
   {
     question: "How can I download my Pathology or Radiology lab reports online?",
     answer:
-      "Choose Lab Reports and sign in to the patient portal to check for reports shared with your account. If the portal is unavailable or your report is missing, contact the hospital.",
+      "Choose Lab Reports and submit a request. Hospital staff will verify your identity and report ownership before release. If you already have a patient account, you can still sign in to view reports shared with you.",
   },
   {
     question: "Does Fatma Hospital accept cashless insurance / TPA?",

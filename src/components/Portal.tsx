@@ -1,3 +1,5 @@
+import RequestForm from "./modals/RequestForm";
+import AppointmentCta from "./about/AppointmentCta";
 import { awardDraft } from "@/lib/awardDraft";
 import { serviceLabels } from "@/lib/doctorServices";
 import { publicOnly } from "@/lib/database";
@@ -65,6 +67,17 @@ export default async function Portal({
   query: Record<string, string>;
 }) {
   const login = loginCopy[area];
+  const a = publicOnly ? null : await current();
+  if (area === "patient" && query.tab === "reports" && a?.role !== "patient") {
+    return (
+      <main className="min-h-screen bg-slate-50 px-3 py-8">
+        <div className="mx-auto max-w-xl rounded-2xl bg-white p-5 shadow-lg sm:p-8">
+          <Link className="mb-5 block font-bold text-teal-800" href="/">← Fatma Hospital</Link>
+          <RequestForm lab />
+        </div>
+      </main>
+    );
+  }
   if (publicOnly) {
     const { HOSPITAL_CONFIG } = await site();
     return (
@@ -78,7 +91,6 @@ export default async function Portal({
       </main>
     );
   }
-  const a = await current();
   const root = a?.role === "root",
     patient = a?.role === "patient";
   const title =
@@ -100,6 +112,7 @@ export default async function Portal({
       <Activity size={27} /> Fatma Hospital
     </Link>
   );
+
   if (!a || area !== (root ? "admin" : patient ? "patient" : "staff"))
     return (
       <main className="workspace grid min-h-screen place-items-center bg-slate-100 p-4">
@@ -476,7 +489,8 @@ export default async function Portal({
           ))}
         {available.includes(kind) && (
           <>
-            {(patient ? kind === "appointments" : can(a, modules[kind][2])) && (
+            {patient&&kind==="appointments"&&<div className="rounded-xl bg-teal-800 p-4"><AppointmentCta/></div>}
+            {!patient && can(a, modules[kind][2]) && (
               <details className="panel mb-5">
                 <summary>
                   + {patient ? "Request appointment" : "Add record"}

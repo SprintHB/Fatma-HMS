@@ -102,7 +102,7 @@ export default function SpecialitiesPage() {
               ))}
             </ul>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <button type="button" onClick={() => openModal("appointment")} className="btn-primary">
+              <button type="button" onClick={() => openModal("appointment",undefined,active.id)} className="btn-primary">
                 Book a consultation <ArrowRight size={16} />
               </button>
               <a href="/doctors" className="btn-secondary">

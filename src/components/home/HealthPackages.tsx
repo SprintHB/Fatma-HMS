@@ -36,7 +36,7 @@ export default function HealthPackages() {
               <ul className="my-5 flex-1 space-y-3">
                 {healthPackage.features.map((feature) => <li key={feature} className="flex gap-2 text-sm text-slate-600"><Check size={17} className="mt-0.5 shrink-0 text-brand-700" />{feature}</li>)}
               </ul>
-              <button type="button" onClick={() => openModal("appointment", undefined, healthPackage.name)} className={healthPackage.featured ? "btn-primary w-full" : "btn-secondary w-full"}>Enquire about package</button>
+              <button type="button" onClick={() => openModal("appointment", undefined, "package:"+healthPackage.id)} className={healthPackage.featured ? "btn-primary w-full" : "btn-secondary w-full"}>Enquire about package</button>
             </article>
           ))}
         </div>

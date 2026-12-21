@@ -205,7 +205,7 @@ export default function CentresOfExcellence() {
             </div>
             <div className="centre-actions mt-4 flex flex-wrap gap-2">
               {!active.enquiryOnly ? (
-                <button type="button" onClick={() => openModal("appointment")} className="btn-primary">Book a consultation <ArrowRight size={16} /></button>
+                <button type="button" onClick={() => openModal("appointment",undefined,active.id)} className="btn-primary">Book a consultation <ArrowRight size={16} /></button>
               ) : (
                 <a href="/contact" className="btn-primary">Contact hospital <ArrowRight size={16} /></a>
               )}

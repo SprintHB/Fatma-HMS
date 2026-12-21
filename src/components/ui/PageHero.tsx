@@ -52,7 +52,7 @@ export default function PageHero({
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             {variant === "contact" ? (
               <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-                <button type="button" onClick={() => openModal("appointment")} className="btn-primary">
+                <button type="button" onClick={() => openModal("appointment",undefined,undefined,"page-hero")} className="btn-primary">
                   <CalendarDays size={17} aria-hidden /> Book OPD Appointment
                 </button>
                 <a href="#enquiry" className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-teal-800 hover:underline">
@@ -76,7 +76,7 @@ export default function PageHero({
             ) : (
               <button
                 type="button"
-                onClick={() => openModal("appointment")}
+                onClick={() => openModal("appointment",undefined,undefined,"page-hero")}
                 className="inline-flex w-fit items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-3 text-sm font-bold text-white shadow-sm transition-all duration-200 hover:bg-teal-800 active:scale-[0.98]"
               >
                 <CalendarDays size={17} />

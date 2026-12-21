@@ -83,7 +83,7 @@ function MegaMenu({
             </a>
           </div>
           <button type="button" onClick={onBook} className="inline-flex shrink-0 items-center gap-1.5 text-xs font-bold text-teal-700 transition-all duration-200 hover:text-teal-800 active:scale-[0.98]">
-            Book Instant OPD <ArrowRight size={14} />
+            Request OPD appointment <ArrowRight size={14} />
           </button>
         </div>
       </div>
@@ -306,7 +306,7 @@ export default function Navbar({ showIvf, showCampaign }: { showIvf: boolean; sh
 
   const openAppointment = () => {
     closeMenu();
-    openModal("appointment");
+    openModal("appointment",undefined,undefined,"navigation");
   };
 
   const isMobileLinkActive = (href: string) => {
@@ -378,7 +378,7 @@ export default function Navbar({ showIvf, showCampaign }: { showIvf: boolean; sh
                   {item.label === "About Us" ? (
                     <AboutMenu item={item} />
                   ) : (
-                    <MegaMenu items={menuItems} onBook={() => openModal("appointment")} />
+                    <MegaMenu items={menuItems} onBook={() => openModal("appointment",undefined,undefined,"navigation")} />
                   )}
                 </div>
               </div>
@@ -416,7 +416,7 @@ export default function Navbar({ showIvf, showCampaign }: { showIvf: boolean; sh
           </Link>
           <PrimaryNavCta
             isAdminAuthenticated={isAdminAuthenticated}
-            onBook={() => openModal("appointment")}
+            onBook={() => openModal("appointment",undefined,undefined,"navigation")}
             className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition-colors sm:inline-flex"
           />
           <button

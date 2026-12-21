@@ -1,6 +1,7 @@
+import { intake, publicOptions } from "@/lib/requestIntake";
 import { NextResponse } from "next/server";
 import { attribution } from "@/lib/ayushman";
-import { createPublicBooking, createPublicCareerApplication, createPublicEnquiry } from "@/lib/adminRepository";
+import { createPublicCareerApplication, createPublicEnquiry } from "@/lib/adminRepository";
 import { publicCampaign } from "@/lib/campaignStore";
 import { contactCategory } from "@/lib/contactEnquiries";
 import { ivfLabel } from "@/lib/ivf";
@@ -9,7 +10,6 @@ import { site } from "@/lib/store";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 const allowedTypes = new Set([
-  "Appointment",
   "Admission",
   "Callback",
   "Contact",
@@ -24,12 +24,10 @@ const allowedTypes = new Set([
 const text = (form: FormData, key: string, max = 500) =>
   String(form.get(key) ?? "").trim().slice(0, max);
 
-const isDateOnly = (value: string) => {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const parsed = new Date(`${value}T00:00:00.000Z`);
-  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
-};
-
+export async function GET(){
+  try { return Response.json(await publicOptions(),{headers:{"Cache-Control":"private, no-store"}}) }
+  catch { return Response.json({error:"Catalog unavailable"},{status:503}) }
+}
 export async function POST(request: Request) {
   if (request.headers.has("x-team-preview") && !localReview) {
     return new Response(null, { status: 403 });
@@ -59,6 +57,13 @@ export async function POST(request: Request) {
   }
 
   const submittedSource = text(form, "source", 40);
+  if (submittedSource === "Appointment" || submittedSource === "LabReport") {
+    try {
+      return await intake(form, submittedSource === "LabReport", request);
+    } catch {
+      return Response.json({ error: "Request unavailable" }, { status: 503 });
+    }
+  }
   const contact = submittedSource === "Contact" ? contactCategory(text(form, "enquiryType", 80)) : undefined;
   const isCallbackContact = !!contact && ["IVFConsultation", "AyushmanBharat"].includes(contact.source);
   if (
@@ -124,60 +129,6 @@ export async function POST(request: Request) {
     }
 
     const departmentId = contact ? "" : text(form, "department", 120);
-    if (source === "Appointment") {
-      const doctorId = text(form, "doctor", 120);
-      const preferredDate = text(form, "date", 20);
-      const preferredSlot = text(form, "time", 80);
-      if (!departmentId || !doctorId || !isDateOnly(preferredDate) || !preferredSlot) {
-        return NextResponse.json({ error: "Select a department, doctor, date and time." }, { status: 400 });
-      }
-      if (localReview) {
-        const { DOCTORS, departments } = await site();
-        return departments.some(d => d.id === departmentId) &&
-          DOCTORS.some(d => d.id === doctorId && d.departmentId === departmentId && d.onlineBooking)
-          ? simulated()
-          : NextResponse.json({ error: "Unavailable appointment." }, { status: 400 });
-      }
-      const [department, doctor] = await Promise.all([
-        supabaseAdmin
-          .from("departments")
-          .select("id")
-          .eq("id", departmentId)
-          .eq("is_active", true)
-          .eq("is_bookable", true)
-          .maybeSingle(),
-        supabaseAdmin
-          .from("doctors")
-          .select("id")
-          .eq("id", doctorId)
-          .eq("department_id", departmentId)
-          .eq("is_active", true)
-          .eq("online_booking_enabled", true)
-          .maybeSingle(),
-      ]);
-      if (department.error) throw new Error(department.error.message);
-      if (doctor.error) throw new Error(doctor.error.message);
-      if (!department.data || !doctor.data) {
-        return NextResponse.json(
-          { error: "That department or doctor is not available for online booking." },
-          { status: 400 },
-        );
-      }
-      const id = await createPublicBooking({
-        patient_name: name,
-        patient_phone: phone,
-        patient_email: email,
-        department_id: departmentId,
-        doctor_id: doctorId,
-        preferred_date: preferredDate,
-        preferred_slot: preferredSlot,
-        patient_notes: text(form, "notes", 1000) || text(form, "package", 150),
-        dpdp_consent: form.has("consent"),
-        consent_at: form.has("consent") ? new Date().toISOString() : null,
-      });
-      return NextResponse.json({ id }, { status: 201 });
-    }
-
     if (source === "AyushmanBharat") {
       if (form.get("consent") !== "on" || !/^[6-9]\d{9}$/.test(phone) || !(await publicCampaign())) {
         return NextResponse.json({ error: "Request unavailable." }, { status: 400 });
@@ -246,8 +197,7 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json({ id: reference_code, reference_code }, { status: 201 });
-  } catch (error) {
-    console.error("Could not save public hospital enquiry.", error);
+  } catch {
     return NextResponse.json({ error: "We could not save your request. Please call the hospital." }, { status: 503 });
   }
 }

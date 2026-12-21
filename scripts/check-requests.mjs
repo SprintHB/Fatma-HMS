@@ -1,0 +1,200 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { join } from "node:path";
+export async function checkRequests(origin, fixture) {
+  assert.equal(new URL(origin).hostname, "127.0.0.1");
+  const cookie = await fixture.login();
+  async function call(queue, action, body = {}, expected = 200, auth = cookie) {
+    const res = await fetch(origin + "/api/admin/requests", {
+      method: "POST",
+      headers: { origin, cookie: auth, "content-type": "application/json" },
+      body: JSON.stringify({ queue, action, ...body }),
+    });
+    assert.equal(
+      res.status,
+      expected,
+      queue + " " + action + " expected " + expected + " received " + res.status,
+    );
+    assert.match(res.headers.get("cache-control"), /no-store/);
+    return res.json();
+  }
+  const dashboard=async()=> (await fetch(origin+"/api/admin?module=dashboard",{headers:{cookie}})).json()
+  fixture.permissions=["dashboard.view"];
+  const restricted=await dashboard();
+  assert.deepEqual(restricted.pendingBookings,[]);
+  assert.equal(restricted.stats.pending_confirmations,undefined);
+  fixture.permissions.push("bookings.view");
+  assert.equal((await dashboard()).pendingBookings.length,2);
+  fixture.permissions=[];
+  const booking = fixture.requests.find((r) => r.status === "pending"),
+    lab = fixture.requests.find((r) => r.status === "new");
+  const change = (r, fields, code = 200) =>
+    call(
+      r === lab ? "labs" : "bookings",
+      "update",
+      { id: r.id, revision: r.updated_revision, ...fields },
+      code,
+    );
+  await call("labs", "list", {}, 401, "");
+  await call("labs", "list", {}, 403);
+  fixture.permissions = ["labs.assigned", "bookings.assigned"];
+  for (const queue of ["labs", "bookings"]) assert.equal((await call(queue, "list")).items.length, 0);
+  await change(lab, { status: "under_verification" }, 404);
+  fixture.permissions = ["labs.view", "bookings.view"];
+  assert.equal((await call("bookings", "list", { search: "Test enquiry" })).items.length, 2);
+  assert.equal((await call("bookings", "list", { page: 2 })).items.length, 0);
+  assert.equal((await call("labs", "metrics")).new, 1);
+  assert.equal((await call("labs","list",{date:"2000-01-01",service:"test:sugar"})).total,1);
+  assert.equal((await call("labs","list",{date:"2000-01-02"})).total,0);
+  const flag = { service: "test:sugar", visible: false };
+  await call("labs", "catalog", flag, 403);
+  fixture.permissions.push("labs.catalog");
+  await call("labs", "catalog", flag);
+  const choices = await (await fetch(origin + "/api/enquiry")).json();
+  assert.ok(!choices.tests.some((o) => o.id === flag.service));
+  await call("labs", "catalog", { ...flag, visible: true });
+  await change(lab, { verify: true }, 403);
+  await change(booking, { status: "confirmed" }, 403);
+  fixture.permissions.push(
+    "labs.update",
+    "labs.assign",
+    "labs.verify",
+    "labs.release",
+    "bookings.assign",
+    "bookings.update",
+    "bookings.confirm",
+  );
+  await change(lab, { status: "delivered", delivered: true }, 409);
+  await change(lab, { status: "under_verification", staff: fixture.staffId });
+  await change(lab, { status: "ready" });
+  await change(lab, { status: "delivered", delivered: true }, 409);
+  await change(lab, { verify: true });
+  await change(lab, { status: "delivered" }, 409);
+  await change(lab, { status: "delivered", delivered: true });
+  assert.ok(lab.delivered_at);
+  assert.equal((await call("labs","metrics")).unresolved,0);
+  await change(booking, { status: "contacted", staff: fixture.staffId, notes: "Synthetic contact" });
+  await change(booking, { status: "confirmed" }, 400);
+  const date = new Date(Date.now() + 864000000).toISOString().slice(0, 10);
+  const preference = booking.preferred_slot;
+  await change(booking, { status: "confirmed", date, time: "10:00" });
+  await change(booking, { status: "rescheduled", date, time: "11:00" });
+  await change(booking, { status: "pending" }, 409);
+  await change(booking, { revision: 0, notes: "Stale" }, 409);
+  assert.equal(booking.preferred_slot, preference);
+  assert.equal(booking.confirmed_slot, "11:00");
+  assert.equal((await call("bookings", "list", { status: "rescheduled" })).items.length, 1);
+  fixture.permissions = ["bookings.assigned", "labs.assigned"];
+  for (const queue of ["labs", "bookings"]) assert.equal((await call(queue, "list")).items.length, 1);
+  console.log(
+    "Request API checks passed for role isolation, filters, assignment, verification, delivery and rescheduling",
+  );
+  if (process.env.FH_BROWSER) {
+    const browser = await createRequire(import.meta.url)("playwright-core").chromium.launch({
+      executablePath: process.env.FH_BROWSER,
+    });
+    try {
+      const p = await browser.newPage();
+      p.setDefaultTimeout(20000);
+      await p.route("**/*", (route) =>
+        route.request().resourceType() !== "image" &&
+        route
+          .request()
+          .url()
+          .startsWith(origin + "/")
+          ? route.continue()
+          : route.abort(),
+      );
+      const shot = async (name) => {
+        if (process.env.FH_SHOTS)
+          await p.screenshot({ path: join(process.env.FH_SHOTS, name + ".png"), fullPage: false });
+      };
+      for (const width of [320, 390, 768, 1024, 1440]) {
+        console.log("Checking viewport", width);
+        await p.setViewportSize({ width, height: 900 });
+        await p.goto(origin + "/patient?tab=reports", { waitUntil: "domcontentloaded" });
+        await p.locator("input[name=phone]").waitFor();
+        assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        if (width === 390) await shot("lab-mobile");
+        await p.goto(origin + "/#open-appointment", { waitUntil: "domcontentloaded" });
+        const modal = p.getByRole("dialog");
+        await modal.locator("textarea").waitFor();
+        assert.ok(await modal.evaluate((e) => e.scrollWidth <= e.clientWidth));
+        if (width === 1440) await shot("appointment");
+      }
+      const form = p.getByRole("dialog");
+      await form.getByRole("combobox").first().fill("kidney care");
+      await form.getByRole("combobox").first().press("Enter");
+      await form.locator("select").first().selectOption("dr-manoj-gupta");
+      await form.locator("[name=date]").fill(date);
+      await form.locator("[name=time]").selectOption({ index: 1 });
+      await form.locator("[name=name]").fill("Synthetic Patient");
+      await form.locator("[name=phone]").fill("9000000001");
+      await form.locator("textarea").fill("परीक्षण");
+      await form.getByText("हिन्दी", { exact: true }).click();
+      assert.equal(await form.locator("textarea").inputValue(), "परीक्षण");
+      await form.locator("[name=consent]").check();
+      await form.locator(".btn-primary").click();
+      await form.getByText(/FH-OPD-/).waitFor();
+      await p.goto(origin + "/patient?tab=reports", { waitUntil: "domcontentloaded" });
+      await p.locator("[name=name]").fill("Synthetic Lab");
+      await p.locator("[name=phone]").fill("9000000002");
+      await p.locator("[name=date]").fill("2020-01-01");
+      await p.getByRole("combobox").fill("blood sugar");
+      await p.getByRole("combobox").press("Enter");
+      await p.locator("[name=consent]").check();
+      await p.locator(".btn-primary").click();
+      await p.getByText(/FH-LAB-/).waitFor();
+      await p.evaluate(() => localStorage.removeItem("fh-language"));
+      for (const [route, selector, context] of [
+        ["/", "header button:visible", false],
+        ["/", "button:has-text('Enquire about package')", true],
+        ["/", "button:has-text('Book a consultation')", true],
+        ["/", "a.quick-action[href='#open-appointment']", false],
+        ["/", "button[aria-label^='Book appointment with']", true],
+        ["/blogs/5-golden-rules-for-normal-delivery", "button:has-text('Book OPD Consultation')", true],
+        ["/doctors", "button:has-text('Book Appointment')", true],
+        ["/specialities#nephrology", "button:has-text('Book a consultation')", true],
+        ["/about", "button:has-text('Book an OPD Consultation')", false],
+        ["/contact", "button.quick-action:has-text('Book an Appointment')", false],
+      ]) {
+        await p.goto(origin + route, { waitUntil: "domcontentloaded" });
+        console.log("Checking CTA", route, selector);
+        const button =
+          route === "/doctors"
+            ? p.locator("main button:has-text('Book Appointment')").first()
+            : selector.startsWith("header")
+              ? p.getByRole("button", { name: "Book Appointment", exact: true }).first()
+              : p.locator(selector).first();
+        await button.waitFor();
+        await p.waitForLoadState("load");
+        await button.click();
+        await form.locator("textarea").waitFor();
+        assert.equal(await form.locator("input[name=date]").count(), context ? 0 : 1);
+        if (context) {
+          assert.equal(await form.getByText("Selection unavailable").count(), 0);
+          await form.getByText("Switch to general booking").click();
+          await form.locator("[name=date]").waitFor();
+        }
+      }
+      await p
+        .context()
+        .addCookies(
+          cookie
+            .split("; ")
+            .map((c) => ({ name: c.split("=")[0], value: c.slice(c.indexOf("=") + 1), url: origin })),
+        );
+      fixture.permissions = ["labs.view", "bookings.view", "labs.update", "labs.verify", "bookings.confirm"];
+      for (const tab of ["lab-reports", "bookings"]) {
+        await p.goto(origin + "/admin?tab=" + tab, { waitUntil: "domcontentloaded" });
+        await p.getByRole("button", { name: "Review", exact: true }).first().click();
+        await p.getByRole("dialog").waitFor();
+        await shot(tab);
+      }
+      console.log("Chromium responsive forms, bilingual submission and staff review checks passed");
+    } finally {
+      await browser.close();
+    }
+  }
+  fixture.permissions = ["users.manage"];
+}

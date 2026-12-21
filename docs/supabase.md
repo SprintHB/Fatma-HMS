@@ -1,5 +1,7 @@
 # Supabase PostgreSQL setup
 
+For Supabase Auth, public patient bookings and lab report requests, follow the [request workflow migration and release instructions](patient-requests.md). The private HMS transfer below does not create the public request tables.
+
 The website uses the server-side pg driver and the private `hms` schema. Existing accounts, login sessions and permission checks remain application-managed. Media and protected reports use PostgreSQL bytea columns. Keep this schema out of the Supabase Data API.
 
 ## Configure the connection

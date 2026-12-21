@@ -1,0 +1,195 @@
+import "server-only";
+import { supabaseAdmin as db } from "./supabase/admin";
+import { published } from "./store";
+import { publicOnly } from "./database";
+import { catalog as bundled } from "./catalog";
+import { localReview } from "./localReview";
+import { mobile, requestCatalog, slots, today, validDate } from "./requests";
+export async function currentCatalog() {
+  return requestCatalog(publicOnly ? bundled() : await published());
+}
+export async function hiddenTests() {
+  const flags = await db.from("diagnostic_visibility").select("test_id").eq("visible", false);
+  if (flags.error) throw new Error("Catalog unavailable");
+  return flags.data.map((r) => r.test_id as string);
+}
+export async function publicOptions() {
+  const [catalog, hidden, depts, doctors] = await Promise.all([
+    currentCatalog(),
+    hiddenTests(),
+    db.from("departments").select("id").eq("is_active", true).eq("is_bookable", true),
+    db.from("doctors").select("id,department_id").eq("is_active", true).eq("online_booking_enabled", true),
+  ]);
+  if (depts.error || doctors.error) throw new Error("Catalog unavailable");
+  const active = catalog.doctors.filter((d) =>
+    doctors.data.some((row) => row.id === d.id && row.department_id === d.departmentId),
+  );
+  const services = catalog.services.filter((s) => {
+    if (s.category !== "department") return !hidden.includes(s.id);
+    if (!depts.data.some((d) => d.id === s.id)) return false;
+    return !catalog.doctors.some((d) => d.departmentId === s.id) || active.some((d) => d.departmentId === s.id);
+  });
+  return {
+    ...catalog,
+    services,
+    tests: catalog.tests.filter((t) => !hidden.includes(t.id)),
+    doctors: active.filter((d) => services.some((s) => s.id === d.departmentId)),
+  };
+}
+const attempts = new Map<string, { until: number; count: number }>();
+function allowed(key: string, max: number) {
+  const now = Date.now();
+  if (attempts.size > 5000) for (const [k, v] of attempts) if (v.until < now) attempts.delete(k);
+  let entry = attempts.get(key);
+  if (!entry || entry.until < now) {
+    if (attempts.size > 10000) return false;
+    entry = { count: 0, until: now + 60000 };
+    attempts.set(key, entry);
+  }
+  return ++entry.count <= max;
+}
+export async function eligible(dept: string, doctor: string) {
+  const d = await db
+    .from("departments")
+    .select("id")
+    .eq("id", dept)
+    .eq("is_active", true)
+    .eq("is_bookable", true)
+    .maybeSingle();
+  if (d.error) throw new Error("Storage");
+  if (!d.data || !doctor) return !!d.data;
+  const r = await db
+    .from("doctors")
+    .select("id")
+    .eq("id", doctor)
+    .eq("department_id", dept)
+    .eq("is_active", true)
+    .eq("online_booking_enabled", true)
+    .maybeSingle();
+  if (r.error) throw new Error("Storage");
+  return !!r.data;
+}
+export async function intake(form: FormData, lab: boolean, request: Request) {
+  const fail = (status = 400) =>
+    Response.json(
+      { error: status === 400 ? "Invalid details or service not available" : "Request unavailable" },
+      { status },
+    );
+  const read = (k: string) => {
+    const value = form.get(k);
+    return typeof value === "string" ? value.trim() : "";
+  };
+  const phone = mobile(read("phone")),
+    name = read("name"),
+    date = read("date"),
+    slot = read("time"),
+    doctor = read("doctor"),
+    problem = read("problem"),
+    language = read("language"),
+    key = read("submission");
+  if (
+    !allowed(
+      "ip:" + (request.headers.get("x-nf-client-connection-ip") || request.headers.get("x-real-ip") || "local"),
+      100,
+    )
+  )
+    return fail(429);
+  if (
+    read("phone").length > 20 ||
+    !phone ||
+    !name ||
+    name.length > 120 ||
+    form.get("consent") !== "on" ||
+    read("website") ||
+    !["hi", "en"].includes(language) ||
+    !/^([a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12})$/i.test(key) ||
+    String(form.get("problem") ?? "").length > 1000 ||
+    (!lab && !problem)
+  )
+    return fail();
+  if (!lab && !["selected", "general", ""].includes(read("context"))) return fail();
+  const contextual = form.get("context") === "selected";
+  if (
+    lab
+      ? !validDate(date) || date > today() || read("reference").length > 100 || read("other").length > 120
+      : contextual
+        ? date || slot
+        : !validDate(date) || date < today() || !slots.includes(slot)
+  )
+    return fail();
+  if (localReview) return fail(503);
+  const catalog = await currentCatalog();
+  const service = (lab ? catalog.tests : catalog.services).find((o) => o.id === read("department"));
+  if (!service || (lab && service.id === "other" && !read("other"))) return fail();
+  if (service.category === "test" && (await hiddenTests()).includes(service.id)) return fail();
+  const dept = service.category === "department" ? service.id : null;
+  const doctors = catalog.doctors.filter((d) => d.departmentId === dept);
+  if (
+    !lab &&
+    ((doctor && !doctors.some((d) => d.id === doctor)) ||
+      (!contextual && doctors.length && !doctor) ||
+      (contextual && service.id === "other"))
+  )
+    return fail();
+  if (dept && !(await eligible(dept, doctor))) return fail();
+  if (dept && !doctor && doctors.length && !(await publicOptions()).services.some((s) => s.id === dept))
+    return fail();
+  if (!allowed("phone:" + phone, 6)) return fail(429);
+  const suffix = crypto.randomUUID().slice(0, 8).toUpperCase();
+  const ref = lab ? "FH-LAB-" + today().replaceAll("-", "") + "-" + suffix : "FH-OPD-" + suffix;
+  const common = {
+    submission_id: key,
+    booking_ref: ref,
+    patient_name: name,
+    patient_phone: phone,
+    preferred_language: language,
+    consent_at: new Date().toISOString(),
+    patient_notes: problem,
+    service_id: service.id,
+    service_name: service.name,
+  };
+  const page = read("page");
+  const payload: Record<string, unknown> = lab
+    ? {
+        ...common,
+        test_date: date,
+        other_test: service.id === "other" ? read("other") : null,
+        patient_reference: read("reference"),
+        status: "new",
+      }
+    : {
+        ...common,
+        booking_source: "website",
+        department_id: dept,
+        doctor_id: doctor || null,
+        requested_doctor_id: doctor || null,
+        preferred_date: date || null,
+        preferred_slot: slot || null,
+        dpdp_consent: true,
+        status: "pending",
+        source_page: page.length <= 160 && /^\/(?:[a-z0-9-]+\/?){0,3}$/.test(page) ? page : null,
+        source_section: [
+          "navigation",
+          "hero",
+          "page-hero",
+          "doctor",
+          "contact",
+          "ivf",
+          "packages",
+          "specialities",
+        ].includes(read("section"))
+          ? read("section")
+          : contextual
+            ? service.category
+            : "general",
+      };
+  const result = await db
+    .from(lab ? "lab_report_requests" : "patient_bookings")
+    .insert(payload)
+    .select("booking_ref")
+    .single();
+  if (result.error?.code === "P0429") return fail(429);
+  if (result.error?.code === "23505") return fail(409);
+  if (result.error || !result.data?.booking_ref) return fail(503);
+  return Response.json({ id: result.data.booking_ref }, { status: 201 });
+}

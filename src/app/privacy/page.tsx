@@ -26,10 +26,10 @@ export default async function PrivacyPage() {
       <section>
         <h2 className="text-xl font-bold text-slate-900">Current website forms</h2>
         <p className="mt-3 text-sm leading-7 text-slate-600">
-          Appointment, report lookup, callback, admission, and contact
-          interactions currently demonstrate front-end behavior and are not
-          connected to hospital systems. Do not enter real patient, health, or
-          staff information into these demo forms.
+          Appointment and lab report requests can store contact details, the
+          reason for a visit or test information, and consent so authorized
+          staff can follow up. Do not submit real information during testing.
+          Avoid including identity documents or unrelated medical history.
         </p>
       </section>
       <section>

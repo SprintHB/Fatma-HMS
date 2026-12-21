@@ -1,5 +1,123 @@
 # Fatma Hospital Project Memory
 
+## Patient booking and lab report requests - 21 December 2026
+
+This update supersedes the baseline scan below. See [patient request documentation](docs/patient-requests.md) for the CTA inventory, diagnostic evidence, API contract, permissions, transition rules, file list, verification and release procedure.
+
+- Public appointments and lab requests use `src/components/modals/RequestForm.tsx`, the shared catalog in `src/lib/requests.ts`, and GET/POST `/api/enquiry`. Server validation and inserts are in `requestIntake.ts`. The authenticated legacy report view and protected download route remain separate. Anonymous `/patient?tab=reports` now shows the bilingual request form.
+- General booking retains preferred date, original slots and eligible doctor selection. Selected services or profiles omit preferences. The required description is saved in patient_notes. The receipt is a request reference. Hospital staff assign and confirm a separate schedule.
+- The staff queues live at `/admin?tab=bookings` and `/admin?tab=lab-reports`. RequestQueue and POST `/api/admin/requests` use requestRepository for scoped lists, metrics, history, catalog controls and revision-checked edits. Lab verification and delivery are separate staff actions. No provider sends messages or files.
+- Release blocked pending authorization. Supabase metadata showed the old required fields, no lab request table, and empty doctor and department tables. Review and apply `supabase/20261221_requests.sql` on staging first. The booking-only dry run identified 12 departments and 24 doctor records including inactive profiles. Eleven doctors have bundled online eligibility. Confirm approved clinical content, privacy and consent, seed selection and assigned roles before live use.
+- Local checks passed for typecheck, lint, production build, portal regressions, role isolation, CMS publication, five Chromium widths, 15 SEO entries and a disposable PostgreSQL migration. See `.verification-screenshots/requests/`. The HTTP fixture and PostgreSQL checks ran separately with synthetic data. No live patient submission, database mutation, push, deployment or notification.
+
+## Repository snapshot before request implementation - 21 December 2026
+
+This historical inventory describes the original tree and startup commands. Earlier entries below record previous implementations and test runs. The scan covered all 270 tracked files at commit `8927608`, including 145 under `src/` and 99 public assets. It did not exercise a running site or query live databases.
+
+### Running the site
+
+- Next.js 15.5.29 App Router, React 19, TypeScript and Tailwind CSS 3. Install from the lockfile with `npm ci`. Run `npm run dev -- --hostname 127.0.0.1 --port 3000` for loopback access. Plain `npm run dev` runs `next dev` without a host or port override.
+- There is no `npm run review` script. The local review flag in `src/lib/localReview.ts` requires development mode, `FATMA_LOCAL_REVIEW=1`, `HMS_DATABASE=sqlite` and neither `NETLIFY` nor `SITE_ID` set.
+- Run `npm run typecheck`, `npm run lint` and `npm run build` for code checks. Use `npm start` after building. Development writes to `.next-dev/` and production to `.next/`. Keep review screenshots and test assets outside `public/` because the build checks for them.
+
+### Where to make changes
+
+- Public pages share `src/app/layout.tsx` and `globals.css`. Start with `src/app/page.tsx` for homepage composition, `src/components/layout/` for navigation and footer, and `src/data/hospitalData.ts` for bundled content. Check `src/lib/store.ts` for CMS overrides. Search metadata spans `src/lib/seo.ts`, `StructuredData.tsx`, `robots.ts` and `sitemap.ts`.
+- Trace enquiries from `ContactPageClient.tsx`, `CallbackBanner.tsx` and `ModalForms.tsx` through `/api/enquiry`, `contactEnquiries.ts` and `adminRepository.ts` to `EnquiriesConsole.tsx`.
+- Staff use `/admin`. The `/staff` page checks the current actor and redirects to `/admin` or `/admin/login`. Follow `src/middleware.ts` for Supabase session refresh, `adminAuth.ts` for actor lookup, `AdminWorkspace.tsx` for tabs and `adminRepository.ts` for permissions and mutations. Compare `src/types/adminSchema.ts` with `supabase/admin_schema.sql` and `admin_grants.sql` when changing access.
+- The patient page renders `src/components/Portal.tsx`. Temporary redirects in `next.config.ts` map `/portal/patient` to `/patient` and `/portal/admin` to `/admin`.
+- Check `src/lib/database.ts` separately from Supabase Auth. HMS storage uses PostgreSQL for `HMS_DATABASE=supabase` and supports local SQLite under `HMS_DIR` (default `.hms/`). Netlify functions enter public-only mode without the Supabase database selection and URL. See `docs/supabase.md` and `supabase/hms.sql` before running database scripts.
+
+### 20 page patterns and 10 API handlers
+
+`/about/leadership`, `/about`, `/admin/login`, `/admin`, `/admin/preview/[view]`, `/ayushman-bharat`, `/blogs/[slug]`, `/blogs`, `/careers`, `/contact`, `/doctors`, `/gallery`, `/ivf`, `/`, `/patient`, `/privacy`, `/specialities`, `/staff`, `/staff/preview/awards`, `/terms`
+
+| Endpoint | Methods |
+| --- | --- |
+| `/api/admin/ayushman` | GET, POST |
+| `/api/admin/ivf` | GET, POST |
+| `/api/admin` | GET, POST |
+| `/api/admin/session` | GET |
+| `/api/admin/signout` | POST |
+| `/api/enquiry` | POST |
+| `/api/media/[id]` | GET |
+| `/api/portal` | POST |
+| `/api/portraits/[id]` | GET |
+| `/api/report/[id]` | GET |
+
+<details>
+<summary>All tracked files grouped by directory</summary>
+
+Counts include only files directly in each directory. Local secrets (`.env`), database state (`.hms/`), Git internals, installed packages and generated build directories are excluded.
+
+```text
+.  (14)  .env.example, .gitignore, README.md, eslint.config.mjs, global.d.ts, memory.md, netlify.toml, next-env.d.ts, next.config.ts, package-lock.json, package.json, postcss.config.js, tailwind.config.ts, tsconfig.json
+docs  (2)  fatma_hospital_master_project_development_specification.md, supabase.md
+public/images  (9)  Fatma_Hospital.webp, fatma-consultation.png, fatma_hospital_front.png, fatma_hospital_front.webp, fatma_hospital_logo.png, fatma_hospital_logo.webp, fatma_logo.png, fatma_logo.webp, google-maps-attribution.svg
+public/images/assets/cashless&tpa_empanelment  (12)  Medsave_health_Insurance_TPA.webp, aditya_birla_health_insurance.webp, ayushman_card.webp, care_health_insurance.webp, family_health_plan_tpa.webp, manipal_signa.webp, mdindia.webp, medi_assist_insurance.webp, nivabupa.webp, rakshatpa.webp, reliance_general_insurance.webp, sbi_genral.webp
+public/images/assets/centres-of-excellence  (24)  Anesthesiology.webp, Compassionate Cardiology Care Team-2.png, Compassionate Care in the HDU-5.png, Modern Blood Bank Laboratory-3.png, Modern Dialysis Care in a Bright Clinic-4.png, Modern Ophthalmology Eye Examination-1.png, Nephrology.webp, Paediatric_and_neonatology.webp, blood-bank.webp, cardiology.webp, dentistry_and_critical_care.webp, diagnostic_and_laboratory_no_title.webp, dialysis.webp, emergency_and_general_medicine-1.webp, general_and_internal_medicine_1.webp, general_and_specialist_care.webp, general_laparoscopic_surgery_urology-1.webp, hdu.webp, neurosurgery_1.webp, obstetrics_and_gynaecology_1.webp, ophthalmology.webp, oral_and_maxillofacial_surgery.webp, orthopedics_and_trauma.webp, our_spaciality.webp
+public/images/assets/doctor  (12)  dr_akhalaquar_rahman.png, dr_amitabh_chakravarti.png, dr_manoj_gupta.png, dr_md_tanweer_alam.png, dr_nikhat_fatma.png, dr_nikhil_arya.png, dr_nishit_anand.png, dr_om_prakash_bharti.png, dr_rajeev_kumar.png, dr_shayam_kishor.png, dr_sp_jha.png, dr_sumit_kumar.png
+public/images/blogs  (12)  5-golden-rules-for-normal-delivery.png, 5-golden-rules-for-normal-delivery.webp, 7-major-body-changes-during-pregnancy.png, 7-major-body-changes-during-pregnancy.webp, constipation-and-piles-prevention.png, constipation-and-piles-prevention.webp, kidney-and-gallbladder-stones-minimally-invasive-care.png, kidney-and-gallbladder-stones-minimally-invasive-care.webp, pregnancy-dos-and-donts-guide.png, pregnancy-dos-and-donts-guide.webp, understanding-hernia-laparoscopic-repair.png, understanding-hernia-laparoscopic-repair.webp
+public/images/home_hero  (6)  Fatma Hospital Entrance and Ambulance.png, fatma-hospital-consultation-hero.webp, fatma-hospital-entrance.webp, fatma-hospital-happy-journey-home.webp, fatma-hospital-hero-smile.webp, fatma-hospital-infrastructure.webp
+public/images/hospital_gallery  (20)  consultation-registration-area.webp, ct-scan-room.webp, diagnostic-laboratory.webp, eye-examination-room.webp, general-ward.webp, hospital-corridor.webp, hospital-general-ward.webp, hospital-icu-1.webp, hospital-nicu-1.webp, hospital-nicu-2.webp, hospital-patient-room.webp, hospital-pharmacy.webp, hospital-reception-1.webp, hospital-reception-2.webp, hospital-reception-team.webp, hospital-staff-area.webp, hospital-waiting-area.webp, oxygen-supply-area.webp, radiology-workstation.webp, xray-room.webp
+public/images/ivf  (4)  consultation.svg, development.svg, follow-up.svg, plan.svg
+scripts  (7)  check-portals.mjs, check-seo.mjs, portal-fixture.mjs, seed-supabase.mjs, setup-admin.mjs, share.mjs, supabase.mjs
+src/app/about/leadership  (1)  page.tsx
+src/app/about  (1)  page.tsx
+src/app/admin/login  (1)  page.tsx
+src/app/admin  (1)  page.tsx
+src/app/admin/preview/[view]  (1)  page.tsx
+src/app/api/admin/ayushman  (1)  route.ts
+src/app/api/admin/ivf  (1)  route.ts
+src/app/api/admin  (1)  route.ts
+src/app/api/admin/session  (1)  route.ts
+src/app/api/admin/signout  (1)  route.ts
+src/app/api/enquiry  (1)  route.ts
+src/app/api/media/[id]  (1)  route.ts
+src/app/api/portal  (1)  route.ts
+src/app/api/portraits/[id]  (1)  route.ts
+src/app/api/report/[id]  (1)  route.ts
+src/app/ayushman-bharat  (1)  page.tsx
+src/app/blogs/[slug]  (1)  page.tsx
+src/app/blogs  (1)  page.tsx
+src/app/careers  (1)  page.tsx
+src/app/contact  (1)  page.tsx
+src/app/doctors  (2)  loading.tsx, page.tsx
+src/app/gallery  (1)  page.tsx
+src/app  (5)  globals.css, layout.tsx, page.tsx, robots.ts, sitemap.ts
+src/app/ivf  (1)  page.tsx
+src/app/patient  (1)  page.tsx
+src/app/privacy  (1)  page.tsx
+src/app/specialities  (2)  layout.tsx, page.tsx
+src/app/staff  (1)  page.tsx
+src/app/staff/preview/awards  (1)  page.tsx
+src/app/terms  (1)  page.tsx
+src/components  (5)  Campaign.tsx, Editor.tsx, Portal.tsx, StructuredData.tsx, portal.css
+src/components/about  (6)  AppointmentCta.tsx, HospitalContent.tsx, HospitalVideo.tsx, IvfEducation.tsx, MedicalLeadership.tsx, TeamSection.tsx
+src/components/admin  (9)  AdminLoginForm.tsx, AdminWorkspace.tsx, CampaignEditor.tsx, EnquiriesConsole.tsx, InviteUserModal.tsx, IvfEditor.tsx, RolesPermissionsConsole.tsx, StaffDirectoryConsole.tsx, accessUtils.ts
+src/components/blogs  (5)  BlogArticleCard.tsx, BlogDetailClient.tsx, BlogsPageClient.tsx, blogPostUtils.ts, blogTypes.ts
+src/components/careers  (1)  CareersPageClient.tsx
+src/components/contact  (1)  ContactPageClient.tsx
+src/components/doctors  (1)  DoctorsPageClient.tsx
+src/components/gallery  (3)  GalleryBrowser.tsx, GalleryImageCard.tsx, GalleryLightbox.tsx
+src/components/home  (13)  AboutTrustSection.tsx, CallbackBanner.tsx, CentresOfExcellence.tsx, DoctorsDirectory.tsx, FaqSection.tsx, HealthBlogPreview.tsx, HealthPackages.tsx, HeroCarousel.tsx, HeroSection.tsx, HospitalGallery.tsx, HospitalStatsBar.tsx, InsuranceAndTPA.tsx, TestimonialsAndTPA.tsx
+src/components/layout  (7)  BrandEmblem.tsx, Footer.tsx, Navbar.tsx, PublicContactScope.tsx, PublicNavigation.tsx, TopUtilityBar.tsx, UtilityBar.tsx
+src/components/legal  (1)  LegalPageShell.tsx
+src/components/modals  (2)  HmsModals.tsx, ModalForms.tsx
+src/components/portal/admin  (4)  AdminDashboard.tsx, AdminSections.tsx, adminDashboardData.ts, permissions.ts
+src/components/portal/patient  (2)  PatientDashboard.tsx, patientDashboardData.ts
+src/components/staff  (3)  StaffDashboard.tsx, StaffPanels.tsx, staffDemoData.ts
+src/components/ui  (7)  CarouselControls.tsx, DepartmentBanner.tsx, EnquiryFallback.tsx, MotionPrimitives.tsx, PageHero.tsx, ReviewRating.tsx, departmentIcons.ts
+src/data  (1)  hospitalData.ts
+src/lib  (32)  adminAuth.ts, adminRepository.ts, awardDraft.ts, awardMedia.ts, awards.ts, ayushman.ts, campaignStore.ts, catalog.ts, centreHref.ts, connection.d.mts, connection.mjs, contactEnquiries.ts, contacts.ts, database.ts, doctorServices.ts, enquiry.ts, feedback.ts, hospitalVideo.ts, ivf.ts, ivfDraft.ts, ivfEducation.ts, localPortraits.ts, localReview.ts, portraitReview.ts, seo.ts, site-context.tsx, store.ts, teamDefaults.ts, teamProfiles.ts, useWhatsApp.ts, validate.ts, whatsapp.ts
+src/lib/supabase  (4)  admin.ts, client.ts, middleware.ts, server.ts
+src  (1)  middleware.ts
+src/types  (1)  adminSchema.ts
+supabase  (3)  admin_grants.sql, admin_schema.sql, hms.sql
+```
+
+</details>
+
 ## RBAC Roles, Permissions & Staff Directory redesign · 20 December 2026
 
 - Upgraded `/admin` sidebar Access Management (`src/components/admin/AdminWorkspace.tsx`) into an expandable menu group (`Staff & User Directory` at `?tab=access&sub=users`, `Roles & Permissions` at `?tab=access&sub=roles`) with `Admin > <Section>` breadcrumb, `pt-7 scroll-mt-20` top spacing, `Access Restricted` notice/redirect for unauthorized `?tab=`/`?sub=` deep links, and unified `/staff` redirect (`src/app/staff/page.tsx` -> `/admin` or `/admin/login`).

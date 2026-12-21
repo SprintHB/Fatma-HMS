@@ -151,7 +151,7 @@ export default function ContactPageClient({ showIvf, showAyushman, followUpDesk 
                     </select>
                   </label>
                   {topic === "OPD Appointment" && <div className="text-sm sm:col-span-2">
-                    For a doctor and time slot, <button type="button" className="min-h-11 font-bold text-teal-800 underline" onClick={() => openModal("appointment")}>book an appointment</button>. Use this form for questions only.
+                    For a doctor and time slot, <button type="button" className="min-h-11 font-bold text-teal-800 underline" onClick={() => openModal("appointment",undefined,undefined,"contact")}>book an appointment</button>. Use this form for questions only.
                   </div>}
                   <label className={field}>Full Name
                     <input className="form-control" name="name" autoComplete="name" required maxLength={120} placeholder="Your full name" />
@@ -225,7 +225,7 @@ export default function ContactPageClient({ showIvf, showAyushman, followUpDesk 
         <section id="reports" className="bg-white section-compact">
           <div className={wrap + " grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4 max-sm:[&>.quick-action]:flex-col max-sm:[&>.quick-action]:justify-center max-sm:[&>.quick-action]:gap-1 max-sm:[&>.quick-action]:p-2 max-sm:[&>.quick-action]:text-center max-sm:[&>.quick-action]:text-sm max-sm:[&>.quick-action]:text-balance"}>
             <QuickAction icon={<Ambulance size={20} />} title="Admission Enquiry" onClick={() => openModal("admission")} />
-            <QuickAction icon={<CalendarDays size={20} />} title="Book an Appointment" onClick={() => openModal("appointment")} />
+            <QuickAction icon={<CalendarDays size={20} />} title="Book an Appointment" onClick={() => openModal("appointment",undefined,undefined,"contact")} />
             <Link prefetch={false} href="/#health-packages" className="quick-action">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-[#0F766E]"><HeartPulse size={20} /></span>
               <span className="font-bold text-[#0F172A]">Health Packages</span>
