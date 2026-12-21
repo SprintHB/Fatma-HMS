@@ -97,7 +97,7 @@ export function requestCatalog(c: Catalog) {
     emergency: c.HOSPITAL_CONFIG.emergencyPhone,
   };
 }
-export type RequestCatalog = ReturnType<typeof requestCatalog>;
+export type RequestCatalog = ReturnType<typeof requestCatalog> & { simulated?: boolean };
 const bookingTransitions = {
   pending: ["contacted", "confirmed", "cancelled"],
   contacted: ["confirmed", "cancelled"],

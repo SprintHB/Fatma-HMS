@@ -1,4 +1,4 @@
-import { intake, publicOptions } from "@/lib/requestIntake";
+import { intake, publicOptions, simulateIntake } from "@/lib/requestIntake";
 import { NextResponse } from "next/server";
 import { attribution } from "@/lib/ayushman";
 import { createPublicCareerApplication, createPublicEnquiry } from "@/lib/adminRepository";
@@ -26,7 +26,11 @@ const text = (form: FormData, key: string, max = 500) =>
 
 export async function GET(request: Request){
   if (request.headers.has("x-team-preview") && !localReview) return new Response(null, { status: 403 });
-  try { return Response.json(await publicOptions(),{headers:{"Cache-Control":"private, no-store"}}) }
+  try {
+    const simulated = simulateIntake(request);
+    const catalog = await publicOptions(simulated);
+    return Response.json({ ...catalog, simulated }, {headers:{"Cache-Control":"private, no-store"}});
+  }
   catch { return Response.json({error:"Catalog unavailable"},{status:503}) }
 }
 export async function POST(request: Request) {
