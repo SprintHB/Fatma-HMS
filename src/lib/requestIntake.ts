@@ -14,6 +14,8 @@ export async function hiddenTests() {
   return flags.data.map((r) => r.test_id as string);
 }
 export async function publicOptions() {
+  // The development form and the website must use the same local catalog.
+  if (localReview) return currentCatalog();
   const [catalog, hidden, depts, doctors] = await Promise.all([
     currentCatalog(),
     hiddenTests(),
@@ -124,11 +126,10 @@ export async function intake(form: FormData, lab: boolean, request: Request) {
         : !validDate(date) || date < today() || !slots.includes(slot)
   )
     return fail();
-  if (localReview) return fail(503);
   const catalog = await currentCatalog();
   const service = (lab ? catalog.tests : catalog.services).find((o) => o.id === read("department"));
   if (!service || (lab && (service.id === "other") !== !!read("other"))) return fail();
-  if (service.category === "test" && (await hiddenTests()).includes(service.id)) return fail();
+  if (!localReview && service.category === "test" && (await hiddenTests()).includes(service.id)) return fail();
   const dept = service.category === "department" ? service.id : null;
   const doctors = catalog.doctors.filter((d) => d.departmentId === dept);
   if (
@@ -138,6 +139,7 @@ export async function intake(form: FormData, lab: boolean, request: Request) {
       (contextual && service.id === "other"))
   )
     return fail();
+  if (localReview) return Response.json({ id: "FH-LOCAL-REVIEW", simulated: true });
   if (dept && !(await eligible(dept, doctor))) return fail();
   if (dept && !doctor && doctors.length && !(await publicOptions()).services.some((s) => s.id === dept))
     return fail();

@@ -26,7 +26,12 @@ import FaqSection from "@/components/home/FaqSection";
 import InsuranceAndTPA from "@/components/home/InsuranceAndTPA";
 import HospitalGallery from "@/components/home/HospitalGallery";
 
-export default async function HomePage() {
+import { AnnouncementStrip } from "@/components/AnnouncementViews";
+import { publicAnnouncements } from "@/lib/announcementStore";
+
+export default async function HomePage({searchParams}: {searchParams: Promise<{samples?:string}>}) {
+  const samples = (await searchParams).samples === "1";
+  const announcements = publicAnnouncements(samples);
   const {
     HOSPITAL_CONFIG: hospital,
     centreListings,
@@ -39,7 +44,8 @@ export default async function HomePage() {
     healthPackages,
     testimonials,
   } = await site();
-  const campaign = await publicCampaign();
+  const [campaign, notices] = await Promise.all([publicCampaign(), announcements]);
+  const strip = notices.filter(a => a.homepage).slice(0, 3).map(({id,title,label,href}) => ({id,title,label,href}));
   const { sections, gallery } = homepage;
   return (
     <>
@@ -92,6 +98,7 @@ export default async function HomePage() {
         }}
       >
         <main>
+          {strip.length > 0 && <AnnouncementStrip items={strip} samples={samples} />}
           {sections.includes("HeroSection") ? (
             <HeroSection />
           ) : (

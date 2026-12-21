@@ -179,6 +179,7 @@ export default function RequestForm({
       </span>
     );
   const [custom, setCustom] = useState("");
+  const simulated = ref === "FH-LOCAL-REVIEW";
   const [preference, setPreference] = useState("");
   const key = useRef("");
   const t = (en: string, hindi: string) => (hi ? hindi : en);
@@ -335,9 +336,11 @@ export default function RequestForm({
         <div role="status" className="mt-5 space-y-4 rounded-xl bg-teal-50 p-5">
           <strong>
             ✓{" "}
-            {lab
-              ? t("Lab report request submitted successfully", "लैब रिपोर्ट का अनुरोध सफलतापूर्वक जमा हुआ")
-              : t("Appointment request submitted successfully", "अपॉइंटमेंट का अनुरोध सफलतापूर्वक जमा हुआ")}
+            {simulated
+              ? t("Development preview", "विकास पूर्वावलोकन")
+              : lab
+                ? t("Lab report request submitted successfully", "लैब रिपोर्ट का अनुरोध सफलतापूर्वक जमा हुआ")
+                : t("Appointment request submitted successfully", "अपॉइंटमेंट का अनुरोध सफलतापूर्वक जमा हुआ")}
             <span className="block">{ref}</span>
           </strong>
           {!lab && chosen && (
@@ -350,7 +353,7 @@ export default function RequestForm({
             </p>
           )}
           <p>
-            {lab
+            {simulated ? t("No request was sent or saved.", "कोई अनुरोध भेजा या सहेजा नहीं गया।") : lab
               ? t(
                   "Our team will verify your request before contacting you.",
                   "हमारी टीम संपर्क करने से पहले आपके अनुरोध की जाँच करेगी।",

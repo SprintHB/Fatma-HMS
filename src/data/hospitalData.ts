@@ -626,6 +626,7 @@ export const navigation = [
     label: "About Us",
     links: [
       { label: "Our Hospital", href: "/about" },
+      { label: "Announcements", href: "/announcements" },
       { label: "Our Leadership", href: "/about/leadership" },
       { label: "Gallery", href: "/gallery" },
       { label: "Careers", href: "/careers" },

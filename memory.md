@@ -1,5 +1,9 @@
 # Fatma Hospital Project Memory
 
+## Merge verification · 21 December 2026
+
+Kept both branches’ history, Communication and Announcements → Updates in the admin workspace. Typecheck, targeted ESLint, isolated production build, portal and Chromium request flows, announcement lifecycle and 16 SEO entries passed. The existing localhost server lacked the required noindex header, so check:dev failed its review safeguard. Team preview remains unverified. Existing approval requirements are unchanged.
+
 ## WhatsApp communication and patient request updates · 21 December 2026
 
 - See [WhatsApp setup and tests](docs/whatsapp.md). Apply supabase/20261221_whatsapp.sql after the request migration on an approved staging project before using messaging. No remote migration, seed, deployment or message was performed.
@@ -8,6 +12,48 @@
 - Templates use confirmed schedules and exclude medical fields. Staff can select a language, add a name and edit the closing within listed phrases. The mock provider is disabled in production. Meta configuration and transport contracts exist but sending, webhook processing, queue workers and the Supabase SMS hook are pending. The loopback-only OTP demo requires development and ENABLE_LOCAL_OTP_DEMO=true and creates no session.
 - The shared request dialog handles lab links and the anonymous legacy entry. Custom tests use other_test with service_id other, maximum 150. New lab requests omit patient_notes. Staff can filter custom tests and booking doctors.
 - Passed typecheck, lint, production build, provider tests, disposable PostgreSQL migrations and grants, isolated portal/API and browser checks, 15 SEO entries and the sessionless OTP browser test. Synthetic WhatsApp navigation was intercepted. Live device handoff, real Supabase writes, recipient approvals and Meta integration remain unverified.
+
+## Main branch integration — 21 December 2026
+
+Merged the lab request changes from ca8192f with the announcement dashboard and unified review workflow in 17b954a. The lab form supports a custom test name with server validation, omits appointment notes and distinguishes a simulated receipt from a real submission. Both announcement and lab regression cases run in check-portals. TypeScript, ESLint, production fixture build, portal and SEO checks, local/team parity and both Chrome lab modals passed. Only localhost received a synthetic preview submission. Existing approval and release requirements remain unchanged.
+
+## Unified development and regression checks — 21 December 2026
+
+This entry supersedes all earlier startup, snapshot, temporary sync and preview instructions. Older entries remain as history.
+
+### Current workflow
+
+- Read this file and inspect tracked and untracked work before feature changes. Keep this checkout as the only development source. Use `npm run dev` at http://localhost:3000. The command pins 127.0.0.1, port 3000, FATMA_LOCAL_REVIEW=1, HMS_DATABASE=sqlite, HMS_DIR=.hms and the localhost SITE_URL. The existing workspace database is `.hms/hospital.sqlite`. Preserve it. No seeding, manual publishing, extra review port or query string is needed for the prepared public sections.
+- Run `npm run share` in the same checkout to share the public review. It checks the review response and forwards the allowed routes to 127.0.0.1:3000. The proxy watches source and image edits for refresh. The HTTPS address is temporary and changes on tunnel restart. Never point a tunnel directly at Next. The old port 3187 server and three-file mirror were stopped. No source copy or secondary database participates in development.
+- After feature changes use `npm run check:dev -- <team-url>` to test local and team HTML, the public service picker and remote denials. Without a URL the check runs locally. This is a baseline for the current review catalog. Investigate deliberate CMS changes before changing expectations. Also run targeted browser checks, typecheck and lint. For production isolation, use `FATMA_LOCAL_REVIEW=1 FH_SEO=1 node scripts/check-portals.mjs`. Its temporary production build, mock staff and databases are disposable tests only. Update these notes with evidence and pending items. See AGENTS.md.
+- Public review request forms use simulated responses. Appointment and lab forms now use the local catalog, validate selections and return an explicit preview receipt without remote writes. Admin authentication and staff operations still use configured services. Do not enter real patient details. The proxy permits the public request form chunk and service picker, with no credential forwarding. Admin, patient and private APIs stay blocked.
+
+### Cause and preservation
+
+- Commit 8927608 changed the startup script to plain next dev. The old port 3000 process listened on all interfaces without the review flag. Its /ivf returned 200 with the published consultation and support cards only. The separate team source copy had zero revisions and returned 404 for IVF. Its watcher mirrored only three announcement files. No missing IVF component or stale build was found. Production and development output remain separate in .next and .next-dev.
+- The workspace still has one revision, the local published IVF introduction (id 1) with no education approval. The existing guarded overlay supplies the prepared education against that baseline only. The award and Ayushman review copy have no live revisions. No CMS publication or approval was changed. Portrait defaults now follow the same development-only gate, including when SQLite is selected in a production build. Clinical education approval, Ayushman participation and copy, award evidence and attribution, unapproved team profiles, contact ownership, social destinations and actual request infrastructure remain pending as applicable.
+
+### Verification
+
+- Two main-server starts and fresh Chrome contexts on local and restricted HTTPS passed. Five hero images loaded, 17 centres, 23 doctor cards, management and clinical support, About video before the welcome text, Corona Warrior recognition, Ayushman, Contact and Patient Follow-up Desk were present. Checked mobile footer groups, Facebook, Instagram and LinkedIn links, visible pending YouTube icon, and general, doctor, speciality, IVF and Ayushman WhatsApp message destinations without sending messages. YouTube channel URL is still unset.
+- /ivf showed the hero, two Book a Consultation buttons opening the selected IVF service, three support cards, What is IVF, the journey with four loaded illustrations, associated-centre notice, five operable FAQs and final consultation section. No horizontal overflow at 320, 390, 768, 1024 and 1440px.
+- Announcements page empty state and automatically hidden strip are expected with zero notices. The local-only synthetic examples remain optional tests. Announcement dashboard and public UI files matched the previously browser-tested implementation. Staff path is /admin?tab=announcements&sub=updates. Anonymous login redirect, API denial and fixture-backed CMS lifecycle passed. No live staff login or remote database mutation.
+- Local and HTTPS content comparison, simulated local IVF request, TypeScript, ESLint, production-mode fixture build, portal and request regressions, approval isolation and 16 production-fixture SEO entries passed. The final process audit showed one loopback Next dev server, the workspace proxy and Cloudflare tunnel. No deployment.
+
+## Announcement interface refinement - 21 December 2026
+
+- Homepage strip keeps its original placement, eligibility and manual controls. The teal label, two-line mobile title and View All link are in AnnouncementViews.tsx. Use `/?samples=1` on localhost to see examples.
+- Admin → Announcements → Updates opens a dashboard in UpdatesEditor.tsx. Total includes archived and expired records. Counts use the full CMS response and IST schedule boundaries. Search, category and status filters affect the list only. New Announcement and Edit open the existing form. Preview and permission-aware publication actions are available per row. Removed the redundant mobile filter and added sticky-header clearance for focused controls.
+- Chrome checks at 320, 390, 768, 1024 and 1440px showed no horizontal overflow or header/tab overlap. Sample strip height was 78px on narrow screens and 45px from 768px. Verified filters, preview, draft, scheduled and active publication, unpublish and archive using the local staff fixture. TypeScript and ESLint passed.
+- Supersedes the previous temporary preview sync note for these three UI files. A session-only watcher at `/tmp/fh-announce-tools/sync.mjs` mirrors AnnouncementViews.tsx, AdminWorkspace.tsx and UpdatesEditor.tsx to the existing isolated port 3187 review copy. Verified the revised homepage bundle through the existing HTTPS tunnel. Admin remains private and samples stay local. No API, schema, permissions or dependency changes.
+
+## Announcements & Updates - 21 December 2026
+
+- Public listing at `/announcements` linked from About Us, footer and sitemap. The homepage shows up to three eligible homepage notices between navigation and hero. Review only on development loopback with `/?samples=1` and `/announcements?samples=1`. Samples are in memory, excluded from team preview and production.
+- Admin → Announcements → Updates at `/admin?tab=announcements&sub=updates`. Staff need `events.manage` and additionally `events.publish` to publish or change a published item. The same-origin API at `/api/admin/announcements` appends revision-checked snapshots under announcement:<uuid> and audit entries. The latest record determines visibility independently of the legacy section live flag. Requires persistent HMS storage in addition to Supabase staff auth. Attachments use public HMS media URLs even after withdrawal. Use only public materials.
+- Request-cached retrieval in announcementStore.ts reads the latest revision per notice. Published start inclusive, expiry exclusive in IST on the next page request. Pinned first, then priority, ascending display order and newest start. No polling or scheduled jobs. Images are converted to WebP on upload. PDFs download as attachments.
+- TypeScript, lint, production build, check-portals including check-announcements and FH_SEO=1 (16 entries) passed. Chrome verified public layouts and controls at 320, 390, 768, 1024 and 1440px and the editor lifecycle against isolated local staff and SQLite fixtures. No live staff writes or remote database changes.
+- Primary development remained on port 3000. No active tunnel was found. The replacement restricted share used a temporary source copy on loopback 3187 with isolated review data and simulated forms. Public routes returned 200 and admin routes 404. The temporary copy does not follow subsequent edits. The repository share script allowlists /announcements and expects a noindex review server on port 3000.
 
 ## Patient booking and lab report requests - 21 December 2026
 

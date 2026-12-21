@@ -9,13 +9,17 @@ npm install
 npm run dev
 ```
 
+Open http://localhost:3000. The development command pins loopback, the workspace `.hms` SQLite catalog and development-only review content. Public request forms simulate submissions. Staff sign-in and admin actions still use configured services. Do not use real patient data.
+
+For team review, run `npm run share` in the same checkout with Cloudflare Tunnel installed. It relays the running site through a public route allowlist. The temporary HTTPS address changes when the tunnel restarts. Use `npm run check:dev -- <team-url>` to compare both sites or `npm run check:dev` for local checks. See the latest entry in [memory.md](./memory.md) for pending approvals.
+
 Use `npm run lint`, `npm run typecheck`, and `npm run build` to validate the project.
 
 ## Homepage
 
 The homepage includes the dark utility/status bar and frosted sticky navigation with department mega-menus, hero and quick actions, hospital overview and care centres, four hospital metrics, filterable doctor directory, callback form, health packages, testimonials and Google rating strip, a latest-articles health blog preview, FAQ accordion, insurer/TPA partners, and an editorial contact footer with floating call and WhatsApp actions.
 
-Interactive elements include department tabs and filters, the expandable FAQ, callback confirmation, and four shared modal workflows: OPD appointment request, online lab report lookup, admission enquiry, and HMS staff login. Modal submissions, report data, and staff authentication are frontend demonstrations only.
+Interactive elements include department tabs and filters, the expandable FAQ, callback confirmation, and four shared modal workflows: OPD appointment request, online lab report lookup, admission enquiry, and HMS staff login. Staff authentication requires the configured Supabase environment.
 
 See [memory.md](./memory.md) for the verified component architecture, homepage order, interaction details, and real-data replacement checklist.
 
@@ -24,7 +28,7 @@ See [memory.md](./memory.md) for the verified component architecture, homepage o
 - `/` — Homepage
 - `/about` — Hospital overview, accreditation messaging, clinical infrastructure, and OPD consultation CTA
 - `/doctors` — Searchable and filterable 12-doctor directory
-- `/specialities` — Eight speciality detail panels
+- `/specialities` — Speciality detail panels
 - `/contact` — Contact information, enquiry form, map, and patient-service actions
 - `/blogs` — Searchable, category-filtered doctor-authored patient education articles
 - `/blogs/[slug]` — Static article pages with clinical takeaways, linked doctor review, related guides, and OPD booking

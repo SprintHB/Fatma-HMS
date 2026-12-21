@@ -21,6 +21,7 @@ assert.equal(paths.size, urls.length);
 for (const path of [
   "/",
   "/about",
+  "/announcements",
   "/about/leadership",
   "/doctors",
   "/careers",

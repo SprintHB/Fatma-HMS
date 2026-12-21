@@ -1,8 +1,9 @@
+import {checkAnnouncements} from "./check-announcements.mjs";
 import {checkRequests} from "./check-requests.mjs";
 import assert from "node:assert/strict";
 import {spawn,execFileSync} from "node:child_process";
 import {portalFixture} from "./portal-fixture.mjs";
-import {existsSync,cpSync, mkdirSync, symlinkSync, writeFileSync, mkdtempSync,rmSync} from "node:fs";
+import {cpSync, mkdirSync, symlinkSync, writeFileSync, mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {createRequire} from "node:module";
@@ -118,6 +119,7 @@ async function page(path,cookie=""){
  await submit(appointment,503);
  fixture.failInsert=false;
  await checkRequests(origin,fixture);
+ await checkAnnouncements(origin,fixture);
  await submit({...lab,phone:"9000000009",department:"other",other:"परीक्षण",submission:crypto.randomUUID()},201);
  assert.equal(fixture.writes.at(-1).body.other_test,"परीक्षण");
  const serviceRequest={...context,doctor:"",phone:"9000000003"};
@@ -435,8 +437,9 @@ async function page(path,cookie=""){
   "dr-shyam-kishor","dr-nishit-anand","dr-nikhil-arya","dr-sp-jha",
   "dr-akhlaqur-rahman","dr-rajeev-kumar","dr-amitabh-chakravarti"
  ].sort());
- const optionalPhotos=["dr-satish-kumar","dr-pradeep-kumar"].filter(id=>existsSync(join(root,"public/images/assets/doctor",id+".webp")));
- assert.equal(listed.filter(d=>!d.image).length,12-optionalPhotos.length);
+ // Production must ignore local review portraits even with SQLite and the review flag.
+ assert.equal(listed.filter(d=>!d.image).length,12);
+ for(const id of ["dr-satish-kumar","dr-pradeep-kumar"])assert.ok(listed.some(d=>d.id===id&&!d.image));
  assert.ok(listed.find(d=>d.id==="dr-kumar-sumit" && !d.onlineBooking && !d.image));
  for(const route of ["/","/doctors"]){
   const html=await page(route);
@@ -450,7 +453,7 @@ async function page(path,cookie=""){
  for(const section of ["clinicalStaff","management"]){
   const profiles=await content(section);
   assert.equal(profiles.length,section==="management"?6:1);
-  assert.ok(profiles.every(p=>!p.approved));
+  assert.ok(profiles.every(p=>!p.approved && !p.published));
   await post({section,action:"publish",content:JSON.stringify(profiles)},staff,"Access denied");
   const initial=await page("/about/leadership");
   for(const p of profiles){

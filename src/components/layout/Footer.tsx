@@ -152,6 +152,7 @@ export default function Footer({ showIvf, showCampaign }: { showIvf: boolean; sh
           <FooterGroup title="Quick Links" id="footer-quick">
             <ul className="mt-4 space-y-2">
               <li><Link prefetch={false} href="/about/leadership" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />Our Leadership</Link></li>
+              <li><Link prefetch={false} href="/announcements" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />Announcements</Link></li>
               <li><Link prefetch={false} href="/doctors" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />Doctors Directory</Link></li>
               {showIvf && <li><Link prefetch={false} href="/ivf" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />IVF &amp; Fertility Care</Link></li>}
               {showCampaign && <li><Link prefetch={false} href="/ayushman-bharat" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />Ayushman Bharat</Link></li>}
