@@ -51,11 +51,12 @@ import type {
   Permission,
 } from "@/types/adminSchema";
 
+const UpdatesEditor = dynamic(() => import("./UpdatesEditor"));
 const CampaignEditor = dynamic(() => import("./CampaignEditor"));
 const IvfEditor = dynamic(() => import("./IvfEditor"));
 
 type Tab = "lab-reports" | "ayushman" | "ivf" | "dashboard" | "enquiries" | "access" | "bookings" | "announcements" | "blogs";
-type Sub = "users" | "roles" | "career" | "applications" | "events";
+type Sub = "updates" | "users" | "roles" | "career" | "applications" | "events";
 type MutationField = {
   name: string;
   label: string;
@@ -119,7 +120,7 @@ function inferSearchTab(query: string, permissions: string[], currentTab: Tab): 
   if (/(staff|user|role|admin|access|permission)/.test(q) && canSeeTab("access", permissions)) return "access";
   if (/(enquir|callback|contact|message|feedback|lead)/.test(q) && canSeeTab("enquiries", permissions)) return "enquiries";
   if (/(blog|article|post)/.test(q) && canSeeTab("blogs", permissions)) return "blogs";
-  if (/(career|job|opening|applicant|event|camp)/.test(q) && canSeeTab("announcements", permissions)) {
+  if (/(announcement|update|career|job|opening|applicant|event|camp)/.test(q) && canSeeTab("announcements", permissions)) {
     return "announcements";
   }
   if (canSeeTab("bookings", permissions)) return "bookings";
@@ -156,7 +157,7 @@ export default function AdminWorkspace({
     ? requestedTab
     : nav.find(item => canSeeTab(item.id, permissions))?.id ?? "dashboard";
   const requestedSub = (
-    ["users", "roles", "career", "applications", "events"].includes(initialSub ?? "") ? initialSub : undefined
+    ["users", "roles", "career", "applications", "updates", "events"].includes(initialSub ?? "") ? initialSub : undefined
   ) as Sub | undefined;
   const validSub =
     requestedSub === "users"
@@ -167,7 +168,7 @@ export default function AdminWorkspace({
           ? selectedTab === "announcements" && permissions.includes("careers.manage")
           : requestedSub === "applications"
             ? selectedTab === "announcements" && permissions.includes("applications.view")
-            : requestedSub === "events"
+            : requestedSub === "events" || requestedSub === "updates"
               ? selectedTab === "announcements" && permissions.includes("events.manage")
               : false;
   const initialRestrictedLabel = !tabAllowed
@@ -846,7 +847,7 @@ export default function AdminWorkspace({
                 <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#0F766E]">Admin / {title}</p>
                 <h1 className="mt-1 font-display text-2xl font-extrabold text-[#0F172A] sm:text-3xl">{title}</h1>
               </div>
-              {tab !== "dashboard" && tab !== "ayushman" && tab !== "ivf" && (
+              {tab !== "dashboard" && tab !== "ayushman" && tab !== "ivf" && !(tab === "announcements" && sub === "updates") && (
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -1319,7 +1320,11 @@ function Announcements({
 }) {
   return (
     <div>
-      <div className="mb-4 flex gap-2">
+      <div role="group" aria-label="Announcement sections" className="mb-4 flex flex-wrap gap-2 [&_button]:scroll-mt-20">
+        {permissions.includes("events.manage") && (
+          <button onClick={() => setSub("updates")} aria-pressed={sub === "updates"}
+            className="rounded-lg border bg-white px-4 py-2 text-sm font-bold aria-pressed:bg-teal-700 aria-pressed:text-white">Updates</button>
+        )}
         {permissions.includes("careers.manage") && (
           <button
             onClick={() => setSub("career")}
@@ -1357,7 +1362,7 @@ function Announcements({
           </button>
         )}
       </div>
-      {sub === "career" && permissions.includes("careers.manage") ? (
+      {sub === "updates" && permissions.includes("events.manage") ? <UpdatesEditor publish={permissions.includes("events.publish")} /> : sub === "career" && permissions.includes("careers.manage") ? (
         <div className="space-y-4">
           <MutationForm
             action="career.upsert"

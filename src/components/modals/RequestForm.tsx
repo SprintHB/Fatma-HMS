@@ -260,10 +260,10 @@ export default function RequestForm({
       {ref ? (
         <div role="status" className="mt-5 space-y-4 rounded-xl bg-teal-50 p-5">
           <strong>
-            {t("Request received", "अनुरोध प्राप्त हुआ")} · {ref}
+            {ref === "FH-LOCAL-REVIEW" ? t("Development preview", "विकास पूर्वावलोकन") : t("Request received", "अनुरोध प्राप्त हुआ")} · {ref}
           </strong>
           <p>
-            {lab
+            {ref === "FH-LOCAL-REVIEW" ? t("No request was sent or saved.", "कोई अनुरोध भेजा या सहेजा नहीं गया।") : lab
               ? t(
                   "Our team will verify your request before contacting you.",
                   "हमारी टीम संपर्क करने से पहले आपके अनुरोध की जाँच करेगी।",

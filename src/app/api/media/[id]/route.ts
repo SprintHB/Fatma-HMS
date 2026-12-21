@@ -16,6 +16,7 @@ export async function GET(
   return new Response(new Uint8Array(image.body), {
     headers: {
       "Content-Type": image.mime,
+      ...(image.mime === "application/pdf" ? { "Content-Disposition": 'attachment; filename="announcement.pdf"' } : {}),
       "X-Content-Type-Options": "nosniff",
       "Cache-Control": "public,max-age=86400",
     },

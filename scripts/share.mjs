@@ -5,9 +5,15 @@ import { watch } from "node:fs";
 import { randomUUID } from "node:crypto";
 
 const base = "http://127.0.0.1:3000";
-const pages = new Set(["/", "/about", "/about/leadership", "/ivf", "/ayushman-bharat",
+// Refuse to start a tunnel against an unrelated server or production build.
+const review = await fetch(base + "/", { method: "HEAD", redirect: "manual" }).catch(() => null);
+if (!review?.ok || !review.headers.get("x-robots-tag")?.includes("noindex")) {
+  throw new Error("Start npm run dev from the main workspace on port 3000 before sharing.");
+}
+const pages = new Set(["/", "/announcements", "/about", "/about/leadership", "/ivf", "/ayushman-bharat",
   "/doctors", "/specialities", "/contact", "/blogs", "/gallery", "/careers", "/privacy", "/terms"]);
 const assets = new Set(["main-app", "app-pages-internals", "webpack", "polyfills",
+  "_app-pages-browser_src_components_modals_RequestForm_tsx",
   "_app-pages-browser_src_components_modals_ModalForms_tsx"].map(name => "/_next/static/chunks/"+name+".js"));
 for (const page of [...pages, "/blogs/[slug]"]) {
   assets.add("/_next/static/chunks/app"+(page === "/" ? "" : page)+"/page.js");
@@ -25,7 +31,7 @@ for (const dir of ["src", "public/images"]) watch(dir, { recursive: true }, () =
 });
 const proxy = createServer(async (req, res) => {
   const deny = (status = 404) => { res.writeHead(status); res.end(); };
-  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Cache-Control", "no-store, no-transform");
   res.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive");
   res.setHeader("X-Content-Type-Options", "nosniff");
   try {
@@ -51,6 +57,8 @@ const proxy = createServer(async (req, res) => {
       body = Buffer.concat(parts);
       headers.origin = base;
       headers["content-type"] = type;
+    } else if (path === "/api/enquiry" && req.method === "GET") {
+      // Only the public service picker. Never forward credentials or query strings.
     } else if (page) {
       if (req.headers.rsc === "1") headers.rsc = "1";
     } else if (path === "/_next/image") {
@@ -66,7 +74,7 @@ const proxy = createServer(async (req, res) => {
     const response = await fetch(target, { headers, method: req.method, body, redirect: "manual" });
     if (!response.ok) return deny(response.status === 404 ? 404 : 502);
     const type = response.headers.get("content-type") || "";
-    if (page && !response.headers.get("x-robots-tag")?.includes("noindex")) return deny(503);
+    if ((page || path === "/api/enquiry") && !response.headers.get("x-robots-tag")?.includes("noindex")) return deny(503);
     res.setHeader("Content-Type", type);
     if (page && type.includes("text/html") && req.method === "GET") {
       const html = await response.text();

@@ -1,9 +1,8 @@
 import "server-only";
 import { existsSync } from "node:fs";
 
-export const localReview = !process.env.NETLIFY && !process.env.SITE_ID &&
-  process.env.HMS_DATABASE !== "supabase" &&
-  (process.env.NODE_ENV === "development" || process.env.HMS_DATABASE === "sqlite");
+import { localReview } from "./localReview";
+export { localReview };
 
 export type Group = "DOCTORS" | "management" | "clinicalStaff";
 const files: Record<string, string> = {

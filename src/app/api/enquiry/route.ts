@@ -24,7 +24,8 @@ const allowedTypes = new Set([
 const text = (form: FormData, key: string, max = 500) =>
   String(form.get(key) ?? "").trim().slice(0, max);
 
-export async function GET(){
+export async function GET(request: Request){
+  if (request.headers.has("x-team-preview") && !localReview) return new Response(null, { status: 403 });
   try { return Response.json(await publicOptions(),{headers:{"Cache-Control":"private, no-store"}}) }
   catch { return Response.json({error:"Catalog unavailable"},{status:503}) }
 }
