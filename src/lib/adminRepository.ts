@@ -652,18 +652,28 @@ export async function deleteStaffUser(id: string, actorId: string) {
 
 export async function resetStaffPassword(id: string, password: string, actorId: string) {
   await requireStaffPermission("users.manage");
+  if (!id) throw new Error("Missing staff user ID.");
   if (password.length < 8) throw new Error("Passwords must be at least 8 characters.");
   const staff = assertResult(await supabaseAdmin.from("staff_users")
-    .select("id,auth_user_id").eq("id", id).single()) as Pick<StaffUser, "id" | "auth_user_id">;
+    .select("id,auth_user_id,staff_code").eq("id", id).single()) as Pick<StaffUser, "id" | "auth_user_id" | "staff_code">;
   if (!staff.auth_user_id) throw new Error("Staff account is not linked to Supabase Auth.");
   const existingAuth = await supabaseAdmin.auth.admin.getUserById(staff.auth_user_id);
-  const existingAppMetadata = existingAuth.data?.user?.app_metadata ?? {};
+  if (existingAuth.error) throw new Error(existingAuth.error.message);
+  const rawMeta = existingAuth.data?.user?.app_metadata;
+  const existingAppMetadata: Record<string, unknown> =
+    rawMeta && typeof rawMeta === "object" && !Array.isArray(rawMeta)
+      ? { ...(rawMeta as Record<string, unknown>) }
+      : {};
   const result = await supabaseAdmin.auth.admin.updateUserById(staff.auth_user_id, {
     password,
     app_metadata: { ...existingAppMetadata, must_change_password: true },
   });
   if (result.error) throw new Error(result.error.message);
-  await activity(actorId, "Access Management", "staff.password_reset", "staff_users", id);
+  await activity(actorId, "Access Management", "staff.password_reset", "staff_users", id, {
+    staff_code: staff.staff_code,
+    must_change_password: true,
+  });
+  return { ok: true, id: staff.id, must_change_password: true };
 }
 
 export async function listRoles() {
@@ -779,6 +789,7 @@ export async function deleteRole(id: string, actorId: string) {
   const result = await supabaseAdmin.from("roles").delete().eq("id", id);
   if (result.error) throw new Error(result.error.message);
   await activity(actorId, "Access Management", "role.deleted", "roles", id);
+  return { ok: true, id };
 }
 
 export async function listCareerOpenings(filters: { status?: string; search?: string; page?: number; pageSize?: number } = {}) {
