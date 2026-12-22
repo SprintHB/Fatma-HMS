@@ -22,6 +22,8 @@ export const management = [
   ["raman-kumar-jha", "Raman Kumar Jha", "TPA Coordinator cum Billing Executive"],
   ["umesh-kumar", "Umesh Kumar", "Marketing Manager"],
   ["shobha-topno", "Shobha Topno", "Head of Nursing"],
+  ["md-anwarul", "Md. Anwarul", "Billing Executive"],
+  ["priti-mehta", "Priti Mehta", "OPD Assistant"],
 ].map(([id, name, designation], index) => ({
   ...listing(id, index + 1, name),
   designation,
