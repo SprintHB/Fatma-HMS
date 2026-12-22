@@ -7,6 +7,7 @@ import RequestQueue,{requestApi} from "./RequestQueue";
 import dynamic from "next/dynamic";
 import EnquiriesConsole from "./EnquiriesConsole";
 import DoctorsConsole from "./DoctorsConsole";
+import WebsiteFootfallPanel from "./WebsiteFootfallPanel";
 import RolesPermissionsConsole from "./RolesPermissionsConsole";
 import StaffDirectoryConsole from "./StaffDirectoryConsole";
 import { getInitials, type AccessActivityEntry, type RoleWithPermissions, type StaffWithRole } from "./accessUtils";
@@ -968,6 +969,7 @@ export default function AdminWorkspace({
               staffName={displayStaffName}
               roleName={displayRoleName}
               permissions={permissions}
+              refreshVersion={refreshVersion}
               onNavigate={(next) => navigate(next)}
             />
           )}
@@ -1105,6 +1107,7 @@ function Dashboard({
   staffName,
   roleName,
   permissions,
+  refreshVersion,
   onNavigate,
 }: {
   bookingCounts: Record<string,number>;
@@ -1115,6 +1118,7 @@ function Dashboard({
   staffName: string;
   roleName: string;
   permissions: string[];
+  refreshVersion: number;
   onNavigate: (tab: Tab) => void;
 }) {
   const cards: {
@@ -1262,6 +1266,12 @@ function Dashboard({
             );
           })}
       </div>
+
+      <WebsiteFootfallPanel
+        permissions={permissions}
+        refreshVersion={refreshVersion}
+        onNavigate={(target) => onNavigate(target)}
+      />
 
       <div className="grid gap-5 lg:grid-cols-2">
         {permissions.includes("bookings.view") && (

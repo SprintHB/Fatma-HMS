@@ -178,6 +178,7 @@ const ACTION_LABELS: Record<string, string> = {
   "doctor.created": "Doctor Added",
   "doctor.updated": "Doctor Updated",
   "doctor.deleted": "Doctor Deleted",
+  "report.exported": "Report Exported",
 };
 
 function toTitleCase(input: string) {
