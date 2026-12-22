@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 
+process.env.HMS_DATABASE = "supabase";
 const require = createRequire(import.meta.url);
 require("@next/env").loadEnvConfig(process.cwd(), true);
 if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY)

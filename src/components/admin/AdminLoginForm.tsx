@@ -31,13 +31,17 @@ export default function AdminLoginForm({ initialError }: { initialError?: string
     setError("");
     try {
       const supabase = createSupabaseBrowserClient();
-      const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+      const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({ email, password });
       if (signInError) {
         setError(signInError.message);
         setPending(false);
         return;
       }
-      router.replace("/admin");
+      const nextRoute =
+        signInData.user?.app_metadata?.must_change_password === true
+          ? "/admin/change-password"
+          : "/admin";
+      router.replace(nextRoute);
       router.refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Sign-in failed. Please try again.");
@@ -88,7 +92,7 @@ export default function AdminLoginForm({ initialError }: { initialError?: string
             Email Address
             <input
               type="email"
-              autoComplete="email"
+              autoComplete="username"
               required
               placeholder="admin@fatmahospitalpurnea.com"
               value={email}
@@ -125,6 +129,9 @@ export default function AdminLoginForm({ initialError }: { initialError?: string
               </>
             )}
           </button>
+          <p className="text-center text-xs leading-5 text-slate-500">
+            Hospital staff and admins sign in here. First-time staff will be prompted to set a personal password.
+          </p>
         </form>
       </section>
     </main>

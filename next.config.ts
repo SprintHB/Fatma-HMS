@@ -11,6 +11,7 @@ const nextConfig: NextConfig = {
       "/api/admin/:path*",
       "/api/portraits/:path*",
       "/staff",
+      "/staff/:path*",
       "/patient",
       "/api/report/:path*",
       "/api/portal",
@@ -27,6 +28,8 @@ const nextConfig: NextConfig = {
     return [
       { source: "/portal/admin", destination: "/admin", permanent: false },
       { source: "/portal/patient", destination: "/patient", permanent: false },
+      { source: "/staff/login", destination: "/admin/login", permanent: false },
+      { source: "/staff/dashboard", destination: "/admin", permanent: false },
     ];
   },
   reactStrictMode: true,

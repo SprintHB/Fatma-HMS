@@ -20,6 +20,12 @@ async function authorizeDoctors(requireManage: boolean) {
   if (!actor) {
     return { actor: null, response: NextResponse.json({ error: "Sign in again." }, { status: 401 }) };
   }
+  if (actor.mustChangePassword) {
+    return {
+      actor: null,
+      response: NextResponse.json({ error: "Password change required before accessing hospital operations." }, { status: 403 }),
+    };
+  }
   const hasPermission = requireManage
     ? actor.permissions.includes("doctors.manage")
     : actor.permissions.includes("doctors.view") || actor.permissions.includes("doctors.manage");

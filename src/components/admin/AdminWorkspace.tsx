@@ -8,10 +8,10 @@ import EnquiriesConsole from "./EnquiriesConsole";
 import DoctorsConsole from "./DoctorsConsole";
 import RolesPermissionsConsole from "./RolesPermissionsConsole";
 import StaffDirectoryConsole from "./StaffDirectoryConsole";
-import type { AccessActivityEntry, RoleWithPermissions, StaffWithRole } from "./accessUtils";
+import { getInitials, type AccessActivityEntry, type RoleWithPermissions, type StaffWithRole } from "./accessUtils";
+import { formatAuditAction } from "@/lib/permissionLabels";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import {
@@ -147,7 +147,7 @@ async function responseJson<T>(response: Response): Promise<T> {
 }
 
 export default function AdminWorkspace({
-  initialTab = "dashboard",
+  initialTab,
   initialSub,
   permissions,
   staffName,
@@ -161,13 +161,17 @@ export default function AdminWorkspace({
   roleName: string;
   currentStaffId?: string;
 }) {
-  const router = useRouter();
-  const isKnownRequestedTab = ["communication","lab-reports","dashboard", "enquiries", "access", "bookings", "doctors", "announcements", "blogs", "ayushman", "ivf"].includes(initialTab);
-  const requestedTab = (isKnownRequestedTab ? initialTab : "dashboard") as Tab;
-  const tabAllowed = canSeeTab(requestedTab, permissions);
-  const selectedTab = tabAllowed
-    ? requestedTab
-    : nav.find(item => canSeeTab(item.id, permissions))?.id ?? "dashboard";
+  const firstPermittedNav = nav.find(item => canSeeTab(item.id, permissions));
+  const hasAnyModule = Boolean(firstPermittedNav);
+  const explicitlyRequestedTab = initialTab !== undefined;
+  const isKnownRequestedTab =
+    explicitlyRequestedTab &&
+    ["communication","lab-reports","dashboard", "enquiries", "access", "bookings", "doctors", "announcements", "blogs", "ayushman", "ivf"].includes(initialTab);
+  const requestedTab = (isKnownRequestedTab ? initialTab : firstPermittedNav?.id ?? "dashboard") as Tab;
+  const tabAllowed = !explicitlyRequestedTab
+    ? hasAnyModule
+    : isKnownRequestedTab && canSeeTab(requestedTab, permissions);
+  const selectedTab = (tabAllowed ? requestedTab : firstPermittedNav?.id ?? "dashboard") as Tab;
   const requestedSub = (
     ["users", "roles", "career", "applications", "updates", "events"].includes(initialSub ?? "") ? initialSub : undefined
   ) as Sub | undefined;
@@ -183,15 +187,17 @@ export default function AdminWorkspace({
             : requestedSub === "events" || requestedSub === "updates"
               ? selectedTab === "announcements" && permissions.includes("events.manage")
               : false;
-  const initialRestrictedLabel = !tabAllowed
-    ? nav.find(item => item.id === requestedTab)?.label ?? requestedTab
-    : requestedSub && !validSub
-      ? requestedSub === "roles"
-        ? "Roles & Permissions"
-        : requestedSub === "users"
-          ? "Staff & User Directory"
-          : requestedSub
-      : "";
+  const initialRestrictedLabel = !hasAnyModule
+    ? ""
+    : !tabAllowed
+      ? nav.find(item => item.id === requestedTab)?.label ?? (initialTab || "Requested Module")
+      : requestedSub && !validSub
+        ? requestedSub === "roles"
+          ? "Roles & Permissions"
+          : requestedSub === "users"
+            ? "Staff & User Directory"
+            : requestedSub
+        : "";
 
   const [tab, setTab] = useState<Tab>(selectedTab);
   const [sub, setSub] = useState<Sub>(validSub && requestedSub ? requestedSub : defaultSub(selectedTab, permissions));
@@ -235,6 +241,7 @@ export default function AdminWorkspace({
 
   const bellRef = useRef<HTMLDivElement>(null);
   const searchBoxRef = useRef<HTMLDivElement>(null);
+  const signingOutRef = useRef(false);
   const visibleNav = useMemo(() => nav.filter(item => canSeeTab(item.id, permissions)), [permissions]);
 
   // Normalize URL query when redirected from an unauthorized deep link.
@@ -427,21 +434,20 @@ export default function AdminWorkspace({
   };
 
   async function handleSignOut() {
-    if (signingOut) return;
+    if (signingOutRef.current) return;
+    signingOutRef.current = true;
     setSigningOut(true);
     setSignOutError("");
     try {
       const supabase = createSupabaseBrowserClient();
-      const { error } = await supabase.auth.signOut();
-      if (error) {
-        setSignOutError(error.message);
-        setSigningOut(false);
-        return;
-      }
-      router.replace("/admin/login");
-      router.refresh();
+      await Promise.allSettled([
+        supabase.auth.signOut({ scope: "local" }),
+        fetch("/api/admin/signout", { method: "POST" }),
+      ]);
+      window.location.replace("/admin/login");
     } catch (error) {
       setSignOutError(error instanceof Error ? error.message : "Could not sign out. Please try again.");
+      signingOutRef.current = false;
       setSigningOut(false);
     }
   }
@@ -465,8 +471,8 @@ export default function AdminWorkspace({
         ? "Roles & Permissions"
         : "Staff & User Directory"
       : nav.find(n => n.id === tab)?.label || "Dashboard";
-  const displayStaffName = staffName || "Fatma Hospital Admin";
-  const displayRoleName = roleName || "Super Admin";
+  const displayStaffName = staffName || "Fatma Hospital Staff";
+  const displayRoleName = roleName || "Staff";
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [labCounts, setLabCounts] = useState<Record<string, number>>({});
   useEffect(() => {
@@ -492,9 +498,54 @@ export default function AdminWorkspace({
       clearInterval(timer);
     };
   }, [permissions, refreshVersion, tab]);
-  const pendingCount = counts.pending ?? 0;
-  const unreadEnquiries = stats?.unread_enquiries ?? 0;
-  const unreadTotal = pendingCount + unreadEnquiries+(labCounts.new||0);
+  const pendingCount = canSeeTab("bookings", permissions) ? (counts.pending ?? 0) : 0;
+  const unreadEnquiries = canSeeTab("enquiries", permissions) ? (stats?.unread_enquiries ?? 0) : 0;
+  const unreadTotal = pendingCount + unreadEnquiries + (canSeeTab("lab-reports", permissions) ? (labCounts.new || 0) : 0);
+
+  if (!firstPermittedNav) {
+    return (
+      <main className="flex min-h-screen flex-col items-center justify-center bg-[#F8FAFC] px-4 py-12 text-[#0F172A]">
+        <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+          <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-amber-50 text-amber-700">
+            <ShieldAlert size={24} aria-hidden="true" />
+          </div>
+          <p className="mt-4 text-xs font-bold uppercase tracking-[0.16em] text-[#0F766E]">
+            {displayRoleName}
+          </p>
+          <h1 className="mt-1.5 font-display text-xl font-extrabold text-[#0F172A]">
+            No Modules Assigned — Contact Administrator
+          </h1>
+          <p className="mt-2 text-sm leading-6 text-slate-600">
+            Signed in as <strong>{displayStaffName}</strong>, but your current role has no active
+            admin workspace modules assigned yet.
+          </p>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              prefetch={false}
+              href="/"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-[#0F172A] hover:border-[#0F766E]"
+            >
+              <ExternalLink size={15} className="text-[#0F766E]" aria-hidden="true" />
+              View Website
+            </Link>
+            <button
+              type="button"
+              disabled={signingOut}
+              onClick={() => void handleSignOut()}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F766E] px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-[#115E59] disabled:opacity-60"
+            >
+              {signingOut ? (
+                <Loader2 size={15} className="animate-spin" aria-hidden="true" />
+              ) : (
+                <LogOut size={15} aria-hidden="true" />
+              )}
+              {signingOut ? "Signing out..." : "Sign Out"}
+            </button>
+          </div>
+        </section>
+      </main>
+    );
+  }
 
   const quickJumpTargets: { tab: Tab; sub?: Sub; label: string; hint: string }[] = [
     ...(canSeeTab("lab-reports",permissions)?[{tab:"lab-reports" as Tab,label:"Search Lab Report Requests",hint:"Filter requests by name, phone, test or reference"}]:[]),
@@ -683,7 +734,7 @@ export default function AdminWorkspace({
               <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
                 <button
                   type="button"
-                  onClick={() => navigate("dashboard")}
+                  onClick={() => navigate(firstPermittedNav.id)}
                   className="font-medium text-slate-500 transition-colors hover:text-[#0F766E]"
                 >
                   Admin
@@ -814,7 +865,7 @@ export default function AdminWorkspace({
 
               <div className="hidden items-center gap-2.5 rounded-xl border border-slate-200 bg-[#F8FAFC] px-2.5 py-1 lg:flex">
                 <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0F172A] text-xs font-bold text-white">
-                  FH
+                  {getInitials(displayStaffName)}
                 </div>
                 <div className="leading-tight">
                   <p className="text-xs font-semibold text-[#0F172A]">{displayStaffName}</p>
@@ -846,20 +897,31 @@ export default function AdminWorkspace({
           {restrictedNotice && (
             <div
               role="alert"
-              className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+              className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950"
             >
               <div className="flex items-center gap-2.5 font-medium">
                 <ShieldAlert size={18} className="shrink-0 text-amber-700" aria-hidden="true" />
                 <span>{restrictedNotice}</span>
               </div>
-              <button
-                type="button"
-                aria-label="Dismiss access notice"
-                onClick={() => setRestrictedNotice("")}
-                className="rounded-lg p-1 text-amber-800 hover:bg-amber-100"
-              >
-                <X size={15} />
-              </button>
+              <div className="flex items-center gap-2">
+                {tab !== firstPermittedNav.id && (
+                  <button
+                    type="button"
+                    onClick={() => navigate(firstPermittedNav.id)}
+                    className="rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-xs font-bold text-amber-900 hover:bg-amber-100"
+                  >
+                    Go to {firstPermittedNav.label}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  aria-label="Dismiss access notice"
+                  onClick={() => setRestrictedNotice("")}
+                  className="rounded-lg p-1 text-amber-800 hover:bg-amber-100"
+                >
+                  <X size={15} />
+                </button>
+              </div>
             </div>
           )}
 
@@ -1107,7 +1169,7 @@ function Dashboard({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
-            {permissions.includes("bookings.view") && (
+            {canSeeTab("bookings", permissions) && (
               <Link
                 href="?tab=bookings"
                 onClick={(event) => {
@@ -1170,31 +1232,30 @@ function Dashboard({
         })}
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
-        {cards.map(({ label, value, target, helper, icon: Icon, badgeClass }) => {
-          const allowed = canSeeTab(target, permissions);
-          return (
-            <Link
-              key={label}
-              href={allowed ? `?tab=${target}` : "?tab=dashboard"}
-              onClick={(event) => {
-                event.preventDefault();
-                if (allowed) onNavigate(target);
-              }}
-              className={`group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all ${
-                allowed ? "cursor-pointer hover:border-[#0F766E]/40 hover:shadow-md" : "cursor-default opacity-80"
-              }`}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
-                <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${badgeClass}`}>
-                  <Icon size={17} aria-hidden="true" />
-                </span>
-              </div>
-              <p className="mt-3 font-numeric text-3xl font-bold text-[#0F172A]">{value}</p>
-              <p className="mt-1.5 text-xs text-slate-500">{helper}</p>
-            </Link>
-          );
-        })}
+        {cards
+          .filter(({ target }) => canSeeTab(target, permissions))
+          .map(({ label, value, target, helper, icon: Icon, badgeClass }) => {
+            return (
+              <Link
+                key={label}
+                href={`?tab=${target}`}
+                onClick={(event) => {
+                  event.preventDefault();
+                  onNavigate(target);
+                }}
+                className="group cursor-pointer rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all hover:border-[#0F766E]/40 hover:shadow-md"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
+                  <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${badgeClass}`}>
+                    <Icon size={17} aria-hidden="true" />
+                  </span>
+                </div>
+                <p className="mt-3 font-numeric text-3xl font-bold text-[#0F172A]">{value}</p>
+                <p className="mt-1.5 text-xs text-slate-500">{helper}</p>
+              </Link>
+            );
+          })}
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
@@ -1240,9 +1301,9 @@ function Dashboard({
               recentActivity.map((item) => (
                 <div key={item.id} className="flex items-center justify-between gap-3 py-3 text-sm">
                   <div className="min-w-0">
-                    <p className="truncate font-semibold text-[#0F172A]">{item.action}</p>
+                    <p className="truncate font-semibold text-[#0F172A]">{formatAuditAction(item.action)}</p>
                     <p className="truncate text-xs text-slate-500">
-                      {item.module} · {item.actor_id}
+                      {item.module}
                     </p>
                   </div>
                   <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">

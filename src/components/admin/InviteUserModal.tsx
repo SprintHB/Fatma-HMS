@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { Check, Copy, Eye, EyeOff, KeyRound, Loader2, ShieldCheck, Sparkles, X } from "lucide-react";
 import type { Role, StaffUser } from "@/types/adminSchema";
 import { generateStrongPassword, suggestNextStaffCode } from "./accessUtils";
@@ -22,8 +22,8 @@ export default function InviteUserModal({
   const [designation, setDesignation] = useState("");
   const [staffCode, setStaffCode] = useState(() => suggestNextStaffCode(existingStaff));
   const [roleId, setRoleId] = useState(() => roles[0]?.id ?? "");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
+  const [accessKey, setAccessKey] = useState("");
+  const [showKey, setShowKey] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
@@ -33,6 +33,7 @@ export default function InviteUserModal({
     password: string;
     roleName: string;
     staffCode: string;
+    loginUrl: string;
   } | null>(null);
 
   useEffect(() => {
@@ -47,15 +48,18 @@ export default function InviteUserModal({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function handleCreateStaff() {
     if (submitting) return;
     setError("");
+    if (!fullName.trim() || !email.trim() || !phone.trim() || !designation.trim() || !staffCode.trim()) {
+      setError("Complete all required staff profile fields.");
+      return;
+    }
     if (!roleId) {
       setError("Select an assigned role.");
       return;
     }
-    if (password.length < 8) {
+    if (accessKey.length < 8) {
       setError("Temporary password must be at least 8 characters.");
       return;
     }
@@ -72,7 +76,7 @@ export default function InviteUserModal({
           designation: designation.trim(),
           staff_code: staffCode.trim(),
           role_id: roleId,
-          password,
+          password: accessKey,
         }),
       });
       const result = await response.json();
@@ -80,12 +84,15 @@ export default function InviteUserModal({
         throw new Error(result.error || "Could not create staff user.");
       }
       const assignedRoleName = roles.find(r => r.id === roleId)?.name ?? "Assigned Role";
+      const loginUrl =
+        typeof window !== "undefined" ? `${window.location.origin}/admin/login` : "/admin/login";
       setCreatedCredentials({
         fullName: fullName.trim(),
         email: email.trim(),
-        password,
+        password: accessKey,
         roleName: assignedRoleName,
         staffCode: staffCode.trim(),
+        loginUrl,
       });
       onCreated();
     } catch (cause) {
@@ -99,15 +106,21 @@ export default function InviteUserModal({
     if (!createdCredentials) return;
     const text = [
       "Fatma Hospital Admin Login",
+      `Login URL: ${createdCredentials.loginUrl}`,
       `Staff: ${createdCredentials.fullName} (${createdCredentials.staffCode})`,
       `Role: ${createdCredentials.roleName}`,
       `Email: ${createdCredentials.email}`,
       `Temporary Password: ${createdCredentials.password}`,
+      "Note: You will be prompted to set a personal password on first sign-in.",
     ].join("\n");
     await navigator.clipboard.writeText(text);
     setCopied(true);
     window.setTimeout(() => setCopied(false), 2500);
   }
+
+  const maskedStyle: CSSProperties | undefined = showKey
+    ? undefined
+    : ({ WebkitTextSecurity: "disc" } as CSSProperties);
 
   return (
     <div
@@ -147,13 +160,19 @@ export default function InviteUserModal({
                 Account created and linked to Supabase Auth
               </div>
               <p className="mt-1 text-xs text-emerald-800">
-                Share these login credentials securely with{" "}
-                <strong>{createdCredentials.fullName}</strong>. They can sign in at{" "}
-                <code className="rounded bg-white/80 px-1">/admin/login</code>.
+                Share these credentials securely with <strong>{createdCredentials.fullName}</strong>. They
+                will be asked to set a personal password on first sign-in. Recommend signing in from
+                their own browser or an Incognito window so admin sessions stay separate.
               </p>
             </div>
 
             <div className="space-y-2 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 text-sm">
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500">Login URL</span>
+                <span className="truncate font-mono text-xs font-semibold text-[#0F766E]">
+                  {createdCredentials.loginUrl}
+                </span>
+              </div>
               <div className="flex justify-between gap-2">
                 <span className="text-slate-500">Staff Code</span>
                 <span className="font-mono font-semibold text-[#0F172A]">{createdCredentials.staffCode}</span>
@@ -191,11 +210,12 @@ export default function InviteUserModal({
             </div>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4 p-6">
-            {/* Hidden decoy inputs prevent Chrome from autofilling the logged-in admin's credentials */}
-            <input type="text" name="prevent_autofill_user" autoComplete="username" className="hidden" tabIndex={-1} />
-            <input type="password" name="prevent_autofill_pass" autoComplete="current-password" className="hidden" tabIndex={-1} />
-
+          <form
+            noValidate
+            autoComplete="off"
+            onSubmit={event => event.preventDefault()}
+            className="space-y-4 p-6"
+          >
             {error && (
               <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-medium text-[#DC2626]">
                 {error}
@@ -206,8 +226,12 @@ export default function InviteUserModal({
               Full Name *
               <input
                 type="text"
+                name="staff_member_display_name"
                 required
                 autoComplete="off"
+                data-lpignore="true"
+                data-1p-ignore="true"
+                data-form-type="other"
                 placeholder="e.g., Priya Kumari"
                 value={fullName}
                 onChange={e => setFullName(e.target.value)}
@@ -218,10 +242,15 @@ export default function InviteUserModal({
             <label className="grid gap-1 text-xs font-bold uppercase tracking-wider text-slate-600">
               Email *
               <input
-                type="email"
-                name="staff_invite_email"
+                type="text"
+                inputMode="email"
+                id="invite-staff-contact-addr"
+                name="staff_directory_contact_addr"
                 required
                 autoComplete="off"
+                data-lpignore="true"
+                data-1p-ignore="true"
+                data-form-type="other"
                 placeholder="name@fatmahospitalpurnea.com"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
@@ -234,8 +263,12 @@ export default function InviteUserModal({
                 Phone *
                 <input
                   type="tel"
+                  name="staff_directory_phone"
                   required
                   autoComplete="off"
+                  data-lpignore="true"
+                  data-1p-ignore="true"
+                  data-form-type="other"
                   placeholder="9876543210"
                   value={phone}
                   onChange={e => setPhone(e.target.value)}
@@ -247,8 +280,12 @@ export default function InviteUserModal({
                 Designation *
                 <input
                   type="text"
+                  name="staff_directory_designation"
                   required
                   autoComplete="off"
+                  data-lpignore="true"
+                  data-1p-ignore="true"
+                  data-form-type="other"
                   placeholder="OPD Coordinator"
                   value={designation}
                   onChange={e => setDesignation(e.target.value)}
@@ -262,8 +299,12 @@ export default function InviteUserModal({
                 Staff Code *
                 <input
                   type="text"
+                  name="staff_directory_code"
                   required
                   autoComplete="off"
+                  data-lpignore="true"
+                  data-1p-ignore="true"
+                  data-form-type="other"
                   value={staffCode}
                   onChange={e => setStaffCode(e.target.value)}
                   className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 font-mono text-sm font-normal text-[#0F172A] focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/15"
@@ -289,14 +330,14 @@ export default function InviteUserModal({
 
             <div className="grid gap-1">
               <div className="flex items-center justify-between">
-                <label htmlFor="invite-temp-password" className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                <label htmlFor="invite-staff-temp-code" className="text-xs font-bold uppercase tracking-wider text-slate-600">
                   Temporary Password *
                 </label>
                 <button
                   type="button"
                   onClick={() => {
-                    setPassword(generateStrongPassword(12));
-                    setShowPassword(true);
+                    setAccessKey(generateStrongPassword(12));
+                    setShowKey(true);
                   }}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F766E] hover:text-[#115E59]"
                 >
@@ -307,24 +348,28 @@ export default function InviteUserModal({
               <div className="relative flex items-center">
                 <KeyRound size={15} className="pointer-events-none absolute left-3 text-slate-400" aria-hidden="true" />
                 <input
-                  id="invite-temp-password"
-                  name="staff_invite_temp_password"
-                  type={showPassword ? "text" : "password"}
+                  id="invite-staff-temp-code"
+                  name="staff_directory_access_key"
+                  type="text"
                   required
                   minLength={8}
-                  autoComplete="new-password"
+                  autoComplete="off"
+                  data-lpignore="true"
+                  data-1p-ignore="true"
+                  data-form-type="other"
                   placeholder="Minimum 8 characters"
-                  value={password}
-                  onChange={e => setPassword(e.target.value)}
+                  value={accessKey}
+                  style={maskedStyle}
+                  onChange={e => setAccessKey(e.target.value)}
                   className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-10 font-mono text-sm text-[#0F172A] focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/15"
                 />
                 <button
                   type="button"
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  onClick={() => setShowPassword(v => !v)}
+                  aria-label={showKey ? "Hide temporary password" : "Show temporary password"}
+                  onClick={() => setShowKey(v => !v)}
                   className="absolute right-2.5 rounded-lg p-1 text-slate-400 hover:text-[#0F172A]"
                 >
-                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  {showKey ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
             </div>
@@ -338,8 +383,9 @@ export default function InviteUserModal({
                 Cancel
               </button>
               <button
-                type="submit"
+                type="button"
                 disabled={submitting}
+                onClick={() => void handleCreateStaff()}
                 className="inline-flex items-center gap-2 rounded-xl bg-[#0F766E] px-5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-[#115E59] disabled:opacity-60"
               >
                 {submitting && <Loader2 size={15} className="animate-spin" aria-hidden="true" />}

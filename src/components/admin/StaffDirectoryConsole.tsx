@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
 import {
   Check,
   Copy,
@@ -11,6 +11,7 @@ import {
   Pencil,
   Phone,
   Search,
+  ShieldCheck,
   Sparkles,
   Trash2,
   UserPlus,
@@ -586,11 +587,15 @@ function ResetPasswordModal({
   onClose: () => void;
   onSaved: (message: string) => void;
 }) {
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
+  const [accessKey, setAccessKey] = useState("");
+  const [showKey, setShowKey] = useState(false);
   const [copied, setCopied] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [resetDone, setResetDone] = useState<{
+    password: string;
+    loginUrl: string;
+  } | null>(null);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -600,18 +605,32 @@ function ResetPasswordModal({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  async function copyPassword() {
-    if (!password) return;
-    await navigator.clipboard.writeText(password);
+  async function copyResetCredentials() {
+    if (!resetDone) return;
+    const text = [
+      "Fatma Hospital Admin Login (Password Reset)",
+      `Login URL: ${resetDone.loginUrl}`,
+      `Staff: ${member.full_name} (${member.staff_code})`,
+      `Email: ${member.email}`,
+      `Temporary Password: ${resetDone.password}`,
+      "Note: You will be prompted to set a personal password on next sign-in.",
+    ].join("\n");
+    await navigator.clipboard.writeText(text);
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2500);
+  }
+
+  async function copyDraftPassword() {
+    if (!accessKey) return;
+    await navigator.clipboard.writeText(accessKey);
     setCopied(true);
     window.setTimeout(() => setCopied(false), 2000);
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function handleResetSubmit() {
     if (saving) return;
     setError("");
-    if (password.length < 8) {
+    if (accessKey.length < 8) {
       setError("Password must be at least 8 characters.");
       return;
     }
@@ -623,18 +642,25 @@ function ResetPasswordModal({
         body: JSON.stringify({
           action: "staff.password",
           id: member.id,
-          password,
+          password: accessKey,
         }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Could not reset password.");
-      onSaved(`Password updated for ${member.full_name}.`);
+      const loginUrl =
+        typeof window !== "undefined" ? `${window.location.origin}/admin/login` : "/admin/login";
+      setCopied(false);
+      setResetDone({ password: accessKey, loginUrl });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not reset password.");
     } finally {
       setSaving(false);
     }
   }
+
+  const maskedStyle: CSSProperties | undefined = showKey
+    ? undefined
+    : ({ WebkitTextSecurity: "disc" } as CSSProperties);
 
   return (
     <div
@@ -643,7 +669,10 @@ function ResetPasswordModal({
       aria-labelledby="reset-pw-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[1px]"
       onMouseDown={event => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget) {
+          if (resetDone) onSaved(`Password updated for ${member.full_name}.`);
+          else onClose();
+        }
       }}
     >
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-xl">
@@ -653,7 +682,7 @@ function ResetPasswordModal({
               ACCOUNT SECURITY
             </p>
             <h3 id="reset-pw-title" className="mt-1 font-display text-lg font-extrabold text-[#0F172A]">
-              Reset Password
+              {resetDone ? "Password Reset Ready" : "Reset Password"}
             </h3>
             <p className="mt-0.5 text-xs text-slate-500">
               {member.full_name} ({member.email})
@@ -662,91 +691,155 @@ function ResetPasswordModal({
           <button
             type="button"
             aria-label="Close modal"
-            onClick={onClose}
+            onClick={() => {
+              if (resetDone) onSaved(`Password updated for ${member.full_name}.`);
+              else onClose();
+            }}
             className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-[#0F172A]"
           >
             <X size={20} />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4 p-6">
-          {error && (
-            <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-medium text-[#DC2626]">
-              {error}
-            </p>
-          )}
+        {resetDone ? (
+          <div className="space-y-4 p-6">
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+              <div className="flex items-center gap-2 font-bold">
+                <ShieldCheck size={18} className="text-emerald-700" aria-hidden="true" />
+                Temporary password set
+              </div>
+              <p className="mt-1 text-xs text-emerald-800">
+                <strong>{member.full_name}</strong> will be prompted to set a personal password on
+                next sign-in. Recommend using their own browser or an Incognito window.
+              </p>
+            </div>
 
-          <div className="grid gap-1.5">
-            <div className="flex items-center justify-between">
-              <label htmlFor="reset-password-input" className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                New Password *
-              </label>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPassword(generateStrongPassword(12));
-                    setShowPassword(true);
-                  }}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F766E] hover:text-[#115E59]"
-                >
-                  <Sparkles size={13} />
-                  Generate
-                </button>
-                {password && (
-                  <button
-                    type="button"
-                    onClick={() => void copyPassword()}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-[#0F172A]"
-                  >
-                    {copied ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
-                    {copied ? "Copied" : "Copy"}
-                  </button>
-                )}
+            <div className="space-y-2 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 text-sm">
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500">Login URL</span>
+                <span className="truncate font-mono text-xs font-semibold text-[#0F766E]">
+                  {resetDone.loginUrl}
+                </span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500">Email</span>
+                <span className="font-medium text-[#0F172A]">{member.email}</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500">Temporary Password</span>
+                <span className="font-mono font-semibold text-[#0F172A]">{resetDone.password}</span>
               </div>
             </div>
-            <div className="relative flex items-center">
-              <KeyRound size={15} className="pointer-events-none absolute left-3 text-slate-400" aria-hidden="true" />
-              <input
-                id="reset-password-input"
-                type={showPassword ? "text" : "password"}
-                required
-                minLength={8}
-                autoComplete="new-password"
-                placeholder="Minimum 8 characters"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-10 font-mono text-sm text-[#0F172A] focus:border-[#0F766E] focus:outline-none"
-              />
+
+            <div className="flex flex-wrap items-center justify-end gap-2.5">
               <button
                 type="button"
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                onClick={() => setShowPassword(v => !v)}
-                className="absolute right-2.5 rounded-lg p-1 text-slate-400 hover:text-[#0F172A]"
+                onClick={() => void copyResetCredentials()}
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-[#0F172A] transition hover:border-[#0F766E] hover:text-[#0F766E]"
               >
-                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                {copied ? <Check size={15} className="text-emerald-600" /> : <Copy size={15} />}
+                {copied ? "Copied Credentials" : "Copy Login Credentials"}
+              </button>
+              <button
+                type="button"
+                onClick={() => onSaved(`Password updated for ${member.full_name}.`)}
+                className="rounded-xl bg-[#0F766E] px-5 py-2 text-sm font-bold text-white transition hover:bg-[#115E59]"
+              >
+                Done
               </button>
             </div>
           </div>
+        ) : (
+          <form
+            noValidate
+            autoComplete="off"
+            onSubmit={event => event.preventDefault()}
+            className="space-y-4 p-6"
+          >
+            {error && (
+              <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-medium text-[#DC2626]">
+                {error}
+              </p>
+            )}
 
-          <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 pt-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#0F766E] px-5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-[#115E59] disabled:opacity-60"
-            >
-              {saving && <Loader2 size={15} className="animate-spin" aria-hidden="true" />}
-              {saving ? "Updating..." : "Update Password"}
-            </button>
-          </div>
-        </form>
+            <div className="grid gap-1.5">
+              <div className="flex items-center justify-between">
+                <label htmlFor="reset-staff-temp-code" className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                  New Password *
+                </label>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAccessKey(generateStrongPassword(12));
+                      setShowKey(true);
+                    }}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F766E] hover:text-[#115E59]"
+                  >
+                    <Sparkles size={13} />
+                    Generate
+                  </button>
+                  {accessKey && (
+                    <button
+                      type="button"
+                      onClick={() => void copyDraftPassword()}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-[#0F172A]"
+                    >
+                      {copied ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
+                      {copied ? "Copied" : "Copy"}
+                    </button>
+                  )}
+                </div>
+              </div>
+              <div className="relative flex items-center">
+                <KeyRound size={15} className="pointer-events-none absolute left-3 text-slate-400" aria-hidden="true" />
+                <input
+                  id="reset-staff-temp-code"
+                  name="staff_reset_access_key"
+                  type="text"
+                  required
+                  minLength={8}
+                  autoComplete="off"
+                  data-lpignore="true"
+                  data-1p-ignore="true"
+                  data-form-type="other"
+                  placeholder="Minimum 8 characters"
+                  value={accessKey}
+                  style={maskedStyle}
+                  onChange={e => setAccessKey(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-10 font-mono text-sm text-[#0F172A] focus:border-[#0F766E] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  aria-label={showKey ? "Hide new password" : "Show new password"}
+                  onClick={() => setShowKey(v => !v)}
+                  className="absolute right-2.5 rounded-lg p-1 text-slate-400 hover:text-[#0F172A]"
+                >
+                  {showKey ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 pt-4">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void handleResetSubmit()}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#0F766E] px-5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-[#115E59] disabled:opacity-60"
+              >
+                {saving && <Loader2 size={15} className="animate-spin" aria-hidden="true" />}
+                {saving ? "Updating..." : "Update Password"}
+              </button>
+            </div>
+          </form>
+        )}
       </div>
     </div>
   );

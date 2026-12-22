@@ -51,6 +51,12 @@ async function authorized(permission: string | string[]) {
   if (required.length === 0) return { actor: null, response: NextResponse.json({ error: "Unknown operation." }, { status: 400 }) };
   const actor = await getCurrentStaffActor();
   if (!actor) return { actor: null, response: NextResponse.json({ error: "Sign in again." }, { status: 401 }) };
+  if (actor.mustChangePassword) {
+    return {
+      actor: null,
+      response: NextResponse.json({ error: "Password change required before accessing hospital operations." }, { status: 403 }),
+    };
+  }
   if (!required.some(code => actor.permissions.includes(code))) {
     return { actor: null, response: NextResponse.json({ error: "You do not have permission for this action." }, { status: 403 }) };
   }

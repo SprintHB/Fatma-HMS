@@ -89,16 +89,38 @@ export async function getDashboardStats() {
     delete stats.pending_confirmations;
     delete stats.todays_bookings;
   }
+  if (!actor.permissions.includes("enquiries.view")) {
+    delete stats.unread_enquiries;
+  }
+  if (
+    !actor.permissions.includes("careers.manage") &&
+    !actor.permissions.includes("applications.view") &&
+    !actor.permissions.includes("events.manage")
+  ) {
+    delete stats.open_careers_upcoming_events;
+  }
+  if (!actor.permissions.includes("blogs.manage")) {
+    delete stats.published_blogs;
+  }
   return {
     stats,
     pendingBookings: assertResult(pendingResult),
-    recentActivity: assertResult(activityResult).filter((row) =>
-      row.target_table === "patient_bookings"
-        ? actor.permissions.includes("bookings.view")
-        : row.target_table === "lab_report_requests"
-          ? actor.permissions.includes("labs.view")
-          : true,
-    ),
+    recentActivity: assertResult(activityResult).filter((row) => {
+      if (row.target_table === "patient_bookings") return actor.permissions.includes("bookings.view");
+      if (row.target_table === "lab_report_requests") return actor.permissions.includes("labs.view");
+      if (row.target_table === "enquiry_messages") return actor.permissions.includes("enquiries.view");
+      if (row.target_table === "doctors") {
+        return actor.permissions.includes("doctors.view") || actor.permissions.includes("doctors.manage");
+      }
+      if (row.target_table === "roles" || row.target_table === "staff_users") {
+        return actor.permissions.includes("users.manage") || actor.permissions.includes("roles.manage");
+      }
+      if (row.target_table === "career_openings") return actor.permissions.includes("careers.manage");
+      if (row.target_table === "career_applications") return actor.permissions.includes("applications.view");
+      if (row.target_table === "events") return actor.permissions.includes("events.manage");
+      if (row.target_table === "blogs") return actor.permissions.includes("blogs.manage");
+      return true;
+    }),
     actor: { name: actor.staffUser.full_name, role: actor.role.name },
   };
 }
@@ -349,6 +371,7 @@ export async function createStaffUser(input: Partial<StaffUser> & { password: st
     password: input.password,
     email_confirm: true,
     user_metadata: { full_name: input.full_name },
+    app_metadata: { must_change_password: true },
   });
   if (createError) throw new Error(createError.message);
   if (!createdData.user) throw new Error("Supabase Auth did not return the new user.");
@@ -479,16 +502,24 @@ export async function updateStaffUser(
     if (authRes.error) throw new Error(authRes.error.message);
   }
 
+  const statusChanged = input.is_active !== undefined && input.is_active !== current.is_active;
   const roleChangedOnly =
     input.role_id !== undefined &&
     input.role_id !== current.role_id &&
     input.full_name === undefined &&
     input.is_active === undefined;
+  const actionName = statusChanged
+    ? input.is_active
+      ? "staff.reactivated"
+      : "staff.deactivated"
+    : roleChangedOnly
+      ? "staff.role_reassigned"
+      : "staff.updated";
 
   await activity(
     actorId,
     "Access Management",
-    roleChangedOnly ? "staff.role_reassigned" : "staff.updated",
+    actionName,
     "staff_users",
     id,
     {
@@ -558,10 +589,17 @@ export async function setStaffActive(id: string, isActive: boolean, actorId: str
     });
     if (result.error) throw new Error(result.error.message);
   }
-  await activity(actorId, "Access Management", "staff.status_updated", "staff_users", id, {
-    staff_code: staff.staff_code,
-    is_active: isActive,
-  });
+  await activity(
+    actorId,
+    "Access Management",
+    isActive ? "staff.reactivated" : "staff.deactivated",
+    "staff_users",
+    id,
+    {
+      staff_code: staff.staff_code,
+      is_active: isActive,
+    },
+  );
   return { ok: true, id: staff.id, is_active: isActive };
 }
 
@@ -618,7 +656,12 @@ export async function resetStaffPassword(id: string, password: string, actorId: 
   const staff = assertResult(await supabaseAdmin.from("staff_users")
     .select("id,auth_user_id").eq("id", id).single()) as Pick<StaffUser, "id" | "auth_user_id">;
   if (!staff.auth_user_id) throw new Error("Staff account is not linked to Supabase Auth.");
-  const result = await supabaseAdmin.auth.admin.updateUserById(staff.auth_user_id, { password });
+  const existingAuth = await supabaseAdmin.auth.admin.getUserById(staff.auth_user_id);
+  const existingAppMetadata = existingAuth.data?.user?.app_metadata ?? {};
+  const result = await supabaseAdmin.auth.admin.updateUserById(staff.auth_user_id, {
+    password,
+    app_metadata: { ...existingAppMetadata, must_change_password: true },
+  });
   if (result.error) throw new Error(result.error.message);
   await activity(actorId, "Access Management", "staff.password_reset", "staff_users", id);
 }

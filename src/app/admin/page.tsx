@@ -36,6 +36,7 @@ export default async function AdminPage({
     );
   }
   if (!actor) redirect("/admin/login?error=unauthorized");
+  if (actor.mustChangePassword) redirect("/admin/change-password");
 
   if (UUID_PATTERN.test(actor.staffUser.id ?? "")) {
     const lastLogin = actor.staffUser.last_login_at ? Date.parse(actor.staffUser.last_login_at) : 0;
