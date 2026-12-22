@@ -1,5 +1,21 @@
 # Fatma Hospital Project Memory
 
+## Appointment booking QA and checkout status · 22 December 2026
+
+**Current checkout at `1ba6a1f` differs from the version tested below.** The bilingual catalogue exists in `src/data/appointmentConcerns.ts`. At this documentation update, `ProblemSuggestions.tsx` still disabled selected chips and did not reference the catalogue. The previously tested `appointmentPending` and `appointmentInstance` guards and the offline/reset tests in `scripts/check-requests.mjs` were absent. Investigate the history before reconciling implementation changes. Recheck against the dynamic doctor roster before relying on the earlier counts. This update changed documentation only. No fresh application tests were run.
+
+### Earlier QA evidence
+
+- Reviewed 131 bilingual pairs and tested all 33 general choices. Rebalanced the first 12, clarified wording, increased chip targets to 44px and linked the textarea to its counter and validation feedback. Fixed duplicate requests from simultaneous clicks and stale booking context on reopening during the 200 ms close animation. Both fixes passed retesting in that version.
+- Local Edge verified 17 homepage service tabs, eight speciality tabs, 12 eligible departments and all 11 eligible doctors on both the homepage and directory. Cardiology, ophthalmology, blood bank, dialysis and HDU remained enquiry-only. Checks covered optional recommendations, mixed concerns, keyboard focus, pressed states, Hindi switching, manual text preservation, the 1,000-character limit and the configured emergency link.
+- Disposable fixtures verified offline failure, connection reset, manual retry, one stored record after rapid clicks and exact multiline `patient_notes` including surrounding spaces in staff review. Typecheck, lint, isolated production build, schema, portal, requests, labs, permissions, CMS, announcements and 16 SEO entries passed. No live submissions, deployment or approval changes were made during QA.
+- Restricted `npm run share` preview passed general booking checks at 320, 390, 768, 1024 and 1440px with images and submissions blocked. Private routes returned 404 and noindex was present. The temporary tunnel was stopped before the final rapid-reopen fix, which was verified locally.
+- Nine local screenshots remain in `.verification-screenshots/booking-qa/` covering general, expanded, speciality, doctor, multiple selection, recommendation, Hindi, mobile and synthetic staff review. They document the earlier tested version.
+
+### Outstanding checks and approvals
+
+`npm run check:dev` stopped at the missing IVF homepage marker. The workspace SQLite database had zero IVF revisions when checked. The catalogue defaults to unpublished and the homepage requires published IVF. The team IVF route returned 404. Preserve CMS safeguards and investigate the baseline separately. Hospital approval remains pending for bilingual wording, recommendations, emergency guidance and contact details, and any IVF publication. Real screen-reader and physical phone testing, patient comprehension and connection loss after a committed write remain unverified.
+
 ## Admin Doctors management, WebP portraits & dynamic public roster · 22 December 2026
 
 - **Schema, types & RBAC labels:** Synced `supabase/admin_schema.sql` and `src/types/adminSchema.ts` with `team_group` (`'consultant' | 'rmo' | 'intensivist'`), `highlight`, `DoctorTeamGroup`, and `doctors.view` / `doctors.manage` permission codes. Added `"Doctors"` module order (`Dashboard` → `Enquiry Messages` → `Patient Bookings` → `Doctors` → `Lab Report Requests` → `Announcements` → `Blogs` → `Access Management`), human-readable permission labels, and audit action labels (`doctor.created`, `doctor.updated`, `doctor.deleted`) in `src/lib/permissionLabels.ts`.
