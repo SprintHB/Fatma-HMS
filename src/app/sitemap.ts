@@ -1,3 +1,5 @@
+import { achievements } from "@/lib/announcementStore";
+import { achievementPath } from "@/lib/announcements";
 import type { MetadataRoute } from "next";
 import { absolute } from "@/lib/seo";
 import { publicCampaign } from "@/lib/campaignStore";
@@ -11,6 +13,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/",
     "/about",
     "/announcements",
+    ...(await achievements()).filter(a=>a.status==="published").map(a=>achievementPath(a.award)),
     "/about/leadership",
     "/doctors",
     "/specialities",

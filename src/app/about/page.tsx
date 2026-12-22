@@ -1,3 +1,4 @@
+import { achievements } from "@/lib/announcementStore";
 import { hospitalVideoEmbed } from "@/lib/hospitalVideo";
 import HospitalVideo from "@/components/about/HospitalVideo";
 import MedicalLeadership from "@/components/about/MedicalLeadership";
@@ -139,7 +140,7 @@ export default async function AboutPage() {
         </section>
 
         <MedicalLeadership doctors={DOCTORS} overview />
-        <Awards items={awards} preview={awards.some(item => !item.approved)} />
+        <Awards achievements={(await achievements()).filter(a=>a.award.about)} items={awards} preview={awards.some(item => !item.approved)} />
 
         <section id="quality" className="border-y border-slate-200 bg-slate-50 section-space">
           <div className="section-wrap">

@@ -1,3 +1,4 @@
+import { doctorAwards } from "@/lib/announcementStore";
 import Link from "next/link";
 import { LeadershipMessages } from "@/components/about/HospitalContent";
 import MedicalLeadership from "@/components/about/MedicalLeadership";
@@ -53,7 +54,7 @@ export default async function LeadershipPage() {
             </p>
           </div>
         </header>
-        <MedicalLeadership doctors={DOCTORS} />
+        <MedicalLeadership doctors={DOCTORS} awards={await doctorAwards()} />
         <LeadershipMessages messages={institution.leadership} />
         <TeamSection title="Leadership &amp; Management Team" profiles={management} />
         <TeamSection title="Clinical Support Team" profiles={clinicalStaff} horizontal />

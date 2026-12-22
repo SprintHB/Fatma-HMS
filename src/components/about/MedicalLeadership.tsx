@@ -1,3 +1,4 @@
+import DoctorAchievements, {type DoctorAward} from "@/components/doctors/DoctorAchievements";
 import Image from "next/image";
 import Link from "next/link";
 import type { Catalog } from "@/lib/catalog";
@@ -15,8 +16,8 @@ const introductions = [
 ];
 
 export default function MedicalLeadership({
-  doctors, overview = false,
-}: { doctors: Catalog["DOCTORS"]; overview?: boolean }) {
+  doctors, overview = false, awards = [],
+}: { doctors: Catalog["DOCTORS"]; overview?: boolean; awards?:DoctorAward[] }) {
   const leaders = introductions.flatMap(({ id, text }) => {
     const doctor = doctors.find(d => d.id === id);
     return doctor ? [{ doctor, text }] : [];
@@ -42,6 +43,7 @@ export default function MedicalLeadership({
                 <p className="mt-1 text-sm font-semibold text-teal-800">{doctor.qualification}</p>
                 <p className="mt-1 text-sm text-slate-600">{doctor.title}</p>
                 <p className="mt-3 border-t border-slate-100 pt-3 text-sm leading-6 text-slate-600">{text}</p>
+                <DoctorAchievements awards={awards} doctorId={doctor.id}/>
               </>}
             </div>
           </article>

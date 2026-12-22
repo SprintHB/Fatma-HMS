@@ -69,7 +69,9 @@ async function page(path,cookie=""){
   try{await fetch(origin+"/admin");break}catch{await new Promise(r=>setTimeout(r,200))}
  }
  db=new DatabaseSync(join(env.HMS_DIR,"hospital.sqlite"));
- const slot={date:new Date(Date.now()+86400000).toISOString().slice(0,10),time:"Morning · 9 am – 12 pm"};
+ // The intake compares dates in India. UTC tomorrow can already be today in Kolkata.
+ const tomorrow=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(Date.now()+86400000);
+ const slot={date:tomorrow,time:"Morning · 9 am – 12 pm"};
  const appointment={source:"Appointment",name:"Test enquiry",phone:"+91 9000000000",language:"hi",problem:"परीक्षण",submission:crypto.randomUUID(),department:"nephrology",doctor:"dr-manoj-gupta",consent:"on",...slot};
  async function submit(fields,expected,requestOrigin=origin){
   const body=new FormData();

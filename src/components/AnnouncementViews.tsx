@@ -1,4 +1,7 @@
 "use client";
+import AchievementCard from "@/components/AchievementCard";
+import Image from "next/image";
+import { isAchievement } from "@/lib/announcements";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, Megaphone, Paperclip } from "lucide-react";
 import {
@@ -12,7 +15,10 @@ export function AnnouncementStrip({
   items,
   samples,
 }: {
-  items: Pick<Announcement, "id" | "title" | "href" | "label">[];
+  items: (Pick<Announcement, "id" | "title" | "href" | "label"> & {
+    image?: string;
+    summary?: string;
+  })[];
   samples: boolean;
 }) {
   const [index, setIndex] = useState(0);
@@ -33,15 +39,45 @@ export function AnnouncementStrip({
           aria-atomic="true"
           className={`row-start-2 flex min-w-0 items-center gap-2 md:col-span-1 md:col-start-2 md:row-start-1 md:gap-4 ${items.length === 1 ? "col-span-2" : ""}`}
         >
-          <a
-            className="min-w-0 flex-1 line-clamp-2 text-xs font-medium leading-4 hover:underline sm:text-sm md:block md:truncate"
-            href={"/announcements" + (samples ? "?samples=1" : "") + "#" + a.id}
-          >
-            {a.title}
-          </a>
+          {a.image && (
+            <Image
+              src={a.image}
+              width={40}
+              height={64}
+              sizes="40px"
+              alt=""
+              className="h-16 w-10 shrink-0 rounded object-contain"
+            />
+          )}
+          <div className="min-w-0 flex-1">
+            <a
+              className={`text-xs leading-4 hover:underline sm:text-sm ${a.image ? "block font-bold" : "line-clamp-2 font-medium md:block md:truncate"}`}
+              href={
+                a.image
+                  ? a.href
+                  : "/announcements" +
+                    (samples ? "?samples=1" : "") +
+                    "#" +
+                    a.id
+              }
+            >
+              {a.title}
+            </a>
+            {a.summary && (
+              <p className="mt-0.5 text-xs text-slate-600">{a.summary}</p>
+            )}
+            {a.image && (
+              <a
+                className="text-xs font-bold text-teal-800 underline md:hidden"
+                href={a.href}
+              >
+                {a.label}
+              </a>
+            )}
+          </div>
           {a.href && (
             <a
-              className="max-w-[45%] truncate text-xs font-bold text-teal-800 underline sm:text-sm"
+              className={`max-w-[45%] truncate text-xs font-bold text-teal-800 underline sm:text-sm ${a.image ? "hidden md:block" : ""}`}
               href={a.href}
             >
               {a.label}
@@ -81,6 +117,7 @@ export function AnnouncementStrip({
   );
 }
 export function AnnouncementCard({ item: a }: { item: Announcement }) {
+  if (isAchievement(a)) return <AchievementCard item={a} />;
   return (
     <article
       id={a.id || undefined}
