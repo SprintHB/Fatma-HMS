@@ -1,5 +1,30 @@
 # Fatma Hospital Project Memory
 
+## Repository-wide crawl and memory completion · 22 December 2026
+
+Actual repository review: 303 tracked files are present (AGENTS/root: 15, docs: 4, public: 99, scripts: 14, src: 166, supabase: 5). `git status --short --branch` was clean on `main`, with no modified or untracked tracked-work changes. The ignored workspace runtime remains separate: `.hms/`, `.next-dev/`, `.next/`, `.env*`, screenshots and comparison archives are excluded and must not be treated as source or release content.
+
+### Newly recorded implementation files
+
+- Communication implementation: `src/lib/communication.ts`, `src/lib/communicationProviders.ts`, `src/lib/communicationService.ts`, `src/components/admin/Communication.tsx`, `src/components/admin/requestApi.ts`, and `src/lib/permissionLabels.ts`. The manual WhatsApp compose/preview flow is consent-gated and provider-specific; only click-to-chat is enabled, with no live Meta send.
+- Request implementation: `src/lib/requestRepository.ts` complements the already recorded request intake, queue and catalog modules. `src/components/modals/ProblemSuggestions.tsx` provides bilingual contextual appointment reasons, and the draft text stays within the 1000-character/`patient_notes` contract.
+- OTP/demo implementation: `src/app/dev/otp/page.tsx` and `src/app/dev/otp/Demo.tsx` are development-only. The demo creates no session or server OTP record.
+- Verification scripts: `scripts/check-announcements.mjs`, `scripts/check-communication.mjs`, `scripts/check-development.mjs`, `scripts/check-otp-demo.mjs`, `scripts/check-request-schema.cjs`, and `scripts/check-requests.mjs` are covered by the existing portal/request/WhatsApp commands. These are disposable/in-isolation checks unless a running environment is explicitly supplied.
+
+### Environment and startup verification inventory
+
+- Root process: `scripts/dev.mjs` starts Next at `127.0.0.1:3000` with `FATMA_LOCAL_REVIEW=1`, `HMS_DATABASE=sqlite`, `HMS_DIR=.hms`, and the loopback `SITE_URL`.
+- Restricted team proxy: `scripts/share.mjs` requires the review noindex on localhost:3000, allows only public route/page allowlists and public assets, rejects private/admin/API routes, and only carries public request-form submissions to the local preview. It watches source and image edits and refreshes team previews.
+- Development baseline: `scripts/check-development.mjs` fetches real local/team HTML and confirms noindex/preview safeguards, route markers, public content, 23 doctor cards, SEO-visible pages and private-route denials. It does not seed or publish content.
+- App configuration: `next.config.ts` separates `.next-dev` from `.next`, sets private/noindex headers for staff/patient/private APIs, redirects legacy portal URLs, and rejects local review artifacts during production builds.
+- Middleware: `src/middleware.ts` refreshes Supabase sessions and adds the development noindex header from `src/lib/localReview.ts`.
+- Environment contract: `.env.example` documents Supabase Auth keys, server-only HMS/request keys, `HMS_REQUEST_MODE`, WhatsApp provider settings, local OTP demo and future Meta/SMS secret names. Secret values must stay server-only and out of logs.
+
+### Current repository state
+
+- There are no pending source edits in this checkout. This crawl added memory documentation only; no implementation, migration, publication, approval or database state was changed.
+- No new runtime, browser or remote verification was run for this documentation update. Existing verification and pending-approval claims above remain as recorded and must not be represented as fresh evidence.
+
 ## Live appointment and lab intake · 21 December 2026
 
 This checkout now sets HMS_REQUEST_MODE=supabase in the ignored .env. Direct localhost appointment and lab submissions persist to configured Supabase. Never submit test records on this server. Shared team preview requests and unrelated local forms still simulate. Previous simulated receipts have no database records. Dashboard and queues use separate permission-scoped status counts refreshed on focus and every 30 seconds while visible.
