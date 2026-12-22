@@ -58,6 +58,10 @@ export interface Department {
   created_at: Timestamp;
 }
 
+export type DoctorTeamGroup = "consultant" | "rmo" | "intensivist";
+
+export type DoctorPermissionCode = "doctors.view" | "doctors.manage";
+
 export interface Doctor {
   id: string;
   slug: string;
@@ -71,6 +75,8 @@ export interface Doctor {
   online_booking_enabled: boolean;
   is_active: boolean;
   display_order: number;
+  team_group: DoctorTeamGroup;
+  highlight: string;
   created_at: Timestamp;
   updated_at: Timestamp;
 }

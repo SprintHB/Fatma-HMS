@@ -72,6 +72,8 @@ create table if not exists public.doctors (
   online_booking_enabled boolean not null default false,
   is_active boolean not null default true,
   display_order integer not null default 0,
+  team_group text not null default 'consultant' check (team_group in ('consultant', 'rmo', 'intensivist')),
+  highlight text not null default '',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -244,6 +246,8 @@ insert into public.permissions(code,module,description) values
 ('bookings.create','Patient Bookings','Create desk bookings'),
 ('bookings.confirm','Patient Bookings','Confirm or reschedule bookings'),
 ('bookings.cancel','Patient Bookings','Cancel or complete bookings'),
+('doctors.view','Doctors','View doctors roster'),
+('doctors.manage','Doctors','Add, edit, and delete doctor profiles and portraits'),
 ('careers.manage','Announcements','Manage career openings'),
 ('applications.view','Announcements','View career applications'),
 ('events.manage','Announcements','Manage events'),

@@ -1,4 +1,4 @@
-import { catalog } from "@/lib/catalog";
+import { site } from "@/lib/store";
 import { SiteProvider } from "@/lib/site-context";
 export const dynamic = "force-dynamic";
 import type { Metadata } from "next";
@@ -40,7 +40,7 @@ export default async function RootLayout({
     centreListings,
     CENTRES_OF_EXCELLENCE,
     SPECIALITIES,
-  } = catalog();
+  } = await site();
   return (
     <html lang="en-IN">
       <body

@@ -6,6 +6,7 @@ import { createServerClient } from "@supabase/ssr";
 import assert from "node:assert/strict";
 
 export async function portalFixture() {
+  const history=[];
   const writes = [];
   const secret = randomBytes(24).toString("hex");
   const user = { id: crypto.randomUUID(), email: "test@example.invalid" };
@@ -49,6 +50,23 @@ export async function portalFixture() {
       ]);
     if (pathname === "/rest/v1/staff_users") return reply([{ id: staffId, full_name: "Fixture Admin" }]);
     if (pathname === "/rest/v1/v_admin_dashboard_stats") return reply({pending_confirmations:1,todays_bookings:1,unread_enquiries:0});
+    if(pathname==="/rest/v1/communication_history"){
+      if(req.method==="POST"){
+        const item={...body,id:crypto.randomUUID(),created_at:new Date().toISOString()};
+        history.push(item);return reply(item,201);
+      }
+      const items=history.filter(item=>{
+        for(const [k,v] of query){
+          if(k==="select"&&v.includes("!inner")&&!item[v.includes("lab_report_requests")?"lab_id":"booking_id"])return false;
+          if(k.includes(".assigned_to_staff_id")&&!requests.some(r=>r.id===(item.lab_id||item.booking_id)&&r.assigned_to_staff_id===v.slice(3)))return false;
+          if(!k.includes(".")&&v.startsWith("eq.")&&String(item[k])!==v.slice(3))return false;
+          if(v.startsWith("in.")&&!v.includes(item[k]))return false;
+        }
+        return true;
+      });
+      if(req.method==="PATCH")items.forEach(r=>Object.assign(r,body));
+      return reply(items);
+    }
     if (pathname === "/rest/v1/activity_logs") return reply([]);
     if (
       ["/rest/v1/lab_report_requests", "/rest/v1/patient_bookings"].includes(pathname) &&

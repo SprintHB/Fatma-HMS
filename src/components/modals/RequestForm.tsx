@@ -1,6 +1,16 @@
 "use client";
 import { useEffect, useState, useId, useRef, type FormEvent } from "react";
+import ProblemSuggestions from "./ProblemSuggestions";
 import { mobile, slots, today, type RequestCatalog, type Option } from "@/lib/requests";
+// Older browsers may support getRandomValues but lack randomUUID.
+function submissionId() {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  const hex = Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+  return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join("-");
+}
 const groups = {
   department: ["Departments", "विभाग"],
   test: ["Diagnostics", "जाँच"],
@@ -239,7 +249,12 @@ export default function RequestForm({
     }
     if (lab && service === "other") data.set("other", custom.trim());
     if (!lab && !context) setPreference(data.get("date") + " · " + data.get("time"));
-    key.current ||= crypto.randomUUID();
+    try {
+      key.current ||= submissionId();
+    } catch {
+      setError(503);
+      return;
+    }
     for (const [k, v] of Object.entries({
       source: lab ? "LabReport" : "Appointment",
       department: service,
@@ -374,6 +389,13 @@ export default function RequestForm({
                   "हमारी टीम समय की पुष्टि के लिए कॉल करेगी। आपात स्थिति में इस फ़ॉर्म का उपयोग न करें।",
                 )}
           </p>
+          {process.env.NODE_ENV === "development" && (
+            <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-950">
+              {catalog.simulated
+                ? t("Preview only. Requests are not saved.", "केवल पूर्वावलोकन। अनुरोध सेव नहीं होगा।")
+                : t("Live form. Hospital staff will see this request.", "यह अनुरोध अस्पताल के कर्मचारियों को दिखाई देगा।")}
+            </p>
+          )}
           <input hidden name="website" autoComplete="off" />
           {!lab &&
             (context ? (
@@ -486,9 +508,15 @@ export default function RequestForm({
             </>
           )}
           {!lab && (
-            <label className="form-label">
-              {t("Problem description", "समस्या का विवरण")}
+            <div className="form-label">
+              <label htmlFor="appointment-problem">{t("Problem description", "समस्या का विवरण")}</label>
+              <ProblemSuggestions key={service} service={service} hi={hi} value={problem} onChange={(next) => {
+                setProblem(next);
+                if (invalid === "problem") setInvalid("");
+                if (error === 400) setError(0);
+              }} />
               <textarea
+                id="appointment-problem"
                 className="form-control"
                 rows={3}
                 name="problem"
@@ -497,13 +525,13 @@ export default function RequestForm({
                 onChange={(e) => setProblem(e.target.value)}
                 maxLength={1000}
                 placeholder={t(
-                  "Briefly describe your health concern or reason for visiting the hospital.",
-                  "अपनी स्वास्थ्य समस्या या अस्पताल आने का कारण संक्षेप में बताएं।",
+                  "What is bothering you? How long has it been?",
+                  "क्या परेशानी है? कब से है?",
                 )}
               />
               <span className="block text-right text-xs">{problem.length}/1000</span>
               {hint("problem", "Describe your concern", "समस्या का विवरण भरें")}
-            </label>
+            </div>
           )}
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" className="mt-1 size-5 shrink-0 accent-teal-700" required name="consent" />

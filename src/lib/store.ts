@@ -10,6 +10,7 @@ import {
 } from "node:crypto";
 import { cookies } from "next/headers";
 import { cache } from "react";
+import { getDynamicPublicDoctors } from "./publicDoctors";
 import { catalog, sections, defaults, upgrade, type Section } from "./catalog";
 import {
   initialRoles,
@@ -238,7 +239,11 @@ export async function revisions(now = Date.now()) {
   return content;
 }
 export async function published(now = Date.now()) {
-  return catalog(await revisions(now));
+  const [rev, dynamicDoctors] = await Promise.all([revisions(now), getDynamicPublicDoctors()]);
+  return catalog({
+    ...rev,
+    ...(dynamicDoctors ? { DOCTORS: dynamicDoctors } : {}),
+  });
 }
 // An installation without a CMS uses the same catalog as a new database
 // with zero revisions. Never discard errors from a configured database.

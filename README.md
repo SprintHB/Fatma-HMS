@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. The development command pins loopback, the workspace `.hms` SQLite catalog and development-only review content. Public request forms simulate submissions. Staff sign-in and admin actions still use configured services. Do not use real patient data.
+Open http://localhost:3000. The development command pins loopback, the workspace `.hms` SQLite catalog and development-only review content. Local submissions are simulated by default. Set `HMS_REQUEST_MODE=supabase` in the server-side .env to save appointments and lab requests to the configured project. Team preview and other development forms remain simulated. Staff sign-in and admin actions still use configured services. Do not use real patient data.
 
 For team review, run `npm run share` in the same checkout with Cloudflare Tunnel installed. It relays the running site through a public route allowlist. The temporary HTTPS address changes when the tunnel restarts. Use `npm run check:dev -- <team-url>` to compare both sites or `npm run check:dev` for local checks. See the latest entry in [memory.md](./memory.md) for pending approvals.
 

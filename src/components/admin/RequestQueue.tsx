@@ -1,4 +1,5 @@
 "use client";
+import { Compose } from "./Communication";
 import { useState, useEffect, useRef, type FormEvent } from "react";
 import {
   mobile,
@@ -29,6 +30,7 @@ type Row = {
   source_page: string;
   preferred_language: string;
   consent_at: string;
+  dpdp_consent?: boolean;
   assigned_to_staff_id: string;
   created_at: string;
   status: string;
@@ -50,44 +52,26 @@ type Data = {
 type Metrics = Record<string, number>;
 const stamp = (s: string) => (s ? new Date(s).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) : "—");
 const label = (s: string) => s.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());
-export async function requestApi<T>(
-  queue: string,
-  action: string,
-  params: Record<string, unknown> = {},
-): Promise<T> {
-  const r = await fetch("/api/admin/requests", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ queue, action, ...params }),
-  });
-  if (!r.ok)
-    throw Error(
-      r.status === 409
-        ? "Conflict. Refresh and check status, schedule and verification."
-        : r.status === 400
-          ? "Check the changes, doctor and future appointment time."
-          : r.status === 403
-            ? "Access denied."
-            : "Could not complete the operation. Try again.",
-    );
-  return r.json();
-}
+import { requestApi } from "./requestApi";
+export { requestApi } from "./requestApi";
 export default function RequestQueue({
   lab,
   permissions,
   refresh,
+  metrics,
   onSaved,
   initialSearch,
 }: {
   lab: boolean;
   permissions: string[];
   refresh: number;
+  metrics: Metrics;
   onSaved: () => void;
   initialSearch: string;
 }) {
   const queue = lab ? "labs" : "bookings";
+  const metricKey = JSON.stringify(metrics);
   const [data, setData] = useState<Data>(),
-    [metrics, setMetrics] = useState<Metrics>({}),
     [row, select] = useState<Row>(),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true);
@@ -110,31 +94,17 @@ export default function RequestQueue({
     let live = true;
     setLoading(true);
     setError("");
-    const timer = setTimeout(
-      () =>
-        Promise.all([
-          requestApi<Data>(queue, "list", { search, status, service, doctor: doctorFilter, date, page }),
-          requestApi<Metrics>(queue, "metrics"),
-        ])
-          .then(([list, m]) => {
-            if (live) {
-              setData(list);
-              setMetrics(m);
-            }
-          })
-          .catch((e) => {
-            if (live) setError(e.message);
-          })
-          .finally(() => {
-            if (live) setLoading(false);
-          }),
-      220,
-    );
+    const timer = setTimeout(() => {
+      requestApi<Data>(queue, "list", { search, status, service, doctor: doctorFilter, date, page })
+        .then(list => { if (live) setData(list); })
+        .catch(e => { if (live) setError(e.message); })
+        .finally(() => { if (live) setLoading(false); });
+    }, 220);
     return () => {
       live = false;
       clearTimeout(timer);
     };
-  }, [queue, page, status, service, doctorFilter, search, date, refresh]);
+  }, [queue, page, status, service, doctorFilter, search, date, refresh, metricKey]);
   const options = statuses(lab);
   function filter(v: string) {
     setPage(1);
@@ -262,7 +232,14 @@ export default function RequestQueue({
       ) : error ? (
         <p role="alert">{error}</p>
       ) : !data?.items.length ? (
-        <p>No matching requests.</p>
+        <div className="rounded-xl bg-white p-5">
+          <p>{lab && !permissions.includes("labs.view") ? "No matching requests assigned to you." : "No matching requests."}</p>
+          {(search || status || service || doctorFilter || date || page > 1) && (
+            <button className="mt-2 font-semibold text-teal-800" onClick={() => {
+              setSearch(""); setService(""); setDoctorFilter(""); setDate(""); filter("");
+            }}>Clear filters and show all requests</button>
+          )}
+        </div>
       ) : (
         <div className="overflow-x-auto rounded-2xl bg-white">
           <table className="w-full text-left text-sm">
@@ -458,18 +435,12 @@ function Review({
         {phone && (
           <div className="flex flex-wrap gap-4 font-bold text-teal-800">
             <a href={"tel:+91" + phone}>Call {phone}</a>
-            <a
-              target="_blank"
-              rel="noreferrer"
-              href={
-                "https://wa.me/91" +
-                phone +
-                "?text=" +
-                encodeURIComponent("Hello, this is Fatma Hospital. Please contact us about your request.")
-              }
-            >
-              WhatsApp ↗
-            </a>
+            {can("update") &&
+              (r.consent_at && (lab || r.dpdp_consent) ? (
+                <Compose queue={queue} id={r.id} onScheduled={saved} />
+              ) : (
+                <span className="text-slate-500">No contact consent recorded</span>
+              ))}
           </div>
         )}
         {can("assign") && (

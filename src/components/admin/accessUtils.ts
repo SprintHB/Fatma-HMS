@@ -1,4 +1,5 @@
 import type { Permission, Role, StaffUser } from "@/types/adminSchema";
+import { getModuleOrderIndex, getPermissionOrderIndex } from "@/lib/permissionLabels";
 
 export type RoleWithPermissions = Role & {
   role_permissions?: { permission_id: string; permissions?: { code: string } | null }[];
@@ -126,5 +127,16 @@ export function groupPermissionsByModule(permissions: Permission[]) {
     list.push(perm);
     groups.set(perm.module, list);
   }
-  return Array.from(groups.entries());
+  return Array.from(groups.entries())
+    .sort(([a], [b]) => {
+      const diff = getModuleOrderIndex(a) - getModuleOrderIndex(b);
+      return diff !== 0 ? diff : a.localeCompare(b);
+    })
+    .map(([moduleName, perms]) => [
+      moduleName,
+      [...perms].sort((a, b) => {
+        const diff = getPermissionOrderIndex(a.code) - getPermissionOrderIndex(b.code);
+        return diff !== 0 ? diff : a.code.localeCompare(b.code);
+      }),
+    ] as [string, Permission[]]);
 }

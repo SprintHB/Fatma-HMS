@@ -135,6 +135,7 @@ export default function BlogDetailClient({
                 <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-teal-50 text-lg font-bold text-teal-800 ring-1 ring-inset ring-slate-900/5">
                   {doctor.image ? (
                     <Image
+                      unoptimized={doctor.image.startsWith("/api/")}
                       src={doctor.image}
                       alt={`Portrait of ${doctor.name}`}
                       fill

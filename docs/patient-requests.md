@@ -1,12 +1,14 @@
 # Appointment and lab report requests
 
+See [WhatsApp communication](whatsapp.md) for the communication history migration, role checks and messaging tests. Apply both migrations before using manual messaging.
+
 ## Release checklist
 
 Code and isolated tests were prepared on 21 December 2026. No migration or seed was run against the configured project. A read-only check of Supabase REST metadata showed the old required doctor, department and preference fields. The project had no rows in departments, doctors or patient_bookings. The API did not list lab_report_requests. The check did not read patient records or inspect database internals.
 
 1. Use a separate staging project. Retain the existing public admin schema, Auth and service-role setup. New installations need `supabase/admin_schema.sql` and `supabase/admin_grants.sql` first. Check the deployment target and take a backup. Review existing status constraints, triggers, delivery procedures and staff roles.
 2. Apply `supabase/20261221_requests.sql` in a transaction on staging. It extends patient_bookings in place, keeps old references and free-form preferences, replaces its status check, and allows null preferences, department and doctor. It creates lab_report_requests and diagnostic_visibility, indexes, RLS, grants, permissions and change triggers. Only the service role accesses request rows through the Data API. No anonymous or authenticated client policies grant access. Do not run the application against an unmigrated project.
-3. Configure `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and server-only `SUPABASE_SERVICE_ROLE_KEY`. Continue using the existing private HMS storage configuration in [supabase.md](supabase.md). Local SQLite handles CMS and legacy portal records. The request tables always use the Supabase Data API. Public-only installations use bundled content for catalog candidates. Local review mode refuses request writes. There is no simulated success, offline queue or SQLite patient-request mirror.
+3. Configure `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and server-only `SUPABASE_SERVICE_ROLE_KEY`. Continue using the existing private HMS storage configuration in [supabase.md](supabase.md). Local SQLite handles CMS and legacy portal records. The request tables always use the Supabase Data API. Public-only installations use bundled content for catalog candidates. Local review mode simulates requests unless HMS_REQUEST_MODE=supabase enables direct local intake. Team preview requests always stay simulated in development. There is no simulated success, offline queue or SQLite patient-request mirror.
 4. Review `node scripts/seed-supabase.mjs --booking-catalog --dry-run`. On an approved target, `node scripts/seed-supabase.mjs --booking-catalog` inserts missing department and doctor IDs only. It skips existing IDs and excludes blogs and careers. Reconcile staff-approved CMS edits, existing inactive rows, department changes and online eligibility separately. Never run the unrestricted seed to repair one doctor. Verify eligibility with GET /api/enquiry.
 5. Review grants. Only the existing super_admin role gets new permissions automatically. Assign appropriate combinations through Access Management. Check with real staging staff roles including assigned-only users. Test a synthetic submission through to delivery and inspect the audit trail.
 6. Obtain hospital approval for clinical names, Hindi copy, diagnostic availability, emergency details, patient consent, privacy and terms, retention, staff procedures for identity and report ownership checks, communication channels and delivery records. The bundled legal text is draft guidance. Check any published CMS overrides, especially old lab sign-in instructions. Use HTTPS, configure trusted proxy limits and restrict access to request data and backups.
@@ -25,7 +27,7 @@ Code and isolated tests were prepared on 21 December 2026. No migration or seed 
 | Home HealthPackages | Selected package ID |
 | Published HospitalContent and IvfEducation consultation buttons | IVF request. Private preview stays non-submitting |
 | Signed-in patient appointments panel | Same public appointment modal. Direct legacy patient creation is blocked |
-| Navbar, utility bar, homepage and Contact lab links | /patient?tab=reports opens a public request form. A signed-in legacy patient retains the protected report view |
+| Navbar, utility bar, homepage and Contact lab links | Links open the shared popup in place. Anonymous /patient?tab=reports also opens it. A signed-in legacy patient retains the protected report view |
 | /admin?tab=bookings | Booking queue and separately permissioned front-desk entry |
 | /admin?tab=lab-reports | Lab queue and diagnostic suggestion controls |
 
@@ -49,7 +51,7 @@ GET /api/enquiry returns services, tests, eligible doctors and the published eme
 
 - Shared fields include `source` (Appointment or LabReport), `name` (1–120), `phone` (Indian mobile normalized to ten digits), `language` (en or hi), `consent=on`, `submission` (UUID v4 retained for retries), `department` (catalog option ID), and an empty `website` honeypot.
 - Appointment requires `problem` (1–1000 after trimming, maximum 1000 raw), `context` (general or selected), optional `page` and `section` attribution and a matching `doctor` ID where applicable. General requests require `date` today or later in Asia/Kolkata and an exact `time` option from the shared slots. A doctor is required when the department has eligible doctors. Selected context omits the date and slot. Staff can assign a doctor to a service request later.
-- LabReport requires `date` of test through today and a diagnostic ID. `other` is required for an unknown test, maximum 120. Optional `reference` is limited to 100 and `problem` holds additional information up to 1000.
+- LabReport requires `date` of test through today and a diagnostic ID. `department=other` requires a custom `other` name up to 150 characters in the same editable picker. Catalog IDs reject custom names. Optional `reference` is limited to 100. New lab submissions omit `problem`. Both forms use one mandatory contact consent checkbox.
 - Success is 201 with `{id}` after the insert returns its reference. Public references begin FH-OPD- or FH-LAB-YYYYMMDD-. Lab references reuse the booking_ref column name in the separate lab table. They cannot retrieve records. Errors include 400 invalid input, 403 origin, 409 duplicate key, 413 oversized, 429 throttled and 503 unavailable. There is no auto-confirmation. The per-process throttle supplements a PostgreSQL phone limit of six public submissions per minute across both tables.
 
 ### Staff
@@ -64,7 +66,7 @@ POST /api/admin/requests accepts same-origin JSON with `queue` set to bookings o
 | update | id, numeric revision, optional status, staff, notes, doctor, date and time, verify or delivered. Returns saved id. Stale versions, invalid transitions and slot conflicts return 409 |
 | catalog | labs only. service and boolean visible update one published diagnostic suggestion |
 
-The legacy staff API retains booking.create and the full-view list. The old unrestricted booking.update path has been removed. Staff submissions use JSON bodies so search text and notes stay out of navigation URLs. Phone and WhatsApp actions require a valid number and open manual links. WhatsApp text is generic. No message provider, paid service or automatic delivery is active.
+The legacy staff API retains booking.create and the full-view list. The old unrestricted booking.update path has been removed. Staff submissions use JSON bodies so search text and notes stay out of navigation URLs. Phone actions require a valid number. WhatsApp uses the consent-gated manual preview and communication history. Automated delivery is disabled.
 
 ## Permissions and transitions
 

@@ -8,7 +8,7 @@
     "setup:admin": "node scripts/setup-admin.mjs",
     "seed:supabase": "node scripts/seed-supabase.mjs",
     "share": "node scripts/share.mjs",
-    "dev": "FATMA_LOCAL_REVIEW=1 HMS_DATABASE=sqlite HMS_DIR=.hms SITE_URL=http://localhost:3000 next dev --hostname 127.0.0.1 --port 3000",
+    "dev": "node scripts/dev.mjs",
     "check:dev": "node scripts/check-development.mjs",
     "build": "next build",
     "start": "next start",
@@ -23,7 +23,8 @@
     "pg": "^8.23.1",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
-    "server-only": "^0.0.1"
+    "server-only": "^0.0.1",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.7",
@@ -39,7 +40,6 @@
     "typescript": "^5.8.3"
   },
   "overrides": {
-    "postcss": "^8.5.34",
-    "sharp": "^0.35.6"
+    "postcss": "^8.5.34"
   }
 }

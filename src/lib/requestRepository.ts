@@ -1,7 +1,8 @@
 import "server-only";
+import { communicate, communicationHistory } from "./communicationService";
 import { getCurrentStaffActor } from "./adminAuth";
 import { supabaseAdmin as db } from "./supabase/admin";
-import { permissionFor, today, transitions, validDate } from "./requests";
+import { permissionFor, statuses, today, transitions, validDate } from "./requests";
 import { eligible, currentCatalog, hiddenTests } from "./requestIntake";
 
 type Body = Record<string, unknown>;
@@ -14,6 +15,11 @@ export async function manageRequests(b: Body) {
     user = actor.staffUser.id;
   const can = (p: string) => actor.permissions.includes(prefix + p);
   if (!can("view") && !(can("assigned") && user)) throw 403;
+  const messaging = ["messagePreview", "messageDraft", "messageStatus", "messageHistory"].includes(
+    String(b.action),
+  );
+  if (messaging && !can("update")) throw 403;
+  if (b.action === "messageHistory") return communicationHistory(lab, user, can("view"));
   const read = (k: string) => (typeof b[k] === "string" ? b[k].trim() : "");
   if (lab && b.action === "catalog") {
     if (!can("catalog")) throw 403;
@@ -41,9 +47,7 @@ export async function manageRequests(b: Body) {
     return status ? q.eq("status", status) : q;
   }
   if (b.action === "metrics") {
-    const keys = lab
-      ? ["new", "under_verification", "ready", "delivered", "unresolved"]
-      : ["", "pending", "contacted", "confirmed", "completed", "today"];
+    const keys = ["", ...statuses(lab), lab ? "unresolved" : "today"];
     return Object.fromEntries(
       await Promise.all(
         keys.map(async (key) => {
@@ -106,6 +110,7 @@ export async function manageRequests(b: Body) {
   if (result.error) throw 503;
   const row = result.data;
   if (!row) throw 404;
+  if (messaging) return communicate(b, user, row, !lab && can("confirm"));
   if (b.action === "history") {
     const h = await db
       .from("activity_logs")
@@ -188,7 +193,8 @@ export async function manageRequests(b: Body) {
       (d) => !row.department_id || d.departmentId === row.department_id,
     );
     const d = doctors.find((d) => d.id === doctor);
-    if (doctor ? !d || !(await eligible(d.departmentId, d.id)) : row.department_id && doctors.length) throw 400;
+    if (doctor ? !d || !(await eligible(d.departmentId, d.id)) : row.department_id && doctors.length)
+      throw 400;
   }
   if (Object.keys(patch).length === 1) throw 400;
   let update = db.from(table).update(patch).eq("id", row.id).eq("updated_revision", row.updated_revision);

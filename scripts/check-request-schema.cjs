@@ -18,7 +18,10 @@ values ('old','Synthetic','9000000000','dept','doc','2020-01-01','Legacy','websi
     const migration = readFileSync("supabase/20261221_requests.sql", "utf8");
     await db.exec(migration);
     await db.exec(migration);
+    const wa=readFileSync("supabase/20261221_whatsapp.sql","utf8");
+    await db.exec(wa);await db.exec(wa);
     await db.exec("set role anon");
+    await assert.rejects(db.query("select * from communication_history"),/permission denied/);
     await assert.rejects(db.query("select * from patient_bookings"), /permission denied/);
     await assert.rejects(db.query("select * from lab_report_requests"), /permission denied/);
     await db.exec("reset role;set role service_role");
@@ -46,6 +49,15 @@ update patient_bookings set status='confirmed',confirmed_date='2030-01-01',confi
     assert.equal((await db.query("select * from activity_logs")).rows.length, 6);
     await db.exec("insert into diagnostic_visibility values('test:sugar',false,gen_random_uuid())");
     assert.equal((await db.query("select action from activity_logs where target_table='diagnostic_visibility'")).rows[0].action,"diagnostic.visibility");
+    await db.exec(`insert into roles(slug,name) values ('demo','Demo');
+    insert into staff_users(role_id,staff_code,full_name,email,phone,designation)
+    select id,'TEST-WA','Synthetic','test@example.invalid','9000000000','Test' from roles limit 1;
+    insert into communication_history(booking_id,recipient_ref,template,language,provider,initiated_by,request_revision)
+    select b.id,b.booking_ref,'general','hi','click-to-chat',s.id,b.updated_revision from patient_bookings b cross join staff_users s where b.booking_ref='old';
+    update communication_history set status='opened',updated_at=now();`);
+    assert.equal((await db.query("select status from communication_history")).rows[0].status,"opened");
+    await assert.rejects(db.exec("update communication_history set status='delivered'"), /check constraint/);
+    await assert.rejects(db.exec("update communication_history set recipient_ref='changed'"), /permission denied/);
     const repeat="insert into patient_bookings(booking_ref,submission_id,patient_name,patient_phone,booking_source,status) select gen_random_uuid()::text,gen_random_uuid(),'Synthetic','9000000000','website','pending'";
     for(let i=0;i<5;i++)await db.exec(repeat);
     await assert.rejects(db.exec(repeat),/Too many requests/);
