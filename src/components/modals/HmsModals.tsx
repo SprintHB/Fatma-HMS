@@ -144,7 +144,7 @@ export default function HmsModals({ children }: HmsModalsProps) {
       {children}
       {activeModal && (
         <ModalShell onClose={closeModal} isOpen={!isClosing}>
-          {activeModal === "emergency" && <EmergencyForm close={closeModal} />}
+          {activeModal === "emergency" && <EmergencyForm />}
           {activeModal === "lab" && <AppointmentForm lab onClose={closeModal} />}
           {activeModal === "appointment" && (
             <AppointmentForm

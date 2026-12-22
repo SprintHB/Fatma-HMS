@@ -2,7 +2,7 @@
 
 ## Review and rollout
 
-The public form is available from the homepage and [Emergency & General Medicine](/specialities#emergency-general-medicine-rmo). Staff use `/admin?tab=emergency`. The direct call target comes from the public hospital configuration. Verify the number, staffing coverage, handoff procedures, consent wording in both languages, retention policy, access roles, local time and reminder policy with hospital management before release. A form receipt documents intake only. The browser dashboard requires a signed-in operator, connectivity and a visible monitoring process. It cannot guarantee a response or replace calling.
+The public form is available from the homepage and footer, and from [Emergency & General Medicine](/specialities#emergency-general-medicine-rmo). Staff use `/admin?tab=emergency`. The direct call target comes from the public hospital configuration. Verify the number, staffing coverage, handoff procedures, consent wording in both languages, retention policy, access roles, local time and reminder policy with hospital management before release. A form receipt documents intake only. The browser dashboard requires a signed-in operator, connectivity and a visible monitoring process. It cannot guarantee a response or replace calling.
 
 ### Apply the migration
 

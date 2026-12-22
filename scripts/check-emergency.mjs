@@ -64,7 +64,10 @@ export async function checkEmergencyPortal(origin, fixture) {
     const button = (name, scope = p) => scope.getByRole("button", { name, exact: true });
     const d = p.getByRole("dialog");
     await p.goto(origin, { waitUntil: "domcontentloaded" });
-    await button("Emergency Booking").click();
+    assert.equal(await p.locator("header").getByRole("link", { name: /Packages/ }).count(), 0);
+    assert.equal(await p.locator("footer").getByRole("link", { name: "Health Packages" }).count(), 1);
+    assert.equal(await p.locator("footer").getByRole("button", { name: "Emergency Booking" }).count(), 1);
+    await button("Emergency Booking", p.locator("main")).click();
     await d.locator("textarea").waitFor();
     assert.equal(await d.locator("input,textarea").count(), 4);
     assert.ok(!(await d.innerText()).includes("9297933313"));
@@ -75,6 +78,7 @@ export async function checkEmergencyPortal(origin, fixture) {
     await shot("form", d);
     await button("Submit Emergency Request", d).click();
     await d.getByRole("alert").waitFor();
+    assert.equal(await d.getByRole("heading", { name: "Need immediate help?" }).count(), 0);
     for (const name of ["name", "age", "phone", "problem"])
       await d.locator("[name=" + name + "]").fill(sample[name]);
     await button("हिन्दी", d).click();
@@ -128,10 +132,9 @@ export async function checkEmergencyPortal(origin, fixture) {
       await p.setViewportSize({ width, height: 850 });
       assert(await d.evaluate((e) => e.scrollWidth <= e.clientWidth));
     }
-    await d.getByText("View Emergency Services").click();
-    await button("Emergency Booking").click();
-    await d.locator("textarea").waitFor();
+    assert.equal(await d.getByRole("link", { name: "View Emergency Services" }).count(), 0);
     await p.keyboard.press("Escape");
+    await d.waitFor({ state: "detached" });
     console.log("Public emergency intake, validation, network loss, retry and success passed");
     await p
       .context()

@@ -8,6 +8,7 @@ import {
   ArrowRight,
   BadgeCheck,
   BedDouble,
+  CalendarDays,
   ChevronRight,
   Clock,
   ExternalLink,
@@ -17,11 +18,13 @@ import {
   MapPin,
   MessageCircle,
   Phone,
+  HeartPulse,
   ShieldCheck,
   Youtube,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import BrandEmblem from "@/components/layout/BrandEmblem";
+import { EmergencyButton } from "@/components/modals/EmergencyForm";
 import { departmentIcons } from "@/components/ui/departmentIcons";
 import { useSite } from "@/lib/site-context";
 import { centreHref } from "@/lib/centreHref";
@@ -82,7 +85,7 @@ const trustPills = [
 
 
 
-export default function Footer({ showIvf, showCampaign }: { showIvf: boolean; showCampaign: boolean }) {
+export default function Footer({ showIvf, showCampaign, showPackages }: { showIvf: boolean; showCampaign: boolean; showPackages: boolean }) {
   const { centreListings, HOSPITAL_CONFIG } = useSite();
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(HOSPITAL_CONFIG.address)}`;
   const { openModal } = useHmsModals();
@@ -102,6 +105,30 @@ export default function Footer({ showIvf, showCampaign }: { showIvf: boolean; sh
             className="h-full w-full object-cover object-bottom opacity-55"
           />
           <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#F7FAFA] via-[#F7FAFA]/85 to-transparent" />
+        </div>
+
+        <div className="section-wrap relative z-10 pt-6">
+          <div className={`grid gap-3 sm:grid-cols-2 ${showPackages ? "lg:grid-cols-3" : ""}`}>
+            <EmergencyButton className="w-full" />
+            <button
+              type="button"
+              onClick={() => openModal("appointment", undefined, undefined, "footer")}
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 py-3 text-center font-bold text-white hover:bg-teal-800"
+            >
+              <CalendarDays size={18} aria-hidden="true" />
+              Book Appointment
+            </button>
+            {showPackages && (
+              <Link
+                prefetch={false}
+                href="/#health-packages"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-teal-200 bg-white px-4 py-3 text-center font-bold text-teal-800 transition hover:bg-teal-50"
+              >
+                <HeartPulse size={18} aria-hidden="true" />
+                Health Packages
+              </Link>
+            )}
+          </div>
         </div>
 
         <div className="section-wrap relative z-10 grid grid-cols-1 gap-2 pt-5 pb-28 sm:pt-8 sm:grid-cols-2 sm:gap-10 sm:pb-56 lg:grid-cols-[1.2fr_1fr_1fr_1.2fr] lg:gap-8 lg:pb-64">
@@ -159,7 +186,6 @@ export default function Footer({ showIvf, showCampaign }: { showIvf: boolean; sh
               <li><Link prefetch={false} href="/gallery" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />Gallery</Link></li>
               <li><Link prefetch={false} href="/careers" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />Careers</Link></li>
               <li><Link prefetch={false} href="/blogs" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />Health Blog</Link></li>
-              <li><Link prefetch={false} href="/#health-packages" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />Health Packages</Link></li>
               <li><button type="button" onClick={() => openModal("admission")} className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />Admission Enquiry</button></li>
               <li><Link prefetch={false} href="/#testimonials" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />Patient Testimonials</Link></li>
               <li><Link prefetch={false} href="/#faq" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />FAQs</Link></li>
