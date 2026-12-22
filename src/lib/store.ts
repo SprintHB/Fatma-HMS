@@ -1,6 +1,6 @@
-import { localReview } from "@/lib/localReview";
+import { legacyReview, localReview } from "@/lib/localReview";
 import "server-only";
-import { db, publicOnly, rows, transaction } from "./database";
+import { db, postgres, publicOnly, rows, transaction } from "./database";
 export { db, rows, transaction };
 import {
   randomBytes,
@@ -227,7 +227,7 @@ export async function audit(
 }
 export async function revisions(now = Date.now()) {
   const data = await rows<Revision>(
-    "SELECT section,content FROM (SELECT section,content,row_number() OVER (PARTITION BY section ORDER BY live DESC,id DESC) AS pos FROM hms.revisions WHERE live<=?) latest WHERE pos=1",
+    "SELECT section,content FROM (SELECT section,content,row_number() OVER (PARTITION BY section ORDER BY live DESC,id DESC) AS pos FROM hms.revisions WHERE live<=? AND section NOT LIKE 'review:%') latest WHERE pos=1",
     now,
   );
   const content = { ...defaults };
@@ -239,7 +239,29 @@ export async function revisions(now = Date.now()) {
   return content;
 }
 export async function published(now = Date.now()) {
-  const [rev, dynamicDoctors] = await Promise.all([revisions(now), getDynamicPublicDoctors()]);
+  if (legacyReview) {
+    const rev = await revisions(now);
+    const { reviewCatalog } = await import("./reviewContent");
+    await reviewCatalog(rev);
+    return catalog(rev);
+  }
+  const [rev, dynamicDoctors] = await Promise.all([publicOnly ? { ...defaults } : revisions(now), getDynamicPublicDoctors()]);
+  if (postgres) {
+    const { applyEditorialContent } = await import("./reviewContent");
+    const { supabaseAdmin } = await import("./supabase/admin");
+    const [posts, jobs] = await Promise.all([
+      supabaseAdmin.from("blogs")
+        .select("id,slug,title,category,summary,read_time,cover_image_url,author_doctor_id,key_takeaways,content_sections,status,published_at,updated_at")
+        .eq("status","published").order("published_at",{ascending:false}),
+      supabaseAdmin.from("career_openings")
+        .select("id,title,category,department_name,qualification,experience_range,shift_type,location,summary,responsibilities,status")
+        .eq("status","open").order("created_at",{ascending:false}),
+    ]);
+    if (posts.error || jobs.error) throw new Error("Supabase editorial content unavailable");
+    const blogs = posts.data as import("@/types/adminSchema").BlogArticle[];
+    const careers = jobs.data as import("@/types/adminSchema").CareerOpening[];
+    applyEditorialContent(rev, blogs, careers);
+  }
   return catalog({
     ...rev,
     ...(dynamicDoctors ? { DOCTORS: dynamicDoctors } : {}),
@@ -248,13 +270,12 @@ export async function published(now = Date.now()) {
 // An installation without a CMS uses the same catalog as a new database
 // with zero revisions. Never discard errors from a configured database.
 export const site = cache(async () => {
-  if (publicOnly) return catalog();
   try {
     const data = await published();
     if (localReview) {
       // Only overlay the prepared examples on the original local baseline.
       // Never read private drafts or reintroduce withdrawn sections.
-      const live = await rows<{section:string; id:number}>(
+      const live = publicOnly ? [] : await rows<{section:string; id:number}>(
         "SELECT section,id FROM hms.revisions WHERE section IN ('awards','ivf') AND live<=? ORDER BY live DESC,id DESC",
         Date.now(),
       );
@@ -262,7 +283,12 @@ export const site = cache(async () => {
         const { awardDraft } = await import("./awardDraft");
         data.awards = awardDraft();
       }
-      if (data.ivf.published && !data.ivf.education && live.find(row => row.section === "ivf")?.id === 1) {
+      if (!live.some(row => row.section === "ivf")) {
+        const { initial } = await import("./ivfDraft");
+        const { ivfCopy } = await import("./ivf");
+        data.ivf = { ...ivfCopy(initial), published: true, education: null };
+      }
+      if (data.ivf.published && !data.ivf.education) {
         const { educationDraft } = await import("./ivfDraft");
         data.ivf.education = educationDraft;
       }

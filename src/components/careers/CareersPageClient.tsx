@@ -90,8 +90,9 @@ function ApplyModal({
     form.set("resume", details.resume);
     try {
       const response = await fetch("/api/enquiry", { method: "POST", body: form });
-      if (response.ok) {
+      if (response.status === 201) {
         const result = await response.json() as { id: string };
+        if (!result.id?.startsWith("FH-HR-")) throw new Error("Missing reference");
         setReference(result.id);
       } else {
         const result = await response.json() as { error?: string };
@@ -270,8 +271,9 @@ function TalentPoolModal({ onClose }: { onClose: () => void }) {
     form.set("summary", details.summary);
     try {
       const response = await fetch("/api/enquiry", { method: "POST", body: form });
-      if (response.ok) {
+      if (response.status === 201) {
         const result = await response.json() as { id: string };
+        if (!result.id?.startsWith("FH-TP-")) throw new Error("Missing reference");
         setTrackingId(result.id);
       } else {
         const result = await response.json() as { error?: string };

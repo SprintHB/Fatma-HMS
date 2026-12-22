@@ -1,3 +1,5 @@
+import { legacyReview } from "@/lib/localReview";
+import { reviewRoster, saveReviewItem } from "@/lib/reviewContent";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { getCurrentStaffActor } from "@/lib/adminAuth";
@@ -63,7 +65,7 @@ function slugifyDoctorName(name: string): string {
 
 async function generateUniqueDoctorId(fullName: string): Promise<string> {
   const base = slugifyDoctorName(fullName);
-  const { data, error } = await supabaseAdmin.from("doctors").select("id, slug");
+  const { data, error } = legacyReview ? {data:(await reviewRoster()).doctors,error:null} : await supabaseAdmin.from("doctors").select("id, slug");
   if (error) throw new Error(`Could not inspect doctor identifiers: ${error.message}`);
 
   const taken = new Set<string>(RESERVED_DOCTOR_IDS);
@@ -82,7 +84,7 @@ async function generateUniqueDoctorId(fullName: string): Promise<string> {
 }
 
 async function validateDepartment(departmentId: string, onlineBookingEnabled: boolean) {
-  const { data, error } = await supabaseAdmin
+  const { data, error } = legacyReview ? {data:(await reviewRoster()).departments.find(d=>d.id===departmentId),error:null} : await supabaseAdmin
     .from("departments")
     .select("id, name, is_bookable, is_active")
     .eq("id", departmentId)
@@ -102,7 +104,7 @@ async function validateDepartment(departmentId: string, onlineBookingEnabled: bo
 }
 
 function revalidateDoctorPublicRoutes() {
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   revalidatePath("/doctors");
   revalidatePath("/about");
   revalidatePath("/about/leadership");
@@ -115,6 +117,7 @@ async function logDoctorActivity(
   targetId: string,
   metadata: Record<string, unknown>,
 ) {
+  if (legacyReview) return; // Already audited in the SQLite transaction.
   const { error } = await supabaseAdmin.from("activity_logs").insert({
     actor_id: actorId,
     module: "doctors",
@@ -133,6 +136,7 @@ export async function GET() {
   if (auth.response) return auth.response;
 
   try {
+    if (legacyReview) return NextResponse.json(await reviewRoster());
     const [doctorsRes, departmentsRes, bookingsRes, blogsRes] = await Promise.all([
       supabaseAdmin
         .from("doctors")
@@ -233,9 +237,7 @@ export async function POST(request: Request) {
       }
     }
 
-    const { data: inserted, error: insertError } = await supabaseAdmin
-      .from("doctors")
-      .insert({
+    const values = {
         id: doctorId,
         slug: doctorId,
         department_id: departmentId,
@@ -250,13 +252,16 @@ export async function POST(request: Request) {
         display_order: displayOrder,
         team_group: teamGroupRaw,
         highlight,
-      })
+      };
+    const { data: inserted, error: insertError } = legacyReview
+      ? { data: await saveReviewItem("doctors", values, auth.actor.staffUser.id, false, true), error: null }
+      : await supabaseAdmin.from("doctors").insert(values)
       .select(DOCTOR_SELECT)
       .single();
 
     if (insertError) {
       if (savedPortraitUrl) {
-        await deleteDoctorPortraitFile(savedPortraitUrl, supabaseAdmin).catch(() => {});
+        if (!legacyReview) await deleteDoctorPortraitFile(savedPortraitUrl, supabaseAdmin).catch(() => {});
       }
       return NextResponse.json({ error: `Could not create doctor: ${insertError.message}` }, { status: 500 });
     }
@@ -273,7 +278,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ doctor: inserted as Doctor }, { status: 201 });
   } catch (error) {
     if (savedPortraitUrl) {
-      await deleteDoctorPortraitFile(savedPortraitUrl, supabaseAdmin).catch(() => {});
+      if (!legacyReview) await deleteDoctorPortraitFile(savedPortraitUrl, supabaseAdmin).catch(() => {});
     }
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Could not add doctor." },
@@ -389,7 +394,9 @@ export async function PATCH(request: Request) {
 
   let newPortraitUrl: string | null = null;
   try {
-    const { data: existingData, error: findError } = await supabaseAdmin
+    const { data: existingData, error: findError } = legacyReview
+      ? {data:(await reviewRoster()).doctors.find(d=>d.id===id),error:null}
+      : await supabaseAdmin
       .from("doctors")
       .select(DOCTOR_SELECT)
       .eq("id", id)
@@ -450,9 +457,7 @@ export async function PATCH(request: Request) {
       nextPortraitUrl = null;
     }
 
-    const { data: updated, error: updateError } = await supabaseAdmin
-      .from("doctors")
-      .update({
+    const values = {
         department_id: nextDepartmentId,
         full_name: nextFullName,
         qualifications: nextQualifications,
@@ -465,14 +470,17 @@ export async function PATCH(request: Request) {
         display_order: nextDisplayOrder,
         team_group: nextTeamGroup,
         highlight: nextHighlight,
-      })
+      };
+    const { data: updated, error: updateError } = legacyReview
+      ? { data: await saveReviewItem("doctors", {...values, id:existing.id}, auth.actor.staffUser.id), error: null }
+      : await supabaseAdmin.from("doctors").update(values)
       .eq("id", existing.id)
       .select(DOCTOR_SELECT)
       .single();
 
     if (updateError) {
       if (newPortraitUrl) {
-        await deleteDoctorPortraitFile(newPortraitUrl, supabaseAdmin).catch(() => {});
+        if (!legacyReview) await deleteDoctorPortraitFile(newPortraitUrl, supabaseAdmin).catch(() => {});
       }
       return NextResponse.json({ error: `Could not update doctor: ${updateError.message}` }, { status: 500 });
     }
@@ -482,7 +490,7 @@ export async function PATCH(request: Request) {
       ((newPortraitUrl !== null && existing.portrait_url !== newPortraitUrl) ||
         (removePortrait && nextPortraitUrl === null));
     if (shouldDeleteOldPortrait) {
-      await deleteDoctorPortraitFile(existing.portrait_url, supabaseAdmin).catch((err) => {
+      if (!legacyReview) await deleteDoctorPortraitFile(existing.portrait_url, supabaseAdmin).catch((err) => {
         console.error("Failed to remove replaced doctor portrait:", err);
       });
     }
@@ -500,7 +508,7 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ doctor: updated as Doctor });
   } catch (error) {
     if (newPortraitUrl) {
-      await deleteDoctorPortraitFile(newPortraitUrl, supabaseAdmin).catch(() => {});
+      if (!legacyReview) await deleteDoctorPortraitFile(newPortraitUrl, supabaseAdmin).catch(() => {});
     }
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Could not update doctor." },
@@ -526,7 +534,9 @@ export async function DELETE(request: Request) {
   }
 
   try {
-    const { data: doctor, error: findError } = await supabaseAdmin
+    const { data: doctor, error: findError } = legacyReview
+      ? {data:(await reviewRoster()).doctors.find(d=>d.id===id),error:null}
+      : await supabaseAdmin
       .from("doctors")
       .select("id, full_name, portrait_url")
       .eq("id", id)
@@ -537,7 +547,11 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: "Doctor not found." }, { status: 404 });
     }
 
-    const [bookingsRes, blogsRes] = await Promise.all([
+    const roster = legacyReview ? await reviewRoster() : null;
+    const [bookingsRes, blogsRes] = roster ? [
+      {count:roster.bookingsCountByDoctor[id],error:null},
+      {count:roster.blogsCountByDoctor[id],error:null},
+    ] : await Promise.all([
       supabaseAdmin.from("patient_bookings").select("id", { count: "exact", head: true }).eq("doctor_id", id),
       supabaseAdmin.from("blogs").select("id", { count: "exact", head: true }).eq("author_doctor_id", id),
     ]);
@@ -558,12 +572,14 @@ export async function DELETE(request: Request) {
       );
     }
 
-    const { error: deleteError } = await supabaseAdmin.from("doctors").delete().eq("id", id);
+    const { error: deleteError } = legacyReview
+      ? await saveReviewItem("doctors", { id }, auth.actor.staffUser.id, true).then(() => ({ error: null }))
+      : await supabaseAdmin.from("doctors").delete().eq("id", id);
     if (deleteError) {
       return NextResponse.json({ error: `Could not delete doctor: ${deleteError.message}` }, { status: 500 });
     }
 
-    await deleteDoctorPortraitFile(doctor.portrait_url as string | null, supabaseAdmin).catch((err) => {
+    if (!legacyReview) await deleteDoctorPortraitFile(doctor.portrait_url as string | null, supabaseAdmin).catch((err) => {
       console.error("Failed to remove deleted doctor portrait file:", err);
     });
 

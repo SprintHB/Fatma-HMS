@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { getCurrentStaffActor } from "@/lib/adminAuth";
 import { publicOnly } from "@/lib/database";
 import { db, transaction } from "@/lib/store";
@@ -31,7 +32,7 @@ async function handle(request?: Request) {
     if (publishing && !actor.permissions.includes("cms.publish")) return reply({ error: "Access denied." }, 403);
     if (input.action === "publish") check(input.approved === true, "Confirm approval before publication.");
 
-    return await transaction(async () => {
+    const response = await transaction(async () => {
       const current = (await campaign(true))!;
       if (current.revision !== input.revision)
         return reply({ error: "The draft changed. Reload before saving." }, 409);
@@ -50,6 +51,8 @@ async function handle(request?: Request) {
       const { revision } = (await campaign(true))!;
       return reply({ revision, copy, published: !!await campaign() });
     });
+    if (response.ok && publishing) revalidatePath("/", "layout");
+    return response;
   } catch (error) {
     if (error instanceof Invalid || error instanceof SyntaxError)
       return reply({ error: error instanceof Invalid ? error.message : "Invalid content." }, 400);

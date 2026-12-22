@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
 import env from "@next/env";
 import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
 
-env.loadEnvConfig(process.cwd());
+env.loadEnvConfig(process.cwd(), true);
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -36,9 +37,6 @@ const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
 
-function assertNoError({ error }, table) {
-  if (error) throw new Error(`Seeding ${table} failed: ${error.message}`);
-}
 
 const departmentRows = departments.map((department, index) => ({
   id: department.id,
@@ -95,6 +93,7 @@ const blogRows = BLOG_POSTS.map((post) => ({
   published_at: new Date(`${post.publishedAt}T00:00:00.000Z`).toISOString(),
 }));
 
+const reviewed = [];
 for (const [table, rows] of [
   ["departments", departmentRows],
   ["doctors", doctorRows],
@@ -103,11 +102,32 @@ for (const [table, rows] of [
 ]) {
   const catalogOnly = process.argv.includes("--booking-catalog");
   if (catalogOnly && !["departments","doctors"].includes(table)) continue;
-  if (process.argv.includes("--dry-run")) {
-    console.log(table, rows.length, rows.map(row=>row.id).join(", "));
-    continue;
+  const live = await supabaseAdmin.from(table).select("id,slug");
+  if(live.error) throw new Error("Could not read catalog metadata for "+table);
+  const missing = rows.filter(row=>!live.data.some(item=>item.id===row.id));
+  const conflicts = rows.filter(row=>live.data.some(item=>
+    (item.id===row.id)!==(item.slug===row.slug)));
+  console.log(table,{source:rows.length,existing:live.data.length,missing:missing.length,identityConflicts:conflicts.length});
+  if(conflicts.length) { process.exitCode=2; continue; }
+  // Only reviewed additions. Never rewrite roster, archived identities or publication states.
+  if (!process.argv.includes("--apply-reviewed-editorial") || process.argv.includes("--dry-run") ||
+      !["blogs","career_openings"].includes(table) || !missing.length) continue;
+  if (process.env.HMS_APPROVED_DEV_PROJECT!==supabaseUrl || rows.length!==6)
+    throw new Error("Unapproved destination or source size");
+  reviewed.push({table,rows,missing});
+}
+if(process.exitCode) throw new Error("Resolve identity conflicts before inserting");
+for(const {table,rows,missing} of reviewed) {
+  const result=await supabaseAdmin.from(table).insert(missing);
+  if(result.error) throw new Error("Insertion stopped for "+table+" ("+result.error.code+")");
+  const check=await supabaseAdmin.from(table).select("*").in("id",rows.map(row=>row.id));
+  if(check.error || check.data.length!==rows.length) throw new Error("Verification failed for "+table);
+  for(const row of rows){
+    const stored=check.data.find(item=>item.id===row.id);
+    for (const [key,value] of Object.entries(row)) {
+      const actual=key==="published_at"?new Date(stored[key]).toISOString():stored[key];
+      assert.deepEqual(actual,value,table+" mismatch: "+key);
+    }
   }
-  const result = await supabaseAdmin.from(table).upsert(rows, { onConflict: "id", ignoreDuplicates:catalogOnly });
-  assertNoError(result, table);
-  console.log(`Processed ${rows.length} ${table}.`);
+  console.log(table, "inserted",missing.length,"verified",check.data.length);
 }

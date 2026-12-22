@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { getCurrentStaffActor } from "@/lib/adminAuth";
 import { db, rows, transaction, publicOnly } from "@/lib/database";
 import {
@@ -190,7 +191,7 @@ async function handle(request?: Request) {
       );
     }
     const upload = media;
-    return await transaction(async () => {
+    const response = await transaction(async () => {
       const items = await latestAnnouncements();
       const current = items.find((item) => item.id === a.id);
       if (
@@ -229,6 +230,8 @@ async function handle(request?: Request) {
         .run(actor.user.id, a.status, section, now);
       return reply(await latestAnnouncements());
     });
+    if (response.ok) revalidatePath("/", "layout");
+    return response;
   } catch (e) {
     if (e instanceof Invalid || e instanceof SyntaxError)
       return reply(

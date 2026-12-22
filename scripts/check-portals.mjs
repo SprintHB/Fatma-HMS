@@ -14,7 +14,7 @@ import {once} from "node:events";
 const require=createRequire(import.meta.url);
 const fixture=await portalFixture();
 const root=mkdtempSync(join(process.platform==="win32"?process.cwd():tmpdir(),".fatma-test-"));
-const env={...process.env,WHATSAPP_PROVIDER:"click-to-chat",ENABLE_LOCAL_OTP_DEMO:"true",...fixture.env,HMS_DATABASE:"sqlite",HMS_DIR:join(root,".hms"),NEXT_TELEMETRY_DISABLED:"1",NODE_ENV:"production"};
+const env={...process.env,WHATSAPP_PROVIDER:"click-to-chat",ENABLE_LOCAL_OTP_DEMO:"true",...fixture.env,HMS_ISOLATED_TEST:"1", HMS_DATABASE:"sqlite",HMS_DIR:join(root,".hms"),NEXT_TELEMETRY_DISABLED:"1",NODE_ENV:"production"};
 let server,db;
 try {
  // Next inlines public URLs at build time. Build outside the checkout with loopback settings.

@@ -1,3 +1,5 @@
+import { reviewVersion } from "@/lib/reviewVersion";
+import ReviewRefresh from "@/components/ReviewRefresh";
 import { site } from "@/lib/store";
 import { SiteProvider } from "@/lib/site-context";
 export const dynamic = "force-dynamic";
@@ -32,6 +34,7 @@ export const metadata: Metadata = {
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const version = await reviewVersion();
   const {
     HOSPITAL_CONFIG,
     departments,
@@ -47,6 +50,7 @@ export default async function RootLayout({
         suppressHydrationWarning
         className={`${inter.variable} ${jakarta.variable} font-sans antialiased`}
       >
+        {version && <ReviewRefresh version={version} />}
         <SiteProvider
           value={{
             publicOnly: false,

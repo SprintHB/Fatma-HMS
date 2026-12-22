@@ -15,14 +15,14 @@ const initialCopy: CampaignCopy = {
   consultationHi: "आने से पहले पूछ लें कि डॉक्टर कब मिलेंगे, कितनी फ़ीस लगेगी और कौन से कागज़ साथ लाने हैं।",
 };
 
-export async function campaign(draft = false) {
-  if (publicOnly) return null;
+export async function campaign(draft = false, review = false) {
+  if (publicOnly) return localReview && review && !draft ? { copy: cleanCopy(initialCopy), revision: "0" } : null;
   const [row] = await rows<{id:string;content:string}>(
     "SELECT id,content FROM hms.revisions WHERE section='ayushman' " +
     (draft ? "ORDER BY id DESC LIMIT 1" : "AND live<=? ORDER BY live DESC,id DESC LIMIT 1"),
     ...(draft ? [] : [Date.now()])
   );
-  if (localReview && !draft && !row) return { copy: cleanCopy(initialCopy), revision: "0" };
+  if (localReview && review && !draft && !row) return { copy: cleanCopy(initialCopy), revision: "0" };
   const value = row ? JSON.parse(row.content) : initialCopy;
   const copy = cleanCopy(value);
   if (!draft && (value.published !== true || !Object.values(copy).every(Boolean))) return null;
@@ -30,6 +30,6 @@ export async function campaign(draft = false) {
 }
 
 export const publicCampaign = cache(async function publicCampaign() {
-  try { return (await campaign())?.copy; }
+  try { return (await campaign(false, true))?.copy; }
   catch { console.error("Campaign content unavailable."); }
 });

@@ -1,8 +1,8 @@
 import "server-only";
 import { cache } from "react";
 import { headers } from "next/headers";
-import { rows, publicOnly } from "./database";
-import { localReview } from "./localReview";
+import { rows, publicOnly, postgres } from "./database";
+import { legacyReview, localReview } from "./localReview";
 import {
   achievementPath,
   active,
@@ -13,7 +13,7 @@ import {
 } from "./announcements";
 
 export async function latestAnnouncements() {
-  const records = await rows<{ id: number; content: string }>(
+  const records = publicOnly ? [] : await rows<{ id: number; content: string }>(
     "SELECT id,content FROM hms.revisions WHERE id IN (SELECT MAX(id) FROM hms.revisions WHERE section LIKE 'announcement:%' GROUP BY section) ORDER BY id DESC",
   );
   const items = records.map(({ id, content }): Announcement => ({
@@ -60,28 +60,31 @@ export const publicAnnouncements = cache(async (samples = false) => {
         })),
       );
   }
-  if (publicOnly) return [];
   try {
     const items = await latestAnnouncements();
+    if (legacyReview || postgres) {
+      const { eventAnnouncements, reviewItems } = await import("./reviewContent");
+      const { supabaseAdmin } = await import("./supabase/admin");
+      const now = new Date().toISOString();
+      const events = legacyReview ? await reviewItems("events") :
+        (await supabaseAdmin.from("events")
+          .select("id,title,summary,description,starts_at,ends_at,status,is_featured,updated_at")
+          .eq("status","published").lte("starts_at",now).gt("ends_at",now)).data ?? [];
+      items.push(...eventAnnouncements(events));
+    }
     const now = Date.now();
     const visible = active(items, now);
     if (localReview) {
-      const h = await headers();
-      if (
-        !h.has("x-team-preview") &&
-        /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(h.get("host") || "")
-      ) {
-        visible.push(
-          ...items.filter(
-            (a) =>
-              isAchievement(a) &&
-              a.status === "draft" &&
-              a.award.review &&
-              instant(a.start) <= now &&
-              (!a.expiry || instant(a.expiry) > now),
-          ),
-        );
-      }
+      visible.push(
+        ...items.filter(
+          (a) =>
+            isAchievement(a) &&
+            a.status === "draft" &&
+            a.award.review &&
+            instant(a.start) <= now &&
+            (!a.expiry || instant(a.expiry) > now),
+        ),
+      );
     }
     return visible;
   } catch {

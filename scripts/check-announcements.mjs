@@ -82,8 +82,10 @@ export async function checkAnnouncements(origin, fixture) {
     new File(["%PDF-1.4\n%%EOF"], "test.pdf"),
   );
   assert.equal(archived.status, "archived");
+  assert.equal((await fetch(origin + archived.attachment)).status, 404);
+  assert.equal((await fetch(origin + hidden.attachment)).status, 404);
   assert.match(
-    (await fetch(origin + archived.attachment)).headers.get(
+    (await fetch(origin + archived.attachment, { headers: { cookie } })).headers.get(
       "content-disposition",
     ),
     /attachment/,

@@ -113,6 +113,9 @@ export async function portalFixture() {
       return reply(available ? [{ id: "nephrology" }] : []);
     }
     if (pathname === "/rest/v1/doctors") {
+      // This fixture has only booking IDs. Model the legacy schema explicitly so
+      // the production portal suite exercises its SQLite CMS roster revisions.
+      if (query.get("select")?.includes("team_group")) return reply({message:"Legacy schema lacks team_group"},400);
       if (!query.has("id"))
         return reply([
           { id: "dr-manoj-gupta", department_id: "nephrology" },

@@ -1,23 +1,22 @@
 import "server-only";
 import { supabaseAdmin as db } from "./supabase/admin";
-import { published } from "./store";
-import { publicOnly } from "./database";
-import { catalog as bundled } from "./catalog";
-import { localReview } from "./localReview";
+import { published, site } from "./store";
+import { developmentWritesEnabled, localReview } from "./localReview";
 import { mobile, requestCatalog, slots, today, validDate } from "./requests";
 export async function currentCatalog() {
-  return requestCatalog(publicOnly ? bundled() : await published());
+  return requestCatalog(localReview ? await site() : await published());
 }
 export async function hiddenTests() {
   const flags = await db.from("diagnostic_visibility").select("test_id").eq("visible", false);
   if (flags.error) throw new Error("Catalog unavailable");
   return flags.data.map((r) => r.test_id as string);
 }
-export function simulateIntake(request: Request) {
-  return localReview && (request.headers.has("x-team-preview") || process.env.HMS_REQUEST_MODE !== "supabase");
+export function intakeUnavailable(request: Request) {
+  return request.headers.has("x-team-preview") ||
+    (process.env.NODE_ENV === "development" && !developmentWritesEnabled);
 }
-export async function publicOptions(simulate = false) {
-  if (simulate) return currentCatalog();
+export async function publicOptions(unavailable = false) {
+  if (unavailable) return requestCatalog(await site());
   const [catalog, hidden, depts, doctors] = await Promise.all([
     currentCatalog(),
     hiddenTests(),
@@ -131,8 +130,7 @@ export async function intake(form: FormData, lab: boolean, request: Request) {
   const catalog = await currentCatalog();
   const service = (lab ? catalog.tests : catalog.services).find((o) => o.id === read("department"));
   if (!service || (lab && (service.id === "other") !== !!read("other"))) return fail();
-  const simulate = simulateIntake(request);
-  if (!simulate && service.category === "test" && (await hiddenTests()).includes(service.id)) return fail();
+  if (service.category === "test" && (await hiddenTests()).includes(service.id)) return fail();
   const dept = service.category === "department" ? service.id : null;
   const doctors = catalog.doctors.filter((d) => d.departmentId === dept);
   if (
@@ -142,7 +140,6 @@ export async function intake(form: FormData, lab: boolean, request: Request) {
       (contextual && service.id === "other"))
   )
     return fail();
-  if (simulate) return Response.json({ id: "FH-LOCAL-REVIEW", simulated: true });
   if (dept && !(await eligible(dept, doctor))) return fail();
   if (dept && !doctor && doctors.length && !(await publicOptions()).services.some((s) => s.id === dept))
     return fail();

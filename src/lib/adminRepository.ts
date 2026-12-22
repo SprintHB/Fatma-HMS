@@ -1,4 +1,7 @@
 import "server-only";
+import { revalidatePath } from "next/cache";
+import { legacyReview } from "./localReview";
+import { reviewItems, saveReviewItem } from "./reviewContent";
 import {mobile,slots,today,validDate} from "./requests";
 import {currentCatalog,eligible} from "./requestIntake";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -43,6 +46,16 @@ function escapeSearch(value: string) {
 }
 
 async function activity(actorId: string, moduleName: string, action: string, table: TableName, id: string, metadata: Record<string, unknown> = {}) {
+  if (table === "career_openings") revalidatePath("/careers");
+  if (table === "blogs") {
+    revalidatePath("/blogs");
+    revalidatePath("/blogs/[slug]", "page");
+    revalidatePath("/");
+  }
+  if (table === "events") {
+    revalidatePath("/announcements");
+    revalidatePath("/");
+  }
   assertResult(await supabaseAdmin.from("activity_logs").insert({
     actor_id: actorId,
     module: moduleName,
@@ -728,6 +741,12 @@ export async function deleteRole(id: string, actorId: string) {
 export async function listCareerOpenings(filters: { status?: string; search?: string; page?: number; pageSize?: number } = {}) {
   await requireStaffPermission("careers.manage");
   const {from,to,page,pageSize}=pageArgs(filters.page,filters.pageSize);
+  if(legacyReview) {
+    const matches=(await reviewItems("careers")).filter(item=>
+      (!filters.status || item.status===filters.status) &&
+      (!filters.search || (item.title+" "+item.slug).toLowerCase().includes(filters.search.toLowerCase())));
+    return {items:matches.slice(from,to+1),total:matches.length,page,pageSize};
+  }
   let query=supabaseAdmin.from("career_openings").select("id,slug,title,category,department_name,qualification,experience_range,shift_type,location,summary,responsibilities,status,application_deadline,created_by_staff_id,published_at,created_at,updated_at",{count:"exact"});
   if(filters.status)query=query.eq("status",filters.status);
   const term=filters.search&&escapeSearch(filters.search);
@@ -738,6 +757,7 @@ export async function listCareerOpenings(filters: { status?: string; search?: st
 
 export async function upsertCareerOpening(input: Partial<CareerOpening>, actorId: string) {
   await requireStaffPermission("careers.manage");
+  if(legacyReview) return (await saveReviewItem("careers",input,actorId)).id;
   const result=assertResult(await supabaseAdmin.from("career_openings").upsert({
     ...input,
     created_by_staff_id: input.created_by_staff_id ?? actorId,
@@ -749,6 +769,7 @@ export async function upsertCareerOpening(input: Partial<CareerOpening>, actorId
 
 export async function deleteCareerOpening(id: string, actorId: string) {
   await requireStaffPermission("careers.manage");
+  if(legacyReview) { await saveReviewItem("careers",{id},actorId,true); return; }
   const applications = assertResult(await supabaseAdmin.from("career_applications")
     .select("id").eq("opening_id", id).limit(1)) as { id: string }[];
   if (applications.length) throw new Error("This opening has applications. Close it instead of deleting it.");
@@ -793,6 +814,12 @@ export async function createPublicCareerApplication(input: Partial<CareerApplica
 export async function listEvents(filters:{status?:string;search?:string;page?:number;pageSize?:number}={}) {
   await requireStaffPermission("events.manage");
   const {from,to,page,pageSize}=pageArgs(filters.page,filters.pageSize);
+  if(legacyReview) {
+    const matches=(await reviewItems("events")).filter(item=>
+      (!filters.status || item.status===filters.status) &&
+      (!filters.search || (item.title+" "+item.slug).toLowerCase().includes(filters.search.toLowerCase())));
+    return {items:matches.slice(from,to+1),total:matches.length,page,pageSize};
+  }
   let query=supabaseAdmin.from("events").select("id,slug,title,event_type,summary,description,banner_image_url,venue,starts_at,ends_at,is_featured,status,created_by_staff_id,published_at,created_at,updated_at",{count:"exact"});
   if(filters.status)query=query.eq("status",filters.status);
   const term=filters.search&&escapeSearch(filters.search);
@@ -803,6 +830,7 @@ export async function listEvents(filters:{status?:string;search?:string;page?:nu
 
 export async function upsertEvent(input:Partial<HospitalEvent>,actorId:string) {
   await requireStaffPermission(input.status==="published"?"events.publish":"events.manage");
+  if(legacyReview) return (await saveReviewItem("events",input,actorId)).id;
   const result=assertResult(await supabaseAdmin.from("events").upsert({
     ...input,
     created_by_staff_id: input.created_by_staff_id ?? actorId,
@@ -814,6 +842,7 @@ export async function upsertEvent(input:Partial<HospitalEvent>,actorId:string) {
 
 export async function deleteEvent(id:string,actorId:string) {
   await requireStaffPermission("events.manage");
+  if(legacyReview) { await saveReviewItem("events",{id},actorId,true); return; }
   const result=await supabaseAdmin.from("events").delete().eq("id",id).select("id").maybeSingle();
   if(result.error)throw new Error(result.error.message);
   if(!result.data)throw new Error("Event was not found.");
@@ -823,6 +852,13 @@ export async function deleteEvent(id:string,actorId:string) {
 export async function listBlogs(filters:{status?:string;category?:string;search?:string;page?:number;pageSize?:number}={}) {
   await requireStaffPermission("blogs.manage");
   const {from,to,page,pageSize}=pageArgs(filters.page,filters.pageSize);
+  if(legacyReview) {
+    const matches=(await reviewItems("blogs")).filter(item=>
+      (!filters.status || item.status===filters.status) &&
+      (!filters.category || item.category===filters.category) &&
+      (!filters.search || (item.title+" "+item.slug).toLowerCase().includes(filters.search.toLowerCase())));
+    return {items:matches.slice(from,to+1),total:matches.length,page,pageSize};
+  }
   let query=supabaseAdmin.from("blogs").select("id,slug,title,category,summary,read_time,cover_image_url,author_doctor_id,key_takeaways,content_sections,status,created_by_staff_id,updated_by_staff_id,published_at,created_at,updated_at",{count:"exact"});
   if(filters.status)query=query.eq("status",filters.status);
   if(filters.category)query=query.eq("category",filters.category);
@@ -837,6 +873,7 @@ export async function listBlogs(filters:{status?:string;category?:string;search?
 
 export async function upsertBlog(input:Partial<BlogArticle>,actorId:string) {
   await requireStaffPermission(input.status==="published"?"blogs.publish":"blogs.manage");
+  if(legacyReview) return (await saveReviewItem("blogs",input,actorId)).id;
   const result=assertResult(await supabaseAdmin.from("blogs").upsert({
     ...input,
     ...(input.cover_image_url ? { cover_image_url: resolveBlogCover(input.cover_image_url) } : {}),
@@ -850,6 +887,7 @@ export async function upsertBlog(input:Partial<BlogArticle>,actorId:string) {
 
 export async function deleteBlog(id:string,actorId:string) {
   await requireStaffPermission("blogs.manage");
+  if(legacyReview) { await saveReviewItem("blogs",{id},actorId,true); return; }
   const result=await supabaseAdmin.from("blogs").delete().eq("id",id).select("id").maybeSingle();
   if(result.error)throw new Error(result.error.message);
   if(!result.data)throw new Error("Blog was not found.");
