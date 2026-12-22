@@ -1,4 +1,5 @@
 import "server-only";
+import { postgres, publicOnly, rows } from "./database";
 import { communicate, communicationHistory } from "./communicationService";
 import { getCurrentStaffActor } from "./adminAuth";
 import { supabaseAdmin as db } from "./supabase/admin";
@@ -47,6 +48,27 @@ export async function manageRequests(b: Body) {
     return status ? q.eq("status", status) : q;
   }
   if (b.action === "metrics") {
+    // One snapshot per queue. Scope before grouping, including assigned-only staff.
+    if (postgres && !publicOnly) {
+      const extra = lab ? "unresolved" : "today";
+      const predicate = lab ? "status NOT IN ('closed','rejected','delivered')" :
+        "status IN ('confirmed','rescheduled') AND confirmed_date = ?::date";
+      const counts = await rows<{ status: string; n: string; extra: string }>(
+        `SELECT status, count(*) AS n, count(*) FILTER (WHERE ${predicate}) AS extra
+         FROM public.${table} ${can("view") ? "" : "WHERE assigned_to_staff_id = ?::uuid"}
+         GROUP BY status`,
+        ...(lab ? [] : [today()]), ...(can("view") ? [] : [user]),
+      );
+      const metrics: Record<string, number> = Object.fromEntries(
+        ["total", ...statuses(lab), extra].map(key => [key, 0]),
+      );
+      for (const row of counts) {
+        metrics[row.status] = Number(row.n);
+        metrics.total += Number(row.n);
+        metrics[extra] += Number(row.extra);
+      }
+      return metrics;
+    }
     const keys = ["", ...statuses(lab), lab ? "unresolved" : "today"];
     return Object.fromEntries(
       await Promise.all(

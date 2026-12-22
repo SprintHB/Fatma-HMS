@@ -1,3 +1,4 @@
+export const awardCategory = "Awards & Recognition";
 export const categories = [
   "Health Camps",
   "Doctor Availability",
@@ -7,6 +8,7 @@ export const categories = [
   "Important Alerts",
   "Events",
   "Government Schemes",
+  awardCategory,
 ];
 export const priorities = ["Normal", "Important", "Urgent"];
 export const blank = {
@@ -27,7 +29,7 @@ export const blank = {
   order: 0,
   status: "draft" as "draft" | "published" | "archived",
 };
-export type Announcement = typeof blank;
+export type Announcement = typeof blank & { award?: AwardDetails };
 export function instant(value: string) {
   if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(value)) return NaN;
   const wall = Date.parse(value + "Z");
@@ -51,6 +53,7 @@ export function active(items: Announcement[], now = Date.now()) {
     .filter(
       (a) =>
         a.status === "published" &&
+        (a.category !== awardCategory || a.award?.approved === true) &&
         instant(a.start) <= now &&
         now < instant(a.expiry),
     )
@@ -63,3 +66,28 @@ export function active(items: Announcement[], now = Date.now()) {
         b.revision - a.revision,
     );
 }
+
+export const awardDefaults = {
+  slug: "",
+  recipient: "",
+  name: "",
+  event: "",
+  conference: "",
+  dates: "",
+  location: "",
+  theme: "",
+  doctorId: "",
+  featured: "",
+  gallery: [] as string[],
+  approved: false,
+  review: false,
+  about: true,
+  ivf: false,
+};
+export type AwardDetails = typeof awardDefaults;
+export type Achievement = Announcement & { award: AwardDetails };
+export function isAchievement(a: Announcement): a is Achievement {
+  return a.category === awardCategory && !!a.award;
+}
+export const achievementPath = (award: AwardDetails) =>
+  "/announcements/" + award.slug;

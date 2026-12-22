@@ -4,12 +4,18 @@ export function createPool() {
   const connectionString = process.env.SUPABASE_DB_URL;
   if (!connectionString) throw new Error("Set SUPABASE_DB_URL in .env.local.");
   const url = new URL(connectionString);
+  if (process.env.HMS_APPROVED_DEV_PROJECT) {
+    const project = new URL(process.env.HMS_APPROVED_DEV_PROJECT).hostname.split(".")[0];
+    const matches = url.hostname === "db." + project + ".supabase.co" ||
+      (url.hostname.endsWith(".pooler.supabase.com") && url.username.endsWith("." + project));
+    if (!matches || process.env.NEXT_PUBLIC_SUPABASE_URL !== process.env.HMS_APPROVED_DEV_PROJECT)
+      throw new Error("Development database does not match the approved project.");
+  }
   // Keep certificate verification independent of URL parameters.
-  for (const name of [...url.searchParams.keys()])
-    if (name.startsWith("ssl")) url.searchParams.delete(name);
+  url.search = "";
   const pool = new Pool({
     connectionString: url.toString(),
-    max: 4,
+    max: process.env.NETLIFY || process.env.SITE_ID ? 1 : 4,
     idleTimeoutMillis: 15000,
     connectionTimeoutMillis: 10000,
     ssl: {

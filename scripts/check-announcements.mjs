@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { active, blank, instant } from "../src/lib/announcements.ts";
+import {
+  active,
+  awardDefaults,
+  awardCategory,
+  blank,
+  instant,
+} from "../src/lib/announcements.ts";
 
 export async function checkAnnouncements(origin, fixture) {
   assert.equal(new URL(origin).hostname, "127.0.0.1");
@@ -76,8 +82,10 @@ export async function checkAnnouncements(origin, fixture) {
     new File(["%PDF-1.4\n%%EOF"], "test.pdf"),
   );
   assert.equal(archived.status, "archived");
+  assert.equal((await fetch(origin + archived.attachment)).status, 404);
+  assert.equal((await fetch(origin + hidden.attachment)).status, 404);
   assert.match(
-    (await fetch(origin + archived.attachment)).headers.get(
+    (await fetch(origin + archived.attachment, { headers: { cookie } })).headers.get(
       "content-disposition",
     ),
     /attachment/,
@@ -93,6 +101,57 @@ export async function checkAnnouncements(origin, fixture) {
     urgent,
     visible,
   ]);
+  const award = {
+    ...awardDefaults,
+    slug: "fixture-award",
+    recipient: "Test recipient",
+    name: "Fixture award",
+    dates: "2026",
+    event: "Fixture event",
+    location: "Fixture venue",
+    featured: "featured-award",
+    gallery: ["award-stage"],
+    review: true,
+  };
+  const details = "/announcements/fixture-award";
+  const input = {
+    ...blank,
+    start,
+    expiry,
+    title: "Test achievement",
+    summary: "Fixture only",
+    description: "Award fixture",
+    category: awardCategory,
+    award,
+  };
+  const record = await save(input);
+  assert.doesNotMatch(
+    await page("/announcements"),
+    /Test achievement|FERTIVISION/,
+  );
+  assert.equal((await fetch(origin + details)).status, 404);
+  await save(input, 409);
+  await save({ ...record, status: "published" }, 400);
+  await save(
+    { ...record, award: { ...award, gallery: ["featured-award"] } },
+    400,
+  );
+  await save({ ...record, award: { ...award, featured: "../file" } }, 400);
+  const approved = {
+    ...record,
+    award: { ...award, approved: true },
+    status: "published",
+  };
+  fixture.permissions = ["events.manage"];
+  await save(approved, 403);
+  fixture.permissions.push("events.publish");
+  const publishedAward = await save(approved);
+  assert.match(await page(details), /Test achievement/);
+  assert.match(await page("/about"), /Test achievement/);
+  assert.doesNotMatch(await page("/"), /Test achievement/);
+  assert.match(await page("/sitemap.xml"), /fixture-award/);
+  await save({ ...publishedAward, status: "archived" });
+  assert.equal((await fetch(origin + details)).status, 404);
   fixture.permissions = previous;
   console.log("Announcement lifecycle, access, media and timing passed");
 }

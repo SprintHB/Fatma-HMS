@@ -1,3 +1,5 @@
+import AchievementCard from "@/components/AchievementCard";
+import type { Achievement } from "@/lib/announcements";
 import { Award, ImageIcon, ChevronRight, HeartHandshake, Stethoscope, ClipboardList } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -77,11 +79,12 @@ export function LeadershipMessages({ messages }: { messages: Content["institutio
   ));
 }
 
-export function Awards({ items, preview = false }: { items: Content["awards"]; preview?: boolean }) {
-  if (!items.length) return null;
+export function Awards({ items, preview = false, achievements=[] }: { items: Content["awards"]; preview?: boolean; achievements?:Achievement[] }) {
+  if (!items.length && !achievements.length) return null;
   return (
     <section id="awards" aria-labelledby="awards-heading" className="section-wrap section-compact">
       <h2 id="awards-heading" className="section-title">Awards &amp; Recognition</h2>
+      {achievements.map(item=><div className="mt-5" key={item.id}><AchievementCard item={item}/></div>)}
       {items.map((award, index) => {
         const media = [...award.photos, award.certificate].filter(Boolean);
         const date = /^\d{4}-\d{2}-\d{2}$/.test(award.year) && Number.isFinite(Date.parse(award.year))

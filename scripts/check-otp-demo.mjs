@@ -13,7 +13,7 @@ Object.assign(process.env, fixture.env, {
   NODE_ENV: "development",
   NEXT_TELEMETRY_DISABLED: "1",
   ENABLE_LOCAL_OTP_DEMO: "true",
-  HMS_DATABASE: "sqlite",
+  HMS_ISOLATED_TEST:"1", HMS_DATABASE: "sqlite",
   HMS_DIR: root,
 });
 const app = require("next")({ dev: true, hostname: "127.0.0.1" });

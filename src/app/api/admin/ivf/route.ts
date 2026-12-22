@@ -1,6 +1,7 @@
+import { revalidatePath } from "next/cache";
 import { getCurrentStaffActor } from "@/lib/adminAuth";
 import { publicOnly } from "@/lib/database";
-import { db, revisions, site, transaction } from "@/lib/store";
+import { db, revisions, transaction } from "@/lib/store";
 import { ivfCopy, ivfFields, type IvfCopy } from "@/lib/ivf";
 import { educationCopy } from "@/lib/ivfEducation";
 import { latestIvf, reviewEducation } from "@/lib/ivfDraft";
@@ -18,7 +19,7 @@ async function handle(request?: Request) {
     if (publicOnly) return reply({ error: "CMS storage is unavailable." }, 503);
     if (!request) {
       const { value, revision } = await latestIvf();
-      const live = (await site()).ivf;
+      const live = (await revisions()).ivf;
       return reply({ copy: ivfCopy(value), education: reviewEducation(value), includeEducation: value.educationApproved, revision, published: live.published });
     }
 
@@ -34,7 +35,7 @@ async function handle(request?: Request) {
     if (publishing && !actor.permissions.includes("cms.publish")) return reply({ error: "Access denied." }, 403);
     if (input.action === "publish") check(input.approved === true, "Confirm approval before publication.");
 
-    return await transaction(async () => {
+    const response = await transaction(async () => {
       const current = await latestIvf();
       if (current.revision !== input.revision)
         return reply({ error: "The draft changed. Reload before saving." }, 409);
@@ -59,6 +60,8 @@ async function handle(request?: Request) {
       const { revision } = await latestIvf();
       return reply({ revision, copy: ivfCopy(value), education: reviewEducation(value), includeEducation: educationApproved, published: publishing ? value.published : data.ivf.published });
     });
+    if (response.ok && publishing) revalidatePath("/", "layout");
+    return response;
   } catch (error) {
     if (error instanceof Invalid || error instanceof SyntaxError)
       return reply({ error: error instanceof Invalid ? error.message : "Invalid content." }, 400);

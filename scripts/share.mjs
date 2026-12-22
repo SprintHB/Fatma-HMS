@@ -15,14 +15,14 @@ const pages = new Set(["/", "/announcements", "/about", "/about/leadership", "/i
 const assets = new Set(["main-app", "app-pages-internals", "webpack", "polyfills",
   "_app-pages-browser_src_components_modals_RequestForm_tsx",
   "_app-pages-browser_src_components_modals_ModalForms_tsx"].map(name => "/_next/static/chunks/"+name+".js"));
-for (const page of [...pages, "/blogs/[slug]"]) {
+for (const page of [...pages, "/blogs/[slug]", "/announcements/[slug]"]) {
   assets.add("/_next/static/chunks/app"+(page === "/" ? "" : page)+"/page.js");
 }
 for (const file of ["layout", "specialities/layout", "doctors/loading"]) {
   assets.add("/_next/static/chunks/app/"+file+".js");
 }
 assets.add("/_next/static/css/app/layout.css");
-const image = path => /^\/images\/(?:[\w &()-]+\/)*[\w &().-]+\.(webp|png|jpe?g|gif|avif|svg)$/i.test(path);
+const image = path => /^\/api\/doctor-images\/[\w-]+\.webp$/.test(path) || /^\/images\/(?:[\w &()-]+\/)*[\w &().-]+\.(webp|png|jpe?g|gif|avif|svg)$/i.test(path);
 let revision = randomUUID();
 let timer;
 for (const dir of ["src", "public/images"]) watch(dir, { recursive: true }, () => {
@@ -38,27 +38,16 @@ const proxy = createServer(async (req, res) => {
     const url = new URL(req.url, base);
     const path = decodeURIComponent(url.pathname);
     if (url.origin !== base || path.includes("..")) return deny();
-    const emergency = path === "/api/emergency" && req.method === "POST";
-    const form = (emergency || path === "/api/enquiry") && req.method === "POST";
-    if (!form && !["GET","HEAD"].includes(req.method)) return deny();
-    const page = pages.has(path) || /^\/blogs\/[a-z0-9-]+$/.test(path);
-    const headers = { "x-team-preview": "1" };
-    let body;
-    if (path === "/review-version") return res.end(revision);
+    const form = ["/api/enquiry","/api/emergency"].includes(path) && req.method === "POST";
     if (form) {
-      if (req.headers.origin !== "https://"+req.headers.host) return deny(403);
-      const type = req.headers["content-type"] || "";
-      if (emergency ? type !== "application/json" : !/^(multipart\/form-data;|application\/x-www-form-urlencoded)/i.test(type)) return deny(415);
-      const parts = [];
-      let bytes = 0;
-      for await (const part of req) {
-        if ((bytes += part.length) > 20000) return deny(413);
-        parts.push(part);
-      }
-      body = Buffer.concat(parts);
-      headers.origin = base;
-      headers["content-type"] = type;
-    } else if (path === "/api/enquiry" && req.method === "GET") {
+      res.writeHead(503, { "Content-Type":"application/json" });
+      return res.end(JSON.stringify({error:"This public preview cannot receive submissions."}));
+    }
+    if (!["GET","HEAD"].includes(req.method)) return deny();
+    const page = pages.has(path) || /^\/(?:blogs|announcements)\/[a-z0-9-]+$/.test(path);
+    const headers = { "x-team-preview": "1" };
+    if (path === "/review-version") return res.end(revision);
+    if (["/api/enquiry", "/api/review-version"].includes(path) && req.method === "GET") {
       // Only the public service picker. Never forward credentials or query strings.
     } else if (page) {
       if (req.headers.rsc === "1") headers.rsc = "1";
@@ -72,15 +61,15 @@ const proxy = createServer(async (req, res) => {
     const target = new URL(base);
     target.pathname = url.pathname;
     if (page && url.searchParams.get("lang") === "hi") target.search = "?lang=hi";
-    const response = await fetch(target, { headers, method: req.method, body, redirect: "manual" });
+    const response = await fetch(target, { headers, method: req.method, redirect: "manual" });
     if (!response.ok) return deny(response.status === 404 ? 404 : 502);
     const type = response.headers.get("content-type") || "";
-    if ((page || emergency || path === "/api/enquiry") && !response.headers.get("x-robots-tag")?.includes("noindex")) return deny(503);
+    if ((page || path === "/api/enquiry") && !response.headers.get("x-robots-tag")?.includes("noindex")) return deny(503);
     res.setHeader("Content-Type", type);
     if (page && type.includes("text/html") && req.method === "GET") {
       const html = await response.text();
       if (html.includes('id="__next_error__"')) return deny(502);
-      return res.end(html.replace("</body>", `<script>setInterval(async()=>{try{const r=await fetch('/review-version');if(r.ok&&(await r.text())!=='${revision}')location.reload()}catch{}},5000)</script></body>`));
+      return res.end(html.replace("</body>", `<script>setInterval(async()=>{try{if(document.hidden||document.activeElement?.closest('form')||document.querySelector('dialog[open], [role=dialog], iframe[src*=youtube]'))return;const r=await fetch('/review-version');if(r.ok&&(await r.text())!=='${revision}')location.reload()}catch{}},5000)</script></body>`));
     }
     res.end(Buffer.from(await response.arrayBuffer()));
   } catch { deny(502); }

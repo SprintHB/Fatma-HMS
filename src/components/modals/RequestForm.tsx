@@ -180,7 +180,6 @@ export default function RequestForm({
       </span>
     );
   const [custom, setCustom] = useState("");
-  const simulated = ref === "FH-LOCAL-REVIEW";
   const [preference, setPreference] = useState("");
   const key = useRef("");
   const t = (en: string, hindi: string) => (hi ? hindi : en);
@@ -272,7 +271,7 @@ export default function RequestForm({
     try {
       const response = await fetch("/api/enquiry", { method: "POST", body: data });
       const result = await response.json();
-      if (response.ok && result.id) setRef(result.id);
+      if (response.status === 201 && typeof result.id === "string" && result.id.startsWith(lab ? "FH-LAB-" : "FH-OPD-")) setRef(result.id);
       else setError(response.status);
     } catch {
       setError(503);
@@ -337,9 +336,7 @@ export default function RequestForm({
         <div role="status" className="mt-5 space-y-4 rounded-xl bg-teal-50 p-5">
           <strong>
             ✓{" "}
-            {simulated
-              ? t("Development preview", "विकास पूर्वावलोकन")
-              : lab
+            {lab
                 ? t("Lab report request submitted successfully", "लैब रिपोर्ट का अनुरोध सफलतापूर्वक जमा हुआ")
                 : t("Appointment request submitted successfully", "अपॉइंटमेंट का अनुरोध सफलतापूर्वक जमा हुआ")}
             <span className="block">{ref}</span>
@@ -354,7 +351,7 @@ export default function RequestForm({
             </p>
           )}
           <p>
-            {simulated ? t("No request was sent or saved.", "कोई अनुरोध भेजा या सहेजा नहीं गया।") : lab
+            {lab
               ? t(
                   "Our team will verify your request before contacting you.",
                   "हमारी टीम संपर्क करने से पहले आपके अनुरोध की जाँच करेगी।",
@@ -391,7 +388,7 @@ export default function RequestForm({
           </p>
           {process.env.NODE_ENV === "development" && (
             <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-950">
-              {catalog.simulated
+              {catalog.unavailable
                 ? t("Preview only. Requests are not saved.", "केवल पूर्वावलोकन। अनुरोध सेव नहीं होगा।")
                 : t("Live form. Hospital staff will see this request.", "यह अनुरोध अस्पताल के कर्मचारियों को दिखाई देगा।")}
             </p>

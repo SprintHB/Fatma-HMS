@@ -1,3 +1,5 @@
+import { achievements } from "@/lib/announcementStore";
+import AchievementCard from "@/components/AchievementCard";
 import IvfEducation from "@/components/about/IvfEducation";
 import { notFound } from "next/navigation";
 import { site } from "@/lib/store";
@@ -21,6 +23,8 @@ export default async function FertilityPage() {
       <Navbar />
       <main>
         <FertilityHighlight service={ivf} detail />
+        {(await achievements()).filter(a=>a.award.ivf).map(item=>
+          <section className="section-wrap mb-8" key={item.id}><AchievementCard item={item} ivf/></section>)}
         {ivf.education && <IvfEducation copy={ivf.education} label={ivf.appointmentCTA} />}
       </main>
       <Footer />

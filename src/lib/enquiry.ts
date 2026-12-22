@@ -24,7 +24,7 @@ export function useEnquiry() {
     setError("");
     try {
       const res = await fetch("/api/enquiry", { method: "POST", body: data });
-      if (res.ok) {
+      if (res.status === 201) {
         const data = (await res.json()) as { id?: string; reference_code?: string };
         const reference = data.reference_code || data.id;
         if (typeof reference === "string" && reference.startsWith("FH-")) return reference;

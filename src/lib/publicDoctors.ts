@@ -11,7 +11,7 @@ function mapTeamGroup(teamGroup: DoctorTeamGroup | string | null | undefined): "
   return "consultant";
 }
 
-function mapDbDoctorToPublic(row: DbDoctor): Content["DOCTORS"][number] {
+export function mapDbDoctorToPublic(row: DbDoctor): Content["DOCTORS"][number] {
   const roleBadge = row.role_badge?.trim();
   const highlight = row.highlight?.trim();
   return {

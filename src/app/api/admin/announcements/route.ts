@@ -1,6 +1,10 @@
+import { revalidatePath } from "next/cache";
 import { getCurrentStaffActor } from "@/lib/adminAuth";
 import { db, rows, transaction, publicOnly } from "@/lib/database";
 import {
+  awardCategory,
+  awardDefaults,
+  type AwardDetails,
   blank,
   categories,
   priorities,
@@ -10,6 +14,7 @@ import {
 } from "@/lib/announcements";
 import { latestAnnouncements } from "@/lib/announcementStore";
 import { check, Invalid } from "@/lib/validate";
+import { photoLibrary } from "@/lib/achievementPhotos";
 import sharp from "sharp";
 
 function reply(data: unknown, status = 200) {
@@ -18,9 +23,57 @@ function reply(data: unknown, status = 200) {
     headers: { "Cache-Control": "private, no-store" },
   });
 }
+function validateAward(
+  input: AwardDetails | undefined,
+  status: Announcement["status"],
+) {
+  check(input && typeof input === "object", "Complete the award details.");
+  const award = { ...awardDefaults };
+  for (const key of Object.keys(awardDefaults) as (keyof AwardDetails)[]) {
+    const value = input[key];
+    if (key === "gallery") continue;
+    check(
+      typeof value === typeof awardDefaults[key],
+      "Invalid award field: " + key,
+    );
+    if (typeof value === "string") check(value.length <= 240, "Shorten " + key);
+    Object.assign(award, {
+      [key]: typeof value === "string" ? value.trim() : value,
+    });
+  }
+  check(
+    /^[a-z0-9]+(-[a-z0-9]+)*$/.test(award.slug) && award.slug.length <= 120,
+    "Enter a URL slug with lowercase letters, numbers and hyphens.",
+  );
+  check(
+    Array.isArray(input.gallery) && input.gallery.length <= 6,
+    "Select up to six gallery images.",
+  );
+  award.gallery = input.gallery;
+  const keys = [award.featured, ...award.gallery];
+  check(
+    keys.every(
+      (key) => typeof key === "string" && Object.hasOwn(photoLibrary, key),
+    ) && new Set(keys).size === keys.length,
+    "Choose distinct photographs from the image library.",
+  );
+  if (status !== "draft") award.review = false;
+  if (status === "published")
+    check(award.approved, "Approval is required before publishing an award.");
+  if (award.review || award.approved)
+    check(
+      award.recipient &&
+        award.name &&
+        award.event &&
+        award.dates &&
+        award.location,
+      "Complete the award, recipient, event, dates and location.",
+    );
+  return award;
+}
 function validate(input: Announcement) {
-  const a = { ...blank };
-  for (const key of Object.keys(blank) as (keyof Announcement)[]) {
+  const a: Announcement = { ...blank };
+  for (const key of Object.keys(blank) as (keyof typeof blank)[]) {
     const v = input?.[key];
     check(typeof v === typeof blank[key], "Invalid " + key);
     Object.assign(a, { [key]: typeof v === "string" ? v.trim() : v });
@@ -53,6 +106,14 @@ function validate(input: Announcement) {
     (!a.href && !a.label) || (a.label && safeLink(a.href)),
     "Provide a button label and a site path or HTTPS URL.",
   );
+  if (a.category === awardCategory) {
+    a.award = validateAward(input.award, a.status);
+    if (a.award.review)
+      check(
+        a.start && a.summary && a.description,
+        "Complete the schedule and text for review.",
+      );
+  }
   if (a.status === "published")
     check(
       a.summary && a.description && a.start && instant(a.expiry) > Date.now(),
@@ -130,14 +191,23 @@ async function handle(request?: Request) {
       );
     }
     const upload = media;
-    return await transaction(async () => {
-      const current = a.id
-        ? (await latestAnnouncements()).find((item) => item.id === a.id)
-        : undefined;
+    const response = await transaction(async () => {
+      const items = await latestAnnouncements();
+      const current = items.find((item) => item.id === a.id);
+      if (
+        a.award &&
+        items.some(
+          (item) => item.id !== a.id && item.award?.slug === a.award?.slug,
+        )
+      )
+        return reply({ error: "This achievement URL is already in use." }, 409);
       if ((a.id && !current) || a.revision !== (current?.revision ?? 0))
         return reply({ error: "Record changed. Reload before saving." }, 409);
       if (
-        (a.status === "published" || current?.status === "published") &&
+        (a.status === "published" ||
+          current?.status === "published" ||
+          a.award?.approved ||
+          current?.award?.approved) &&
         !actor.permissions.includes("events.publish")
       )
         return reply({ error: "Publishing permission required." }, 403);
@@ -160,6 +230,8 @@ async function handle(request?: Request) {
         .run(actor.user.id, a.status, section, now);
       return reply(await latestAnnouncements());
     });
+    if (response.ok) revalidatePath("/", "layout");
+    return response;
   } catch (e) {
     if (e instanceof Invalid || e instanceof SyntaxError)
       return reply(

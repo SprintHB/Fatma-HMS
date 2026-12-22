@@ -1,3 +1,4 @@
+import { isolatedFixture } from "./localReview";
 import "server-only";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -53,13 +54,9 @@ function openLocal() {
 type State = { local?: ReturnType<typeof openLocal>; pool?: Pool };
 const globalDb = globalThis as typeof globalThis & { hmsDatabase?: State };
 const state = (globalDb.hmsDatabase ??= {});
-const postgres = process.env.HMS_DATABASE === "supabase";
-if (
-  process.env.HMS_DATABASE &&
-  !postgres &&
-  process.env.HMS_DATABASE !== "sqlite"
-)
-  throw new Error("Unknown HMS_DATABASE");
+export const postgres = !isolatedFixture;
+if (postgres && process.env.HMS_DATABASE && process.env.HMS_DATABASE !== "supabase")
+  throw new Error("SQLite is restricted to disposable automated tests.");
 // Netlify Functions expose SITE_ID and SITE_NAME at runtime. NETLIFY alone
 // is a build flag. A function cannot host a persistent SQLite database.
 const netlifyFunction =
@@ -68,10 +65,10 @@ const netlifyFunction =
     Boolean(process.env.SITE_ID && process.env.SITE_NAME));
 
 export const publicOnly =
-  netlifyFunction && (!postgres || !process.env.SUPABASE_DB_URL);
+  (postgres && !process.env.SUPABASE_DB_URL) || (netlifyFunction && !postgres);
 if (publicOnly) {
   console.warn(
-    "Serving the bundled hospital catalog. Set HMS_DATABASE=supabase and SUPABASE_DB_URL for Netlify Functions to enable persistent HMS services.",
+    "Private HMS services need SUPABASE_DB_URL. Public Supabase APIs remain available.",
   );
 }
 

@@ -76,7 +76,7 @@ export default function Campaign({ copy, detail = false, preview = false, hindi 
           setStatus("busy");
           try {
             const result=await fetch("/api/enquiry",{method:"POST",body:data,referrerPolicy:"origin"});
-            setStatus(result.ok?"done":"error");
+            setStatus(result.status === 201 && (await result.json()).reference_code?.startsWith("FH-") ? "done" : "error");
           } catch {setStatus("error");}
         }}>
 

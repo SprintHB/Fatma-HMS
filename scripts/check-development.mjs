@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 const local = "http://127.0.0.1:3000";
 const remote = process.argv[2];
-if (remote) assert.match(remote, /^https:\/\/[a-z0-9-]+\.trycloudflare\.com\/?$/);
+if (remote) assert.match(remote, /^https:\/\/[a-z0-9-]+(?:\.z\d+)?\.trycloudflare\.com\/?$/);
 const baseline = new Map();
 for (const origin of remote ? [local, new URL(remote).origin] : [local]) {
   async function page(path) {
@@ -26,7 +26,8 @@ for (const origin of remote ? [local, new URL(remote).origin] : [local]) {
     'href="/announcements"', 'aria-controls="footer-quick"', "YouTube", "Facebook", "Instagram", "LinkedIn"]) {
     assert(home.includes(marker), "Missing homepage content: " + marker);
   }
-  assert.equal((await page("/doctors")).match(/<article id=/g)?.length, 23);
+  const doctors = await page("/doctors");
+  assert.equal(doctors.match(/<article id=/g)?.length, 23);
   const about = await page("/about");
   assert.match(about, /id="hospital-video"[\s\S]+Welcome to Fatma Hospital, Purnea/);
   assert.match(about, /Corona Warrior Award/);
@@ -41,12 +42,27 @@ for (const origin of remote ? [local, new URL(remote).origin] : [local]) {
   assert.match(ivf, /Take the First Step Towards Your Fertility Journey[\s\S]+Book a Consultation/);
   assert.match(await page("/ayushman-bharat"), /Check eligibility/);
   assert.match(await page("/contact"), /Patient Follow-up Desk[\s\S]+Get Directions/);
-  assert.match(await page("/announcements"), /Announcements &amp; Updates/);
+  const slug = "/announcements/dr-nikhat-fatma-fertivision-2026-award";
+  const updates = await page("/announcements");
+  assert.match(updates, /Announcements &amp; Updates/);
+  for (const html of [home, about, ivf, updates, doctors]) assert(html.includes(slug), "Missing award link");
+  const award = await page(slug);
+  assert.match(award, /FERTIVISION 2026/);
+  assert.match(award, /featured-award.webp/);
+  assert(new Set(award.replace(/%2F/gi, "/").match(/fertivision-2026\/[a-z-]+\.webp/g)).size >= 5, "Missing event photographs");
+  if (origin === local) {
+    const team = await fetch(local + slug, { headers: { "x-team-preview": "1" } });
+    assert.equal(team.status, 200, "Team preview header suppressed the review award");
+    assert.match(await team.text(), /FERTIVISION 2026/);
+  }
+  const version = await fetch(origin + "/api/review-version");
+  assert.equal(version.status, 200);
+  assert.match(await version.text(), /^[a-f0-9]{64}$/);
   const options = await fetch(origin + "/api/enquiry");
   assert.equal(options.status, 200);
   assert((await options.json()).services.some(s => s.id === "ivf"));
   if (origin !== local) {
-    for (const path of ["/admin", "/api/admin/announcements", "/patient", "/api/portal"]) {
+    for (const path of ["/admin", "/api/admin/announcements", "/patient", "/api/portal", "/api/admin/doctors", "/api/media/private"]) {
       assert.equal((await fetch(origin + path, {redirect:"manual"})).status, 404, path);
     }
   }

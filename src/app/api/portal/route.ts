@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { checkAwardMedia } from "@/lib/awardMedia";
 import { NextResponse } from "next/server";
 import {
@@ -75,7 +76,7 @@ export async function POST(req: Request) {
   }
   try {
     await seedRoles();
-    return await transaction(async () => {
+    const response = await transaction(async () => {
       const now = Date.now();
       if (action === "logout") {
         await db
@@ -401,6 +402,8 @@ export async function POST(req: Request) {
       await audit(a, action, subject);
       return back("Saved");
     });
+    if (["publish", "restore", "cancel"].includes(action)) revalidatePath("/", "layout");
+    return response;
   } catch (error) {
     if (error instanceof Invalid) return back(error.message);
     if (error instanceof SyntaxError) return back("Check the content format.");

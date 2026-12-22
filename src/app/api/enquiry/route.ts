@@ -1,4 +1,4 @@
-import { intake, publicOptions, simulateIntake } from "@/lib/requestIntake";
+import { intake, publicOptions, intakeUnavailable } from "@/lib/requestIntake";
 import { NextResponse } from "next/server";
 import { attribution } from "@/lib/ayushman";
 import { createPublicCareerApplication, createPublicEnquiry } from "@/lib/adminRepository";
@@ -27,9 +27,9 @@ const text = (form: FormData, key: string, max = 500) =>
 export async function GET(request: Request){
   if (request.headers.has("x-team-preview") && !localReview) return new Response(null, { status: 403 });
   try {
-    const simulated = simulateIntake(request);
-    const catalog = await publicOptions(simulated);
-    return Response.json({ ...catalog, simulated }, {headers:{"Cache-Control":"private, no-store"}});
+    const unavailable = intakeUnavailable(request);
+    const catalog = await publicOptions(unavailable);
+    return Response.json({ ...catalog, unavailable }, {headers:{"Cache-Control":"private, no-store"}});
   }
   catch { return Response.json({error:"Catalog unavailable"},{status:503}) }
 }
@@ -49,6 +49,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   }
 
+  if (intakeUnavailable(request)) {
+    return NextResponse.json(
+      { error: "Submissions are disabled in this preview. No request was saved." },
+      { status: 503, headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
   const length = Number(request.headers.get("content-length") || 0);
   if (length > 20_000) {
     return NextResponse.json({ error: "Request is too large." }, { status: 413 });
@@ -95,18 +101,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Please check the submitted contact details." }, { status: 400 });
   }
 
-  // Run normal validation, then stop before any remote lookup or write.
-  const simulated = () => NextResponse.json({ id: "FH-LOCAL-REVIEW", simulated: true });
   try {
     if (source === "CareerApplication" || source === "TalentPool") {
       const openingId = text(form, "opening", 100);
       if (source === "CareerApplication") {
         if (!openingId) return NextResponse.json({ error: "Choose an open position." }, { status: 400 });
-        if (localReview) {
-          return (await site()).CAREER_OPENINGS.some(job => job.id === openingId)
-            ? simulated()
-            : NextResponse.json({ error: "Unknown opening." }, { status: 409 });
-        }
         const opening = await supabaseAdmin
           .from("career_openings")
           .select("id")
@@ -118,7 +117,6 @@ export async function POST(request: Request) {
           return NextResponse.json({ error: "This position is no longer accepting applications." }, { status: 409 });
         }
       }
-      if (localReview) return simulated();
       const id = await createPublicCareerApplication({
         opening_id: source === "CareerApplication" ? openingId : null,
         is_talent_pool: source === "TalentPool",
@@ -138,7 +136,6 @@ export async function POST(request: Request) {
       if (form.get("consent") !== "on" || !/^[6-9]\d{9}$/.test(phone) || !(await publicCampaign())) {
         return NextResponse.json({ error: "Request unavailable." }, { status: 400 });
       }
-      if (localReview) return simulated();
       const tags = attribution(form).toString();
       const reference_code = await createPublicEnquiry({
         enquiry_type: "callback",
@@ -157,7 +154,6 @@ export async function POST(request: Request) {
     if (fertility && (!(await site()).ivf.published || text(form, "consent") !== "on")) {
       return NextResponse.json({ error: "Consultation request unavailable or consent missing." }, { status: 400 });
     }
-    if (localReview) return simulated();
 
     const enquiryType = contact
       ? contact.enquiryType

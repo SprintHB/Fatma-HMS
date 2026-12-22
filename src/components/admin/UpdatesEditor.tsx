@@ -3,12 +3,15 @@ import { Plus } from "lucide-react";
 import { useEffect, useState, useRef } from "react";
 import {
   blank,
+  awardCategory,
+  awardDefaults,
   instant,
   active,
   categories,
   priorities,
   type Announcement,
 } from "@/lib/announcements";
+import AwardFields from "./AwardFields";
 import { AnnouncementCard } from "../AnnouncementViews";
 
 const api = "/api/admin/announcements";
@@ -53,7 +56,7 @@ function format(value: string) {
 
 export default function UpdatesEditor({ publish }: { publish: boolean }) {
   const [items, setItems] = useState<Announcement[]>([]);
-  const [a, set] = useState(blank);
+  const [a, set] = useState<Announcement>(blank);
   const [loaded, setLoaded] = useState(false);
   const [busy, wait] = useState(true);
   const [message, say] = useState("");
@@ -154,7 +157,7 @@ export default function UpdatesEditor({ publish }: { publish: boolean }) {
     expand("");
     requestAnimationFrame(() => heading.current?.focus());
   }
-  const locked = !publish && a.status === "published";
+  const locked = !publish && (a.status === "published" || !!a.award?.approved);
   return (
     <section className="rounded-xl border bg-white p-3 text-sm text-slate-800 sm:p-5 [&_button]:scroll-mt-20 [&_input]:scroll-mt-20 [&_select]:scroll-mt-20 [&_textarea]:scroll-mt-20">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -297,6 +300,11 @@ export default function UpdatesEditor({ publish }: { publish: boolean }) {
                         </span>{" "}
                         · Homepage {item.homepage ? "on" : "off"}
                         {item.pinned ? " · Pinned" : ""}
+                        {item.award &&
+                          (item.award.approved
+                            ? " · Approved"
+                            : " · Pending approval")}
+                        {item.award?.review && " · Local review"}
                       </p>
                       <div className="mt-1 flex flex-wrap gap-x-4 text-xs leading-5 text-slate-600">
                         <span>Start {format(item.start)}</span>
@@ -330,7 +338,9 @@ export default function UpdatesEditor({ publish }: { publish: boolean }) {
                         </button>
                       )}
                       {item.status !== "archived" &&
-                        (publish || item.status !== "published") && (
+                        (publish ||
+                          (item.status !== "published" &&
+                            !item.award?.approved)) && (
                           <button
                             className="text-slate-600"
                             onClick={() => save("archived", item)}
@@ -387,7 +397,24 @@ export default function UpdatesEditor({ publish }: { publish: boolean }) {
                   <select
                     className={input}
                     value={a[k]}
-                    onChange={(e) => set({ ...a, [k]: e.target.value })}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      set({
+                        ...a,
+                        [k]: value,
+                        ...(k === "category"
+                          ? {
+                              award:
+                                value === awardCategory
+                                  ? {
+                                      ...awardDefaults,
+                                      featured: "featured-award",
+                                    }
+                                  : undefined,
+                            }
+                          : {}),
+                      });
+                    }}
                   >
                     {(k === "category" ? categories : priorities).map((v) => (
                       <option key={v}>{v}</option>
@@ -395,6 +422,14 @@ export default function UpdatesEditor({ publish }: { publish: boolean }) {
                   </select>
                 </label>
               ))}
+              {a.award && (
+                <AwardFields
+                  award={a.award}
+                  change={(award) => set({ ...a, award })}
+                  publish={publish}
+                  status={a.status}
+                />
+              )}
               <label>
                 Display order (lowest first)
                 <input

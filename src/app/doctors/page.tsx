@@ -1,3 +1,4 @@
+import { doctorAwards } from "@/lib/announcementStore";
 import Link from "next/link";
 import { SiteProvider } from "@/lib/site-context";
 import StructuredData from "@/components/StructuredData";
@@ -44,7 +45,7 @@ export default async function DoctorsPage() {
         ]}
       />
       <SiteProvider value={{ DOCTORS }}>
-        <DoctorsPageClient />
+        <DoctorsPageClient awards={await doctorAwards()} />
       </SiteProvider>
       <div className="section-wrap pb-8 text-center">
         <Link prefetch={false} href="/about/leadership" className="text-sm font-semibold text-teal-800 hover:underline">

@@ -1,4 +1,5 @@
 "use client";
+import DoctorAchievements, { type DoctorAward } from "./DoctorAchievements";
 import { medicalTeams } from "@/lib/doctorServices";
 
 import { useMemo, useState } from "react";
@@ -27,7 +28,7 @@ function DoctorMonogram({ name }: { name: string }) {
   );
 }
 
-export default function DoctorsPageClient() {
+export default function DoctorsPageClient({awards=[]}:{awards?:DoctorAward[]}) {
   const { DOCTORS: profiles } = useSite();
   const DOCTORS = useMemo(() => profiles.filter(d => d.showInDirectory), [profiles]);
   const { openModal } = useHmsModals();
@@ -162,6 +163,7 @@ export default function DoctorsPageClient() {
                             <h3 className="text-lg font-bold text-[#0F172A]">{doctor.name}</h3>
                             {doctor.qualification && <p className="mt-1 text-xs font-medium text-slate-600">{doctor.qualification}</p>}
                             <p className="mt-2 w-fit rounded-full border border-teal-600/15 bg-teal-50 px-3 py-1 text-xs font-semibold text-[#0F766E]">{doctor.title}</p>
+                            <DoctorAchievements awards={awards} doctorId={doctor.id}/>
                             <div className="mt-auto">
                               {doctor.onlineBooking ? <button
                                 type="button"

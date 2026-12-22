@@ -3,7 +3,7 @@ import { defaults, upgrade, type Content } from "./catalog";
 import { rows, type Revision } from "./store";
 import { ivfLabel } from "./ivf";
 
-const initial = {
+export const initial = {
   ...defaults.ivf,
   heading: ivfLabel,
   overview: "Fertility consultations are available at Fatma Hospital. If you choose IVF, we coordinate your care with an associated fertility centre where the procedures take place.",

@@ -14,7 +14,7 @@ import {once} from "node:events";
 const require=createRequire(import.meta.url);
 const fixture=await portalFixture();
 const root=mkdtempSync(join(process.platform==="win32"?process.cwd():tmpdir(),".fatma-test-"));
-const env={...process.env,WHATSAPP_PROVIDER:"click-to-chat",ENABLE_LOCAL_OTP_DEMO:"true",...fixture.env,HMS_DATABASE:"sqlite",HMS_DIR:join(root,".hms"),NEXT_TELEMETRY_DISABLED:"1",NODE_ENV:"production"};
+const env={...process.env,WHATSAPP_PROVIDER:"click-to-chat",ENABLE_LOCAL_OTP_DEMO:"true",...fixture.env,HMS_ISOLATED_TEST:"1", HMS_DATABASE:"sqlite",HMS_DIR:join(root,".hms"),NEXT_TELEMETRY_DISABLED:"1",NODE_ENV:"production"};
 let server,db;
 try {
  // Next inlines public URLs at build time. Build outside the checkout with loopback settings.
@@ -73,7 +73,9 @@ async function page(path,cookie=""){
   const {checkEmergencyPortal}=await import("./check-emergency.mjs");
   await checkEmergencyPortal(origin,fixture);
  }
- const slot={date:new Date(Date.now()+86400000).toISOString().slice(0,10),time:"Morning · 9 am – 12 pm"};
+ // The intake compares dates in India. UTC tomorrow can already be today in Kolkata.
+ const tomorrow=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(Date.now()+86400000);
+ const slot={date:tomorrow,time:"Morning · 9 am – 12 pm"};
  const appointment={source:"Appointment",name:"Test enquiry",phone:"+91 9000000000",language:"hi",problem:"परीक्षण",submission:crypto.randomUUID(),department:"nephrology",doctor:"dr-manoj-gupta",consent:"on",...slot};
  async function submit(fields,expected,requestOrigin=origin){
   const body=new FormData();

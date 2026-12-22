@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "db:prepare": "node scripts/supabase.mjs",
-    "db:import": "node scripts/supabase.mjs --import-sqlite",
+    "db:import": "node scripts/supabase.mjs --dry-run",
     "setup:admin": "node scripts/setup-admin.mjs",
     "seed:supabase": "node scripts/seed-supabase.mjs",
     "share": "node scripts/share.mjs",
