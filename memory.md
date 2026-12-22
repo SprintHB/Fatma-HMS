@@ -1,5 +1,11 @@
 # Fatma Hospital Project Memory
 
+## Admin workspace merge conflict · 22 December 2026
+
+- Resolved the `AdminWorkspace.tsx` navigation conflict by retaining first-permitted-tab selection when no tab is explicitly requested, while deriving valid tab IDs from `nav` so Emergency and future navigation entries are recognized. Explicit inaccessible/unknown tabs still fall back to the first permitted tab and preserve the restricted-access notice. Removed the incoming unused `useRouter` declaration. The SQLite conflict and unrelated staged feature changes were left untouched.
+- The resolved `src/components/admin/AdminWorkspace.tsx` is staged to mark the conflict complete. No conflict markers remain.
+- `npm run typecheck`, targeted ESLint, `git diff --check`, and the isolated `node scripts/check-portals.mjs` suite passed. The optional `FH_EMERGENCY=1` portal-suite run could not start because `@electric-sql/pglite` is not installed; no dependency was added. No live Supabase writes were performed.
+
 ## Supabase runtime follow-up · 22 December 2026
 
 - Safe environment-key check only: `.env` defines `HMS_REQUEST_MODE` as `supabase`; it has no active `HMS_DATABASE` or `SUPABASE_DB_URL`. No root `.env.local` or `.env.development` file defines either key. `.env.example` contains commented examples for `HMS_DATABASE` and `SUPABASE_DB_URL`. No environment values other than the requested mode/database classification were inspected or printed.
