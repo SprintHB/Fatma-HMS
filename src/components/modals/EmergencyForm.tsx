@@ -2,8 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Phone, Siren } from "lucide-react";
-import Link from "next/link";
-import { emergencyFields, emergencyService } from "@/lib/emergency";
+import { emergencyFields } from "@/lib/emergency";
 import { useSite } from "@/lib/site-context";
 import { useHmsModals } from "./HmsModals";
 
@@ -33,19 +32,28 @@ function useHindi() {
   ] as const;
 }
 
-export function EmergencyButton() {
+export function EmergencyButton({
+  className = "",
+}: {
+  className?: string;
+}) {
   const [hi] = useHindi();
   const { openModal } = useHmsModals();
   return (
-    <button type="button" className={red} lang={hi ? "hi" : "en"} onClick={() => openModal("emergency")}>
+    <button
+      type="button"
+      className={`${red} ${className}`}
+      lang={hi ? "hi" : "en"}
+      onClick={() => openModal("emergency")}
+    >
       <Siren size={19} aria-hidden />
       {hi ? "आपातकालीन बुकिंग" : "Emergency Booking"}
     </button>
   );
 }
 
-export function EmergencyForm({ close }: { close: () => void }) {
-  const { HOSPITAL_CONFIG, SPECIALITIES } = useSite();
+export function EmergencyForm() {
+  const { HOSPITAL_CONFIG } = useSite();
   const phone = HOSPITAL_CONFIG.emergencyPhone;
   const callable = /^\+?[0-9]{8,15}$/.test(phone || "");
   const [hi, setHi] = useHindi();
@@ -67,8 +75,8 @@ export function EmergencyForm({ close }: { close: () => void }) {
     phone: t("Enter a valid Indian mobile number.", "सही भारतीय मोबाइल नंबर लिखें।"),
     problem: t("Briefly describe the condition.", "मरीज की स्थिति संक्षेप में लिखें।"),
     failed: t(
-      "We could not confirm your request. Call the emergency department now. You can retry with the same details.",
-      "अनुरोध की पुष्टि नहीं हो सकी। अभी आपातकालीन विभाग को कॉल करें। इन्हीं विवरणों के साथ फिर प्रयास कर सकते हैं।",
+      "We could not confirm your request. Your details remain here if you want to retry.",
+      "आपके अनुरोध की पुष्टि नहीं हो सकी। फिर से प्रयास करने के लिए आपके विवरण यहाँ सुरक्षित हैं।",
     ),
     preview: t("Preview only. No request was recorded.", "यह केवल पूर्वावलोकन है। अनुरोध दर्ज नहीं हुआ।"),
   };
@@ -120,6 +128,7 @@ export function EmergencyForm({ close }: { close: () => void }) {
       )}
     </p>
   );
+  const showCallout = !!reference || error === "failed" || error === "preview";
   return (
     <div className="space-y-4 text-sm" lang={hi ? "hi" : "en"}>
       <div className="flex gap-2">
@@ -160,46 +169,25 @@ export function EmergencyForm({ close }: { close: () => void }) {
             {messages[error]}
           </p>
         )}
-        {(reference || error) && (
+        {showCallout && (
           <section className="space-y-3 rounded-xl border border-red-200 bg-red-50 p-4 text-red-900">
-            <h3 className="text-lg font-bold">
-              {t("Contact Emergency Department", "आपातकालीन विभाग से संपर्क करें")}
-            </h3>
-            <p>
-              {t(
-                "For immediate medical assistance, please contact our emergency team directly. Do not wait for a callback.",
-                "तुरंत चिकित्सा सहायता के लिए सीधे आपातकालीन विभाग को कॉल करें। वापस कॉल आने का इंतज़ार न करें।",
-              )}
-            </p>
+            <h3 className="text-lg font-bold">{t("Need immediate help?", "तुरंत मदद चाहिए?")}</h3>
+            <p>{t(
+              reference
+                ? "This request does not dispatch an ambulance. Call the emergency department for urgent help."
+                : "Call the emergency department for urgent help. Do not wait for a callback.",
+              reference
+                ? "इस अनुरोध से एम्बुलेंस नहीं भेजी जाती। तुरंत मदद के लिए आपातकालीन विभाग को कॉल करें।"
+                : "तुरंत मदद के लिए आपातकालीन विभाग को कॉल करें। वापस कॉल आने का इंतज़ार न करें।",
+            )}</p>
             {callable && <strong className="block break-all text-2xl">{phone}</strong>}
             {call}
-            {SPECIALITIES.some((s) => s.id === emergencyService) && (
-              <a
-                className="block py-2 text-center font-bold underline"
-                href={"/specialities#" + emergencyService}
-                onClick={close}
-              >
-                {t("View Emergency Services", "आपातकालीन सेवाएँ देखें")}
-              </a>
-            )}
           </section>
         )}
       </div>
-      {reference ? (
-        <>
-          <p>
-            {t(
-              "Submitting an emergency request does not confirm hospital admission, ambulance dispatch, or medical assistance.",
-              "अनुरोध भेजने से अस्पताल में भर्ती, एम्बुलेंस भेजने या चिकित्सा सहायता मिलने की पुष्टि नहीं होती।",
-            )}
-          </p>
-          <Link className="btn-secondary w-full" href="/" onClick={close}>
-            {t("Back to Homepage", "होमपेज पर लौटें")}
-          </Link>
-        </>
-      ) : (
-        <form noValidate onSubmit={submit} className="space-y-3">
-          <p className="rounded-xl bg-red-50 p-3 font-medium text-red-900">
+      {reference ? null : (
+        <form noValidate autoComplete="off" onSubmit={submit} className="space-y-3">
+          {!showCallout && <p className="rounded-xl bg-red-50 p-3 font-medium text-red-900">
             {t(
               "Do not delay urgent care to complete this form. For immediate help, ",
               "फ़ॉर्म भरने के लिए इलाज में देरी न करें। तुरंत मदद के लिए ",
@@ -211,7 +199,7 @@ export function EmergencyForm({ close }: { close: () => void }) {
             ) : (
               t("seek local emergency assistance.", "स्थानीय आपातकालीन सहायता लें।")
             )}
-          </p>
+          </p>}
           <fieldset disabled={busy} className="min-w-0 space-y-3">
             {[
               ["name", t("Patient Name", "मरीज का नाम"), t("Enter patient name", "मरीज का नाम लिखें")],
@@ -238,6 +226,7 @@ export function EmergencyForm({ close }: { close: () => void }) {
                 name,
                 required: true,
                 placeholder,
+                autoComplete: "off",
                 className: "form-control",
                 "aria-invalid": error === name,
                 "aria-describedby": error === name ? "emergency-error" : undefined,

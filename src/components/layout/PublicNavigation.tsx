@@ -10,5 +10,10 @@ export async function Navbar() {
 }
 
 export async function Footer() {
-  return <PublicContactScope><FooterLinks showCampaign={!!await publicCampaign()} showIvf={(await site()).ivf.published} /></PublicContactScope>;
+  const content = await site();
+  return <PublicContactScope><FooterLinks
+    showCampaign={!!await publicCampaign()}
+    showIvf={content.ivf.published}
+    showPackages={content.homepage.sections.includes("HealthPackages") && content.healthPackages.length > 0}
+  /></PublicContactScope>;
 }

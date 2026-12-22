@@ -386,7 +386,6 @@ export default function Navbar({ showIvf, showCampaign }: { showIvf: boolean; sh
           })}
           <Link prefetch={false} aria-current={pathname === "/doctors" ? "page" : undefined} className={`shrink-0 whitespace-nowrap rounded-lg px-2 py-2 text-[13px] font-semibold transition-colors hover:bg-slate-100/80 hover:text-teal-700 ${pathname === "/doctors" ? "bg-teal-50/80 text-teal-800" : "text-slate-700"}`} href="/doctors">Doctors</Link>
           <Link prefetch={false} aria-current={pathname === "/blogs" || pathname?.startsWith("/blogs/") ? "page" : undefined} className={`shrink-0 whitespace-nowrap rounded-lg px-2 py-2 text-[13px] font-semibold transition-colors hover:bg-slate-100/80 hover:text-teal-700 ${pathname === "/blogs" || pathname?.startsWith("/blogs/") ? "bg-teal-50/80 text-teal-800" : "text-slate-700"}`} href="/blogs">Health Blog</Link>
-          <Link prefetch={false} className="shrink-0 whitespace-nowrap rounded-lg px-2 py-2 text-[13px] font-semibold text-slate-700 transition hover:bg-slate-100/80 hover:text-teal-700" href="/#health-packages">Packages</Link>
           <Link prefetch={false} aria-current={pathname === "/contact" ? "page" : undefined} className={`shrink-0 whitespace-nowrap rounded-lg px-2 py-2 text-[13px] font-semibold transition-colors hover:bg-slate-100/80 hover:text-teal-700 ${pathname === "/contact" ? "bg-teal-50/80 text-teal-800" : "text-slate-700"}`} href="/contact">Contact Us</Link>
         </nav>
 
@@ -482,7 +481,7 @@ export default function Navbar({ showIvf, showCampaign }: { showIvf: boolean; sh
                   </div>
                 </div>
               ))}
-              {[["Doctors Directory", "/doctors"], ["Health Blog", "/blogs"], ["Health Packages", "/#health-packages"], ["Contact Us", "/contact"]].map(([label, href]) => (
+              {[["Doctors Directory", "/doctors"], ["Health Blog", "/blogs"], ["Contact Us", "/contact"]].map(([label, href]) => (
                 <Link prefetch={false}
                   onClick={closeMenu}
                   key={label}
