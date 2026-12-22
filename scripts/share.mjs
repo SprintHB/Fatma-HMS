@@ -38,7 +38,7 @@ const proxy = createServer(async (req, res) => {
     const url = new URL(req.url, base);
     const path = decodeURIComponent(url.pathname);
     if (url.origin !== base || path.includes("..")) return deny();
-    const form = path === "/api/enquiry" && req.method === "POST";
+    const form = ["/api/enquiry","/api/emergency"].includes(path) && req.method === "POST";
     if (form) {
       res.writeHead(503, { "Content-Type":"application/json" });
       return res.end(JSON.stringify({error:"This public preview cannot receive submissions."}));

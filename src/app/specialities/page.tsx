@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { useSite } from "@/lib/site-context";
 import { useHmsModals } from "@/components/modals/HmsModals";
+import { EmergencyButton } from "@/components/modals/EmergencyForm";
+import { emergencyService } from "@/lib/emergency";
 import PageHero from "@/components/ui/PageHero";
 import DepartmentBanner from "@/components/ui/DepartmentBanner";
 import { departmentIcons as iconMap } from "@/components/ui/departmentIcons";
@@ -105,6 +107,7 @@ export default function SpecialitiesPage() {
               <button type="button" onClick={() => openModal("appointment",undefined,active.id)} className="btn-primary">
                 Book a consultation <ArrowRight size={16} />
               </button>
+              {active.id===emergencyService && <EmergencyButton />}
               <a href="/doctors" className="btn-secondary">
                 Meet our doctors
               </a>

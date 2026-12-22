@@ -1,0 +1,39 @@
+import { emergencyFields, uuidPattern } from "@/lib/emergency";
+import { emergencyBody, failure, reply } from "@/lib/emergencyApi";
+import { localReview } from "@/lib/localReview";
+
+const attempts = new Map<string, { until: number; count: number }>();
+export async function POST(req: Request) {
+  try {
+    if (req.headers.has("x-team-preview") && !localReview) throw 403;
+    const address =
+      req.headers.get("x-nf-client-connection-ip") ||
+      req.headers.get("x-real-ip") ||
+      req.headers.get("x-forwarded-for")?.split(",")[0];
+    if (address) {
+      const now = Date.now();
+      if (attempts.size >= 4096) {
+        for (const [key, record] of attempts) if (record.until <= now) attempts.delete(key);
+      }
+      const previous = attempts.get(address);
+      const record = previous && previous.until > now ? previous : { until: now + 60000, count: 0 };
+      if (attempts.size < 4096 || previous) attempts.set(address, record);
+      if (++record.count > 30) throw 429;
+    }
+    const body = await emergencyBody(req);
+    const { invalid, data } = emergencyFields(body);
+    if (invalid || typeof body.key !== "string" || !uuidPattern.test(body.key)) throw 400;
+    if (localReview && (req.headers.has("x-team-preview") || process.env.HMS_REQUEST_MODE !== "supabase"))
+      return reply({ simulated: true });
+    const { supabaseAdmin } = await import("@/lib/supabase/admin");
+    const { data: referenceNumber, error } = await supabaseAdmin.rpc("emergency_submit", {
+      k: body.key,
+      ...data,
+    });
+    if (error || typeof referenceNumber !== "string" || !/^EMG-[A-F0-9]{32}$/.test(referenceNumber))
+      throw error;
+    return reply({ success: true, referenceNumber }, 201);
+  } catch (e) {
+    return failure(e);
+  }
+}

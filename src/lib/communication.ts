@@ -127,7 +127,8 @@ export function message(
     .filter(Boolean)
     .join("\n");
 }
-export function chatUrl(number: string, text: string) {
+export function chatUrl(number: string, text: string, desktop = false) {
   if (!/^91[6-9]\d{9}$/.test(number)) throw Error("Invalid recipient");
+  if (desktop) return "https://web.whatsapp.com/send?phone=" + number + "&text=" + encodeURIComponent(text);
   return "https://wa.me/" + number + "?text=" + encodeURIComponent(text);
 }

@@ -290,15 +290,59 @@ export async function checkRequests(origin, fixture) {
         await preview.getByText("Open WhatsApp").waitFor();
         await shot(tab+"-preview");
         if(tab==="bookings"){
-          await p.evaluate(()=>{window.open=()=>({location:{replace(url){window.demoUrl=url}},close(){}})});
-          await preview.getByText("Open WhatsApp").click();
-          await preview.getByText("WhatsApp opened",{exact:true}).waitFor();
-          const url=new URL(await p.evaluate(()=>window.demoUrl));
-          assert.equal(url.origin,"https://wa.me");
-          assert.equal(url.pathname,"/919000000000");
-          assert.match(url.searchParams.get("text"),/11:00 IST/);
-          assert.ok(!url.searchParams.get("text").includes(booking.patient_notes));
-          await preview.getByText("I sent this message manually").click();
+          const context=p.context();
+          const original=p.url();
+          const body=await preview.locator("p[lang]").textContent();
+          const action=name=>preview.getByRole("button",{name,exact:true}).click();
+          assert.match(body,/11:00 IST/);
+          assert.ok(!body.includes(booking.patient_notes));
+          await p.evaluate(()=>Object.defineProperty(navigator,"clipboard",{
+            value:{writeText:async text=>{window.copiedMessage=text}},
+          }));
+          await action("Copy Message");
+          await preview.getByText("Message copied.").waitFor();
+          assert.equal(await p.evaluate(()=>window.copiedMessage),body);
+          await p.evaluate(()=>{
+            const open=window.open;
+            window.open=()=>{window.open=open;return null};
+          });
+          await action("Open WhatsApp");
+          await preview.getByText(/Allow popups/).waitFor();
+          assert.equal(await preview.getByText("Confirm Message Sent").count(),0);
+          const targets=[];
+          // Intercept at context level so the first popup navigation never leaves the fixture.
+          await context.route("**/*",route=>{
+            const url=new URL(route.request().url());
+            if(url.origin===origin)return route.continue();
+            if(!["web.whatsapp.com","wa.me"].includes(url.hostname))return route.abort();
+            targets.push(url);
+            return route.fulfill({contentType:"text/html",body:"<title>Intercepted</title>"});
+          });
+          for(const [width,label,desktop] of [
+            [1440,"Open WhatsApp",true],[1024,"Open WhatsApp Again",true],
+            [1440,"Open in New Tab",false],[768,"Open WhatsApp Again",false],
+            [390,"Open WhatsApp Again",false],[320,"Open WhatsApp Again",false],
+          ]){
+            await p.setViewportSize({width,height:900});
+            assert.ok(await preview.evaluate(e=>e.scrollWidth<=e.clientWidth));
+            const [popup]=await Promise.all([context.waitForEvent("page",{timeout:10000}),action(label)]);
+            await popup.waitForFunction(()=>document.title==="Intercepted",null,{timeout:10000});
+            assert.ok(await popup.evaluate(()=>window.opener===null));
+            const url=targets.shift();
+            assert.equal(url.origin,desktop?"https://web.whatsapp.com":"https://wa.me");
+            assert.equal(url.pathname,desktop?"/send":"/919000000000");
+            if(desktop)assert.equal(url.searchParams.get("phone"),"919000000000");
+            assert.equal(url.searchParams.get("text"),body);
+            await popup.close();
+            await p.bringToFront();
+            assert.equal(p.url(),original);
+            await preview.getByText("WhatsApp launch attempted",{exact:true}).waitFor();
+            assert.equal(await preview.locator("p[lang]").textContent(),body);
+            await action("Not Yet");
+          }
+          await p.setViewportSize({width:1440,height:900});
+          await action("Review send status");
+          await action("Confirm Message Sent");
           await preview.getByText("Manually confirmed sent",{exact:true}).waitFor();
           continue;
         }

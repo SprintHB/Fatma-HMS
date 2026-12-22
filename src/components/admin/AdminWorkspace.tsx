@@ -1,6 +1,7 @@
 "use client";
 
 import Communication, { canMessage } from "./Communication";
+import EmergencyDesk from "./EmergencyDesk";
 import {slots, statuses} from "@/lib/requests";
 import RequestQueue,{requestApi} from "./RequestQueue";
 import dynamic from "next/dynamic";
@@ -16,6 +17,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import {
   Activity,
+  Siren,
   ArrowRight,
   Bell,
   BriefcaseBusiness,
@@ -58,7 +60,7 @@ const UpdatesEditor = dynamic(() => import("./UpdatesEditor"));
 const CampaignEditor = dynamic(() => import("./CampaignEditor"));
 const IvfEditor = dynamic(() => import("./IvfEditor"));
 
-type Tab = "communication" | "lab-reports" | "ayushman" | "ivf" | "dashboard" | "enquiries" | "access" | "bookings" | "doctors" | "announcements" | "blogs";
+type Tab = "emergency" | "communication" | "lab-reports" | "ayushman" | "ivf" | "dashboard" | "enquiries" | "access" | "bookings" | "doctors" | "announcements" | "blogs";
 type Sub = "updates" | "users" | "roles" | "career" | "applications" | "events";
 type MutationField = {
   name: string;
@@ -76,6 +78,7 @@ const nav: { id: Tab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "lab-reports", label:"Lab Report Requests", icon:ClipboardList },
   { id:"communication",label:"Communication",icon:ClipboardList },
   { id: "bookings", label: "Patient Bookings", icon: CalendarDays },
+  { id: "emergency", label: "Emergency Bookings", icon: Siren },
   { id: "doctors", label: "Doctors", icon: Stethoscope },
   { id: "announcements", label: "Announcements", icon: BriefcaseBusiness },
   { id: "ayushman", label: "Ayushman Bharat", icon: ClipboardList },
@@ -92,6 +95,7 @@ const permissionForTab: Record<Tab, string> = {
   "lab-reports":"labs.view",
   communication:"bookings.update",
   bookings: "bookings.view",
+  emergency: "emergency.view",
   doctors: "doctors.view",
   announcements: "careers.manage",
   blogs: "blogs.manage",
@@ -164,13 +168,11 @@ export default function AdminWorkspace({
   const firstPermittedNav = nav.find(item => canSeeTab(item.id, permissions));
   const hasAnyModule = Boolean(firstPermittedNav);
   const explicitlyRequestedTab = initialTab !== undefined;
-  const isKnownRequestedTab =
-    explicitlyRequestedTab &&
-    ["communication","lab-reports","dashboard", "enquiries", "access", "bookings", "doctors", "announcements", "blogs", "ayushman", "ivf"].includes(initialTab);
-  const requestedTab = (isKnownRequestedTab ? initialTab : firstPermittedNav?.id ?? "dashboard") as Tab;
+  const requestedNav = nav.find(item => item.id === initialTab);
+  const requestedTab = (requestedNav?.id ?? firstPermittedNav?.id ?? "dashboard") as Tab;
   const tabAllowed = !explicitlyRequestedTab
     ? hasAnyModule
-    : isKnownRequestedTab && canSeeTab(requestedTab, permissions);
+    : !!requestedNav && canSeeTab(requestedNav.id, permissions);
   const selectedTab = (tabAllowed ? requestedTab : firstPermittedNav?.id ?? "dashboard") as Tab;
   const requestedSub = (
     ["users", "roles", "career", "applications", "updates", "events"].includes(initialSub ?? "") ? initialSub : undefined
@@ -474,6 +476,7 @@ export default function AdminWorkspace({
   const displayStaffName = staffName || "Fatma Hospital Staff";
   const displayRoleName = roleName || "Staff";
   const [counts, setCounts] = useState<Record<string, number>>({});
+  const [emergencyCount,setEmergencyCount] = useState(0);
   const [labCounts, setLabCounts] = useState<Record<string, number>>({});
   useEffect(() => {
     let active = true;
@@ -676,12 +679,13 @@ export default function AdminWorkspace({
                 onClick={() => navigate(id)}
                 className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-colors ${
                   tab === id
-                    ? "bg-[#0F766E] text-white shadow-sm"
+                    ? id === "emergency" ? "bg-red-700 text-white shadow-sm" : "bg-[#0F766E] text-white shadow-sm"
                     : "text-slate-300 hover:bg-white/10 hover:text-white"
                 } ${sidebarCollapsed ? "md:justify-center md:px-2" : ""}`}
               >
-                <Icon size={18} className="shrink-0" aria-hidden="true" />
+                <Icon size={18} className={id==="emergency" && tab!==id ? "shrink-0 text-red-400":"shrink-0"} aria-hidden="true" />
                 {!sidebarCollapsed && <span className="truncate">{label}</span>}
+                {id==="emergency" && emergencyCount>0 && <span className="rounded-full bg-red-600 px-2 py-0.5 text-xs text-white" aria-label={emergencyCount+" unacknowledged"}>{emergencyCount}</span>}
               </button>
             );
           })}
@@ -894,6 +898,7 @@ export default function AdminWorkspace({
         </header>
 
         <main className="mx-auto w-full max-w-[1600px] scroll-mt-20 px-4 pb-10 pt-7 sm:px-6 lg:px-8">
+          {permissions.includes("emergency.view") && !signingOut && <EmergencyDesk user={currentStaffId} active={tab==="emergency"} permissions={permissions} onCount={setEmergencyCount} showDesk={()=>navigate("emergency")} />}
           {restrictedNotice && (
             <div
               role="alert"
@@ -925,7 +930,7 @@ export default function AdminWorkspace({
             </div>
           )}
 
-          {tab !== "enquiries" && tab !== "access" && tab !== "doctors" && (
+          {tab !== "emergency" && tab !== "enquiries" && tab !== "access" && tab !== "doctors" && (
             <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#0F766E]">Admin / {title}</p>

@@ -1,4 +1,5 @@
 "use client";
+import { EmergencyForm } from "./EmergencyForm";
 import { selectChatTopic } from "@/lib/useWhatsApp";
 import dynamic from "next/dynamic";
 
@@ -30,7 +31,7 @@ const FertilityForm = dynamic(
   () => import("./ModalForms").then(m => m.FertilityForm), { loading },
 );
 
-type ModalType = "ivf" | "ivf-preview" | "appointment" | "admission" | "lab" | null;
+type ModalType = "emergency" | "ivf" | "ivf-preview" | "appointment" | "admission" | "lab" | null;
 type ModalContextValue = {
   openModal: (type: Exclude<ModalType, null>, doctorId?: string, serviceId?: string, section?: string) => void;
 };
@@ -143,6 +144,7 @@ export default function HmsModals({ children }: HmsModalsProps) {
       {children}
       {activeModal && (
         <ModalShell onClose={closeModal} isOpen={!isClosing}>
+          {activeModal === "emergency" && <EmergencyForm close={closeModal} />}
           {activeModal === "lab" && <AppointmentForm lab onClose={closeModal} />}
           {activeModal === "appointment" && (
             <AppointmentForm
