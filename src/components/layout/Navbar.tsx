@@ -18,6 +18,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { ReviewLink } from "@/components/ui/ReviewRating";
 import BrandEmblem from "@/components/layout/BrandEmblem";
+import { EmergencyButton } from "@/components/modals/EmergencyForm";
 import { useSite } from "@/lib/site-context";
 import { centreHref } from "@/lib/centreHref";
 import { useHmsModals } from "@/components/modals/HmsModals";
@@ -403,6 +404,7 @@ export default function Navbar({ showIvf, showCampaign }: { showIvf: boolean; sh
             showArrow
             className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition-all duration-200 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 xl:text-sm"
           />
+          <EmergencyButton compact className="shrink-0" />
         </div>
 
         <div className="flex shrink-0 items-center gap-2 xl:hidden">
@@ -418,6 +420,7 @@ export default function Navbar({ showIvf, showCampaign }: { showIvf: boolean; sh
             onBook={() => openModal("appointment",undefined,undefined,"navigation")}
             className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition-colors sm:inline-flex"
           />
+          <EmergencyButton compact className="hidden shrink-0 md:inline-flex" />
           <button
             type="button"
             ref={toggle}
@@ -496,16 +499,17 @@ export default function Navbar({ showIvf, showCampaign }: { showIvf: boolean; sh
                 <FileText size={16} className="text-teal-700" /> Lab Reports
               </Link>
             </nav>
-            <div className="grid grid-cols-2 gap-3 border-t border-slate-200 bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-              <a href={`tel:${HOSPITAL_CONFIG.emergencyPhone}`} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 text-xs font-bold text-red-700 transition hover:bg-red-100">
-                <Phone size={15} aria-hidden="true" /> Call Emergency
-              </a>
+            <div className="grid grid-cols-2 gap-2 border-t border-slate-200 bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
               <PrimaryNavCta
                 isAdminAuthenticated={isAdminAuthenticated}
                 onBook={openAppointment}
                 onNavigate={closeMenu}
                 className="inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-xs font-bold transition-colors"
               />
+              <EmergencyButton compact className="w-full" onOpen={closeMenu} />
+              <a href={`tel:${HOSPITAL_CONFIG.emergencyPhone}`} className="col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 text-xs font-bold text-red-700 transition hover:bg-red-100">
+                <Phone size={15} aria-hidden="true" /> Call Emergency
+              </a>
             </div>
           </aside>
         </div>

@@ -240,7 +240,12 @@ export default function Footer({ showIvf, showCampaign, showPackages }: { showIv
         </div>
       </footer>
 
-      <div className="fixed bottom-5 right-4 z-40 hidden flex-col gap-3 md:flex sm:bottom-7 sm:right-7">
+      <div
+        role="group"
+        aria-label="Quick contact"
+        className="fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] right-[calc(env(safe-area-inset-right)+0.75rem)] z-40 flex flex-col items-end gap-2 sm:bottom-[calc(env(safe-area-inset-bottom)+1.75rem)] sm:right-[calc(env(safe-area-inset-right)+1.75rem)]"
+      >
+        <EmergencyButton compact circle />
         {whatsappUrl && <a
           href={whatsappUrl}
           target="_blank"
@@ -254,7 +259,7 @@ export default function Footer({ showIvf, showCampaign, showPackages }: { showIv
         {HOSPITAL_CONFIG.phone && <a
           href={`tel:${HOSPITAL_CONFIG.phone}`}
           aria-label="Call Fatma Hospital"
-          className="group relative flex h-12 w-12 items-center justify-center rounded-full bg-slate-900 text-white shadow-lg transition hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+          className="group relative hidden h-12 w-12 items-center justify-center rounded-full bg-slate-900 text-white shadow-lg transition hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 md:flex"
         >
           <span className="pointer-events-none absolute right-14 whitespace-nowrap rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white opacity-0 shadow-md transition group-hover:opacity-100 group-focus-visible:opacity-100">Call hospital</span>
           <Phone size={20} aria-hidden="true" />

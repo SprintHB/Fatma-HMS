@@ -1,5 +1,12 @@
 # Fatma Hospital Project Memory
 
+## Emergency booking navigation and floating actions · 22 December 2026
+
+- Removed Packages from desktop and mobile navigation; the footer package action follows the published homepage section and non-empty package list. Emergency and standard booking actions remain in the footer, and the home hero now places Emergency first.
+- The shared emergency form keeps validation focused on field errors, shows urgent-call guidance for failed/preview/success states, removes the post-submit services detour, and disables browser autofill on patient fields. Added compact Emergency actions after Book Appointment in the desktop/tablet navbar and mobile drawer, plus a safe-area-aware floating action directly above WhatsApp. All reuse the existing emergency modal and preserve direct calling.
+- `npm run typecheck`, `npm run lint`, and the isolated portal suite passed, including emergency UI/API, retries, authorization, CMS, request, and SEO checks. Fresh localhost browser checks confirmed the navbar fits at 320, 390, 640, 768, 1024, 1280, and 1440px; the 44px floating control stays above WhatsApp; and mobile drawer actions remain paired and direct calling is available. `npm run dev` served localhost with HTTP 200 and the development noindex header.
+- `npm run check:dev` still fails its existing public leadership-content assertion: the public team filter exposes only published, non-archived records and the management section is absent in the current CMS view. No CMS content, approval, database, or production state was changed. `npm run share` could not create a team URL because `cloudflared` is unavailable, so team-preview browser checks remain unverified. No live intake or deployment was performed; clinical contact, wording, staffing, and routing approvals remain pending.
+
 ## Admin workspace merge conflict · 22 December 2026
 
 - Resolved the `AdminWorkspace.tsx` navigation conflict by retaining first-permitted-tab selection when no tab is explicitly requested, while deriving valid tab IDs from `nav` so Emergency and future navigation entries are recognized. Explicit inaccessible/unknown tabs still fall back to the first permitted tab and preserve the restricted-access notice. Removed the incoming unused `useRouter` declaration. The SQLite conflict and unrelated staged feature changes were left untouched.

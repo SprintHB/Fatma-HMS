@@ -7,7 +7,11 @@ import { useSite } from "@/lib/site-context";
 import { useHmsModals } from "./HmsModals";
 
 const red =
-  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-3 text-center font-bold text-white hover:bg-red-700 disabled:opacity-60";
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-3 text-center font-bold text-white transition hover:bg-red-700 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-60";
+const compactRed =
+  "inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-red-200 bg-red-50 px-2 py-2 text-[10px] font-bold text-red-800 shadow-sm transition hover:bg-red-100 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700";
+const circleRed =
+  "group relative flex size-12 shrink-0 items-center justify-center rounded-full border border-red-700 bg-red-600 text-white shadow-lg transition hover:bg-red-700 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700";
 function useHindi() {
   const [hi, set] = useState(false);
   useEffect(() => {
@@ -34,20 +38,44 @@ function useHindi() {
 
 export function EmergencyButton({
   className = "",
+  compact = false,
+  circle = false,
+  onOpen,
 }: {
   className?: string;
+  compact?: boolean;
+  circle?: boolean;
+  onOpen?: () => void;
 }) {
   const [hi] = useHindi();
   const { openModal } = useHmsModals();
+  const label = hi
+    ? "आपातकालीन बुकिंग"
+    : "Emergency Booking";
+  const iconOnly = circle;
   return (
     <button
       type="button"
-      className={`${red} ${className}`}
+      className={`${circle ? circleRed : compact ? compactRed : red} ${className}`}
       lang={hi ? "hi" : "en"}
-      onClick={() => openModal("emergency")}
+      aria-haspopup="dialog"
+      aria-label={compact || circle ? label : undefined}
+      title={circle ? label : undefined}
+      onClick={() => {
+        openModal("emergency");
+        onOpen?.();
+      }}
     >
-      <Siren size={19} aria-hidden />
-      {hi ? "आपातकालीन बुकिंग" : "Emergency Booking"}
+      <Siren size={iconOnly ? 20 : compact ? 16 : 19} aria-hidden />
+      {!iconOnly && label}
+      {circle && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute right-14 whitespace-nowrap rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white opacity-0 shadow-md transition group-hover:opacity-100 group-focus-visible:opacity-100"
+        >
+          {label}
+        </span>
+      )}
     </button>
   );
 }

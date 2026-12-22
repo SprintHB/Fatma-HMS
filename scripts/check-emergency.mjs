@@ -67,8 +67,52 @@ export async function checkEmergencyPortal(origin, fixture) {
     assert.equal(await p.locator("header").getByRole("link", { name: /Packages/ }).count(), 0);
     assert.equal(await p.locator("footer").getByRole("link", { name: "Health Packages" }).count(), 1);
     assert.equal(await p.locator("footer").getByRole("button", { name: "Emergency Booking" }).count(), 1);
+    const header = p.locator("header");
+    const desktopBooking = button("Book Appointment", header);
+    const desktopEmergency = button("Emergency Booking", header);
+    const bookingBox = await desktopBooking.boundingBox();
+    const emergencyBox = await desktopEmergency.boundingBox();
+    assert(bookingBox && emergencyBox && emergencyBox.x > bookingBox.x);
+    assert(emergencyBox.height >= 44 && emergencyBox.height <= 48);
+
+    const quickContact = p.getByRole("group", { name: "Quick contact" });
+    const floatingEmergency = button("Emergency Booking", quickContact);
+    const whatsapp = quickContact.getByRole("link", { name: "Chat with Fatma Hospital on WhatsApp" });
+    for (const width of [320, 390, 640, 768, 1024, 1280, 1440]) {
+      await p.setViewportSize({ width, height: 920 });
+      assert(await header.evaluate((e) => e.scrollWidth <= e.clientWidth), `Navbar overflow at ${width}px`);
+      const emergency = await floatingEmergency.boundingBox();
+      const chat = await whatsapp.boundingBox();
+      assert(emergency && chat && emergency.y + emergency.height <= chat.y);
+      assert.equal(emergency.width, 48);
+      assert.equal(emergency.height, 48);
+      assert(emergency.x >= 0 && emergency.x + emergency.width <= width);
+      assert(chat.x >= 0 && chat.x + chat.width <= width);
+    }
+    await p.setViewportSize({ width: 390, height: 844 });
+    await button("Open navigation menu", header).click();
+    const mobileNavigation = p.getByRole("dialog", { name: "Mobile navigation" });
+    const mobileBooking = button("Book Appointment", mobileNavigation);
+    const mobileEmergency = button("Emergency Booking", mobileNavigation);
+    const mobileBookingBox = await mobileBooking.boundingBox();
+    const mobileEmergencyBox = await mobileEmergency.boundingBox();
+    assert(mobileBookingBox && mobileEmergencyBox && mobileEmergencyBox.x > mobileBookingBox.x);
+    assert.equal(await mobileNavigation.getByRole("link", { name: "Call Emergency" }).count(), 1);
+    await mobileNavigation.getByRole("button", { name: "Close navigation menu" }).click();
+    await p.setViewportSize({ width: 1440, height: 920 });
+
+    await desktopEmergency.click();
+    await d.locator("textarea").waitFor();
+    await p.keyboard.press("Escape");
+    await d.waitFor({ state: "detached" });
+    await floatingEmergency.click();
+    await d.locator("textarea").waitFor();
+    await p.keyboard.press("Escape");
+    await d.waitFor({ state: "detached" });
+
     await button("Emergency Booking", p.locator("main")).click();
     await d.locator("textarea").waitFor();
+    assert.equal(await d.locator("form").getAttribute("autocomplete"), "off");
     assert.equal(await d.locator("input,textarea").count(), 4);
     assert.ok(!(await d.innerText()).includes("9297933313"));
     for (const width of [320, 390, 768, 1024, 1440]) {
