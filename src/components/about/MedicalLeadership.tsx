@@ -31,7 +31,7 @@ export default function MedicalLeadership({
           <article key={doctor.id} className={`grid items-center overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm ${overview ? "grid-cols-[25%_1fr]" : "sm:grid-cols-[38%_1fr]"}`}>
             {doctor.image && (
               <div className={`relative aspect-square w-full overflow-hidden bg-slate-50 ${overview ? "" : "mx-auto max-w-72 sm:max-w-none"}`}>
-                <Image src={doctor.image} alt={doctor.name} fill className="object-contain"
+                <Image unoptimized={doctor.image.startsWith("/api/")} src={doctor.image} alt={doctor.name} fill className="object-contain"
                   sizes={overview ? "112px" : "(max-width: 639px) 288px, (max-width: 1023px) 38vw, 224px"} />
               </div>
             )}

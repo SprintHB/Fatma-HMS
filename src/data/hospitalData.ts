@@ -83,7 +83,7 @@ export type Doctor = Partial<typeof import("@/lib/doctorServices").doctorOptions
   highlights: string[];
   schedule: string;
   image: string | null;
-  role?: "Director" | "Managing Director";
+  role?: string;
 };
 
 export type CareerOpening = {

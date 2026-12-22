@@ -5,6 +5,7 @@ import {slots, statuses} from "@/lib/requests";
 import RequestQueue,{requestApi} from "./RequestQueue";
 import dynamic from "next/dynamic";
 import EnquiriesConsole from "./EnquiriesConsole";
+import DoctorsConsole from "./DoctorsConsole";
 import RolesPermissionsConsole from "./RolesPermissionsConsole";
 import StaffDirectoryConsole from "./StaffDirectoryConsole";
 import type { AccessActivityEntry, RoleWithPermissions, StaffWithRole } from "./accessUtils";
@@ -36,6 +37,7 @@ import {
   Search,
   ShieldAlert,
   ShieldCheck,
+  Stethoscope,
   Users,
   X,
 } from "lucide-react";
@@ -56,7 +58,7 @@ const UpdatesEditor = dynamic(() => import("./UpdatesEditor"));
 const CampaignEditor = dynamic(() => import("./CampaignEditor"));
 const IvfEditor = dynamic(() => import("./IvfEditor"));
 
-type Tab = "communication" | "lab-reports" | "ayushman" | "ivf" | "dashboard" | "enquiries" | "access" | "bookings" | "announcements" | "blogs";
+type Tab = "communication" | "lab-reports" | "ayushman" | "ivf" | "dashboard" | "enquiries" | "access" | "bookings" | "doctors" | "announcements" | "blogs";
 type Sub = "updates" | "users" | "roles" | "career" | "applications" | "events";
 type MutationField = {
   name: string;
@@ -74,6 +76,7 @@ const nav: { id: Tab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "lab-reports", label:"Lab Report Requests", icon:ClipboardList },
   { id:"communication",label:"Communication",icon:ClipboardList },
   { id: "bookings", label: "Patient Bookings", icon: CalendarDays },
+  { id: "doctors", label: "Doctors", icon: Stethoscope },
   { id: "announcements", label: "Announcements", icon: BriefcaseBusiness },
   { id: "ayushman", label: "Ayushman Bharat", icon: ClipboardList },
   { id: "ivf", label: "IVF & Fertility Care", icon: ClipboardList },
@@ -89,6 +92,7 @@ const permissionForTab: Record<Tab, string> = {
   "lab-reports":"labs.view",
   communication:"bookings.update",
   bookings: "bookings.view",
+  doctors: "doctors.view",
   announcements: "careers.manage",
   blogs: "blogs.manage",
 };
@@ -96,6 +100,7 @@ const permissionForTab: Record<Tab, string> = {
 function canSeeTab(tab: Tab, permissions: string[]) {
   if(tab==="communication")return canMessage(permissions,"labs")||canMessage(permissions,"bookings");
   if (tab==="bookings"&&permissions.includes("bookings.assigned")||tab==="lab-reports"&&permissions.includes("labs.assigned"))return true;
+  if (tab === "doctors") return permissions.includes("doctors.view") || permissions.includes("doctors.manage");
   if (tab === "access") return permissions.includes("users.manage") || permissions.includes("roles.manage");
   if (tab === "announcements") {
     return (
@@ -122,6 +127,9 @@ function inferSearchTab(query: string, permissions: string[], currentTab: Tab): 
   if (!q) return currentTab;
   if (/(lab|report)/.test(q) && canSeeTab("lab-reports",permissions)) return "lab-reports";
   if (/(staff|user|role|admin|access|permission)/.test(q) && canSeeTab("access", permissions)) return "access";
+  if (/(doctor|consultant|rmo|intensivist|portrait|specialist)/.test(q) && canSeeTab("doctors", permissions)) {
+    return "doctors";
+  }
   if (/(enquir|callback|contact|message|feedback|lead)/.test(q) && canSeeTab("enquiries", permissions)) return "enquiries";
   if (/(blog|article|post)/.test(q) && canSeeTab("blogs", permissions)) return "blogs";
   if (/(announcement|update|career|job|opening|applicant|event|camp)/.test(q) && canSeeTab("announcements", permissions)) {
@@ -154,7 +162,7 @@ export default function AdminWorkspace({
   currentStaffId?: string;
 }) {
   const router = useRouter();
-  const isKnownRequestedTab = ["communication","lab-reports","dashboard", "enquiries", "access", "bookings", "announcements", "blogs", "ayushman", "ivf"].includes(initialTab);
+  const isKnownRequestedTab = ["communication","lab-reports","dashboard", "enquiries", "access", "bookings", "doctors", "announcements", "blogs", "ayushman", "ivf"].includes(initialTab);
   const requestedTab = (isKnownRequestedTab ? initialTab : "dashboard") as Tab;
   const tabAllowed = canSeeTab(requestedTab, permissions);
   const selectedTab = tabAllowed
@@ -492,6 +500,9 @@ export default function AdminWorkspace({
     ...(canSeeTab("lab-reports",permissions)?[{tab:"lab-reports" as Tab,label:"Search Lab Report Requests",hint:"Filter requests by name, phone, test or reference"}]:[]),
     ...(canSeeTab("bookings", permissions)
       ? [{ tab: "bookings" as Tab, label: "Search Patient Bookings", hint: "Filter appointments by name, phone, or ref" }]
+      : []),
+    ...(canSeeTab("doctors", permissions)
+      ? [{ tab: "doctors" as Tab, label: "Search Doctors Roster", hint: "Filter consultants, RMOs, and critical care doctors" }]
       : []),
     ...(canSeeTab("enquiries", permissions)
       ? [{ tab: "enquiries" as Tab, label: "Search Enquiry Messages", hint: "Filter callback, contact & feedback inbox" }]
@@ -852,7 +863,7 @@ export default function AdminWorkspace({
             </div>
           )}
 
-          {tab !== "enquiries" && tab !== "access" && (
+          {tab !== "enquiries" && tab !== "access" && tab !== "doctors" && (
             <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#0F766E]">Admin / {title}</p>
@@ -985,6 +996,15 @@ export default function AdminWorkspace({
                 />
               </details>
             )}
+          {tab === "doctors" && canSeeTab("doctors", permissions) && (
+            <DoctorsConsole
+              canManage={permissions.includes("doctors.manage")}
+              search={search}
+              onSearchChange={(value) => setSearch(value)}
+              refreshVersion={refreshVersion}
+              onSaved={() => setRefreshVersion((v) => v + 1)}
+            />
+          )}
           {tab === "announcements" && (
             <Announcements
               sub={sub}

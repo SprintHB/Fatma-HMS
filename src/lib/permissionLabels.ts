@@ -2,6 +2,7 @@ export const PERMISSION_MODULE_ORDER = [
   "Dashboard",
   "Enquiry Messages",
   "Patient Bookings",
+  "Doctors",
   "Lab Report Requests",
   "Announcements",
   "Blogs",
@@ -56,6 +57,15 @@ export const PERMISSION_LABELS: Record<string, PermissionDisplay> = {
   "bookings.cancel": {
     title: "Cancel or Complete Bookings",
     description: "Mark appointments as completed, cancelled, or no-show",
+  },
+  // Doctors
+  "doctors.view": {
+    title: "View Doctors Roster",
+    description: "View the hospital medical team list and doctor profiles",
+  },
+  "doctors.manage": {
+    title: "Manage Doctors & Portraits",
+    description: "Add, edit, upload WebP portraits, and delete doctor profiles",
   },
   // Lab Report Requests
   "labs.view": {
@@ -159,6 +169,9 @@ const ACTION_LABELS: Record<string, string> = {
   "blog.published": "Blog Published",
   "blog.updated": "Blog Updated",
   "blog.deleted": "Blog Deleted",
+  "doctor.created": "Doctor Added",
+  "doctor.updated": "Doctor Updated",
+  "doctor.deleted": "Doctor Deleted",
 };
 
 function toTitleCase(input: string) {

@@ -143,7 +143,7 @@ export default function DoctorsPageClient() {
                           <div className="relative aspect-square overflow-hidden bg-slate-100 ring-1 ring-inset ring-slate-900/5">
                             {doctor.image ? (
                               <Image
-                                unoptimized={doctor.image.startsWith("/api/portraits/")} src={doctor.image}
+                                unoptimized={doctor.image.startsWith("/api/")} src={doctor.image}
                                 alt={`Portrait of ${doctor.name}`}
                                 fill
                                 sizes="(min-width: 1280px) 290px, (min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"

@@ -23,7 +23,7 @@ function DoctorCard({ doctor }: { doctor: Catalog["DOCTORS"][number] }) {
       <div className="relative mx-auto aspect-square w-full max-w-64 shrink-0 overflow-hidden rounded-t-2xl bg-slate-100">
         {doctor.image ? (
           <Image
-            unoptimized={doctor.image.startsWith("/api/portraits/")} src={doctor.image}
+            unoptimized={doctor.image.startsWith("/api/")} src={doctor.image}
             alt={`Portrait of ${doctor.name}`}
             fill
             sizes="(max-width: 328px) calc(100vw - 72px), 256px"
