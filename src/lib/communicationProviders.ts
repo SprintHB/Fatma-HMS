@@ -9,6 +9,13 @@ export type UtilityJob = {
   deduplicationKey: string;
 };
 export type AuthJob = { kind: "authentication"; phone: string; otp: string; language: Language };
+// Future worker input. Resolve recipients and templates server-side.
+export type EmergencyJob = {
+  kind: "emergency.created";
+  emergency_request_id: string;
+  channel: "whatsapp";
+  id: string;
+};
 export type VerifiedEvent = {
   providerId: string;
   status: "sent" | "delivered" | "read" | "failed";
@@ -52,7 +59,7 @@ export interface Adapter {
   mode: string;
   enabled: boolean;
   process: (
-    job: UtilityJob | AuthJob,
+    job: UtilityJob | AuthJob | EmergencyJob,
   ) => Promise<"manual" | "simulated" | "provider-not-configured" | "integration-disabled">;
 }
 export function provider(env: NodeJS.ProcessEnv): Adapter {
@@ -90,6 +97,7 @@ export function provider(env: NodeJS.ProcessEnv): Adapter {
     mode: configured ? "Meta Cloud integration disabled" : "Provider not configured",
     enabled: false,
     process: async (job) =>
+      job.kind === "emergency.created" ? "integration-disabled" :
       configured &&
       approvedTemplate(env, job.kind === "authentication" ? "authentication" : job.template, job.language)
         ? "integration-disabled"

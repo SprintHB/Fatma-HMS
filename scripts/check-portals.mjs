@@ -69,6 +69,10 @@ async function page(path,cookie=""){
   try{await fetch(origin+"/admin");break}catch{await new Promise(r=>setTimeout(r,200))}
  }
  db=new DatabaseSync(join(env.HMS_DIR,"hospital.sqlite"));
+ if(process.env.FH_EMERGENCY) {
+  const {checkEmergencyPortal}=await import("./check-emergency.mjs");
+  await checkEmergencyPortal(origin,fixture);
+ }
  const slot={date:new Date(Date.now()+86400000).toISOString().slice(0,10),time:"Morning · 9 am – 12 pm"};
  const appointment={source:"Appointment",name:"Test enquiry",phone:"+91 9000000000",language:"hi",problem:"परीक्षण",submission:crypto.randomUUID(),department:"nephrology",doctor:"dr-manoj-gupta",consent:"on",...slot};
  async function submit(fields,expected,requestOrigin=origin){
@@ -125,7 +129,12 @@ async function page(path,cookie=""){
  const serviceRequest={...context,doctor:"",phone:"9000000003"};
  for(const department of ["nephrology","package:basic","test:sugar"])await submit({...serviceRequest,department,submission:crypto.randomUUID()},201);
  for(const department of ["ivf","ayushman","package:unknown"])await submit({...serviceRequest,department},400);
- if(process.env.FH_SEO)execFileSync(process.execPath,["scripts/check-seo.mjs",origin],{env,stdio:"inherit"});
+ if(process.env.FH_SEO){
+  // Keep the loopback Supabase fixture responsive while SEO pages load the doctor roster.
+  const seo=spawn(process.execPath,["scripts/check-seo.mjs",origin],{env,stdio:"inherit"});
+  const [code]=await once(seo,"exit");
+  assert.equal(code,0,"SEO checks failed");
+ }
  for(const [source,type] of [["Admission","admission"],["Callback","callback"]]){
   const fields={source,name:"Test enquiry",phone:"0000000000"};
   if(source==="Callback")fields.department="nephrology";

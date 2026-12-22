@@ -33,6 +33,14 @@ export async function portalFixture() {
       return reply({ user, access_token: secret, refresh_token: secret, token_type: "bearer", expires_in: 3600 });
     if (pathname === "/auth/v1/user" && req.headers.authorization === "Bearer " + secret) return reply(user);
     if (req.headers.apikey !== secret) return reply({}, 401);
+    if (fixture.emergency && pathname.startsWith("/rest/v1/rpc/emergency_")) {
+      if (fixture.failEmergency) return reply({message:"Fixture outage"},503);
+      try {
+        return reply(await fixture.emergency.rpc(pathname.split("/").pop(),body));
+      } catch (error) {
+        return reply({code:error.code,message:"Fixture RPC rejected"},400);
+      }
+    }
     if (
       pathname === "/rest/v1/staff_users" &&
       query.get("auth_user_id") === "eq." + user.id &&
@@ -113,6 +121,10 @@ export async function portalFixture() {
       return reply(available ? [{ id: "nephrology" }] : []);
     }
     if (pathname === "/rest/v1/doctors") {
+      // This suite publishes and edits the SQLite CMS roster. Model an unavailable
+      // public roster separately from the booking eligibility projection below.
+      if (query.get("select")?.includes("full_name"))
+        return reply({ message: "Fixture uses the CMS doctor roster" }, 400);
       if (!query.has("id"))
         return reply([
           { id: "dr-manoj-gupta", department_id: "nephrology" },

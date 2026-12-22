@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowDown, ArrowRight, CalendarDays, ClipboardPlus, FileText, HeartPulse, ShieldCheck } from "lucide-react";
+import { EmergencyButton } from "@/components/modals/EmergencyForm";
 import HeroCarousel from "./HeroCarousel";
 import { useHmsModals } from "@/components/modals/HmsModals";
 import { useSite } from "@/lib/site-context";
@@ -30,8 +31,9 @@ export default function HeroSection() {
             <p style={{ animationDelay: "160ms" }} className="motion-safe:animate-fadeIn mt-4 max-w-xl text-base leading-7 text-slate-600 sm:mt-6 sm:text-lg sm:leading-8">
               {HOSPITAL_CONFIG.tagline}. Expert doctors and thoughtful teams are here for you and your family at every stage of life.
             </p>
-            <div style={{ animationDelay: "240ms" }} className="motion-safe:animate-fadeIn mt-5 flex flex-col gap-3 sm:mt-8 sm:flex-row">
+            <div style={{ animationDelay: "240ms" }} className="motion-safe:animate-fadeIn mt-5 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:flex-wrap">
               <a href="#open-appointment" className="btn-primary" onClick={(event) => { event.preventDefault(); openModal("appointment",undefined,undefined,"hero"); }}>Book an appointment <ArrowRight size={17} /></a>
+              <EmergencyButton />
               <a href="#about" className="btn-secondary">Our Story <ArrowDown size={16} aria-hidden="true" /></a>
             </div>
             <div className="mt-5 flex items-center gap-3 border-t border-slate-200 pt-4 sm:mt-6 sm:gap-4">

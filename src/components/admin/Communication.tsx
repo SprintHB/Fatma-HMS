@@ -1,12 +1,12 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { launchWhatsApp } from "@/lib/whatsappPopup";
 import { today } from "@/lib/requests";
 import { requestApi } from "./requestApi";
 import {
   labels,
   closings,
   message,
-  chatUrl,
   type HistoryItem,
   type Preview,
   type Template,
@@ -17,7 +17,7 @@ export const canMessage = (permissions: string[], queue: string) =>
   ["view", "assigned"].some((p) => permissions.includes(queue + "." + p));
 const stateLabel: Record<string, string> = {
   draft: "Draft",
-  opened: "WhatsApp opened",
+  opened: "WhatsApp launch attempted",
   manually_sent: "Manually confirmed sent",
   cancelled: "Cancelled",
   simulated: "Simulated",
@@ -44,6 +44,7 @@ export function Compose({
   const [notice, tell] = useState(""),
     [busy, wait] = useState(false),
     [draft, save] = useState<{ id: string; status: string }>();
+  const [askSent, setAskSent] = useState(false);
   const scheduled = useRef(false);
   const [date, setDate] = useState(""),
     [time, setTime] = useState(""),
@@ -65,6 +66,7 @@ export function Compose({
   }
   async function start() {
     scheduled.current = false;
+    setAskSent(false);
     report("");
     save(undefined);
     set(undefined);
@@ -126,30 +128,33 @@ export function Compose({
     if (!result.id) throw Error();
     save(result);
   }
-  async function open() {
-    if (!preview) return;
-    const tab = window.open("about:blank", "_blank");
-    if (!tab) {
-      tell("Allow pop-ups to open WhatsApp.");
+  async function authorize() {
+    const fresh = await requestApi<Preview>(queue, "messagePreview", { id });
+    if (
+      !preview || !fresh.enabled || fresh.provider !== "click-to-chat" ||
+      fresh.phone !== preview.phone || fresh.revision !== preview.revision ||
+      !fresh.options.includes(template) ||
+      message(fresh, template, lang, personal, closing[lang]) !== text
+    ) throw Error();
+    return { phone: fresh.phone, text };
+  }
+  async function open(newTab: boolean) {
+    const attempted = await launchWhatsApp(newTab, authorize);
+    if (!attempted) {
+      tell("WhatsApp did not open? Allow popups for this website or open WhatsApp in a new tab.");
       return;
     }
-    tab.opener = null;
+    if (draft?.status === "draft") await update("opened");
+    setAskSent(true);
+  }
+  async function copy() {
+    await authorize();
     try {
-      const fresh = await requestApi<Preview>(queue, "messagePreview", { id });
-      if (
-        !fresh.enabled ||
-        fresh.provider !== "click-to-chat" ||
-        fresh.phone !== preview.phone ||
-        fresh.revision !== preview.revision ||
-        !fresh.options.includes(template)
-      )
-        throw Error();
-      tab.location.replace(chatUrl(fresh.phone, text));
-    } catch (e) {
-      tab.close();
-      throw e;
+      await navigator.clipboard.writeText(text);
+      tell("Message copied.");
+    } catch {
+      tell("Clipboard unavailable. Select and copy the message from the preview.");
     }
-    await update("opened");
   }
   return (
     <>
@@ -327,47 +332,47 @@ export function Compose({
                   {preview.provider === "mock" ? "Simulate" : "Save draft"}
                 </button>
               )}
-              {draft?.status === "draft" && (
+              {draft && ["draft", "opened"].includes(draft.status) && (
                 <>
-                  <button
-                    type="button"
-                    className={button}
-                    disabled={busy}
-                    onClick={() =>
-                      run(async () => {
-                        await navigator.clipboard.writeText(text);
-                        tell("Message copied.");
-                      })
-                    }
-                  >
+                  <button type="button" className="btn-primary" disabled={busy} onClick={() => run(() => open(false))}>
+                    {draft.status === "opened" ? "Open WhatsApp Again" : "Open WhatsApp"}
+                  </button>
+                  <button type="button" className={button} disabled={busy} onClick={() => run(() => open(true))}>
+                    Open in New Tab
+                  </button>
+                  <button type="button" className={button} disabled={busy} onClick={() => run(copy)}>
                     Copy Message
                   </button>
-                  <button type="button" className="btn-primary" disabled={busy} onClick={() => run(open)}>
-                    Open WhatsApp
+                  <button type="button" className={button} disabled={busy} onClick={() => run(() => update("cancelled"))}>
+                    Cancel message
                   </button>
                 </>
               )}
-              {draft?.status === "opened" && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  className={button}
-                  onClick={() => run(() => update("manually_sent"))}
-                >
-                  I sent this message manually
-                </button>
-              )}
-              {draft && ["draft", "opened"].includes(draft.status) && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  className={button}
-                  onClick={() => run(() => update("cancelled"))}
-                >
-                  Cancel message
-                </button>
-              )}
             </div>
+            {draft?.status === "opened" && (
+              <section aria-label="Manual send confirmation" className="space-y-3 rounded-xl bg-slate-50 p-4">
+                <p>WhatsApp did not open? Allow popups or use Open in New Tab.</p>
+                {askSent ? (
+                  <>
+                    <p className="font-semibold">Have you sent this message in WhatsApp?</p>
+                    <p>Confirm only after sending it yourself. Delivery cannot be verified here.</p>
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" className={button} disabled={busy} onClick={() => setAskSent(false)}>
+                        Not Yet
+                      </button>
+                      <button type="button" className="btn-primary" disabled={busy}
+                        onClick={() => run(() => update("manually_sent"))}>
+                        Confirm Message Sent
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <button type="button" className={button} disabled={busy} onClick={() => setAskSent(true)}>
+                    Review send status
+                  </button>
+                )}
+              </section>
+            )}
           </>
         )}
         {busy && <p>Working…</p>}

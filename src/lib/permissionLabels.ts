@@ -2,6 +2,7 @@ export const PERMISSION_MODULE_ORDER = [
   "Dashboard",
   "Enquiry Messages",
   "Patient Bookings",
+  "Emergency Bookings",
   "Doctors",
   "Lab Report Requests",
   "Announcements",
@@ -15,6 +16,9 @@ export interface PermissionDisplay {
 }
 
 export const PERMISSION_LABELS: Record<string, PermissionDisplay> = {
+  "emergency.view": {title:"View Emergency Bookings",description:"See all emergency requests, staff alerts and activity history"},
+  "emergency.manage": {title:"Manage Emergency Bookings",description:"Requires emergency view. Acknowledge, assign and record outcomes"},
+  "emergency.settings": {title:"Manage Emergency Notifications",description:"Requires emergency view. Set reminder and future management routing"},
   // Dashboard
   "dashboard.view": {
     title: "View Dashboard Overview",

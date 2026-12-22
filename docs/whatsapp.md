@@ -10,6 +10,18 @@
 6. Return to the preview to confirm manual sending or cancel. Opening records an attempted browser handoff only. Confirmation is a staff attestation. Cancellation cannot recall a message. Closing the dialog leaves its last saved state. The history screen can start a fresh draft using current request values. It does not reconstruct old message text.
 7. Open /admin?tab=communication for provider status, rules, template names and latest 100 records per permitted queue. The request reference identifies the recipient through the linked record. No message body, full number or OTP is stored in history. Review consent wording, retention, opt-out procedures and authorized staff roles before production. Withdrawn consent must be cleared in the source record by an authorized operator.
 
+## Opening a manual chat
+
+After Save draft, choose **Open WhatsApp**. The preview stays open in the portal. On a fine-pointer desktop with at least 900 CSS pixels of page width and sufficient screen space, this requests a resizable, scrollable WhatsApp Web window up to 760 × 820 pixels. The browser controls placement and may use a tab. Sign in to WhatsApp if prompted. Check the recipient and text in WhatsApp before manually pressing Send.
+
+On smaller or touch-first devices the same button requests a normal browsing context using wa.me. **Open in New Tab** always requests this fallback. WhatsApp and device settings determine whether an app or website opens. If nothing appears, check popup permissions, use the fallback or choose **Copy Message**. Clipboard access can require browser permission. The portal never retries automatically.
+
+Every launch reserves a blank window on the staff click and clears its opener before navigation. A fresh server preview checks access, consent, provider, phone, template and revision. The generated message must still match exactly. A failed check closes the blank window. Reopen the preview to review changed details. Copy also checks the current preview. The existing Indian mobile validator preserves country code +91. Other calling codes are outside the current request contract.
+
+**Open WhatsApp Again** reuses the current draft and rechecks it. History records one launch attempt per draft as `opened`. That state cannot establish whether WhatsApp loaded. A missing browser handle triggers guidance and leaves the current state intact. **Not Yet** dismisses the question without changing history. Use **Review send status** to return to it. Only **Confirm Message Sent** records `manually_sent`. A copied message, closed popup or focus change cannot confirm a send.
+
+The manual launcher is separate from the disabled Meta transport. A future Cloud integration needs approved templates, server credentials, provider IDs and verified status webhooks. Keep provider delivery events separate from staff attestations.
+
 ## API and rules
 
 POST /api/admin/requests uses the same origin and session checks as the request queues. Send JSON with queue set to bookings or labs. All message operations require queue read and update rights. The server derives the recipient and initiating staff identity.
@@ -24,6 +36,8 @@ POST /api/admin/requests uses the same origin and session checks as the request 
 WHATSAPP_PROVIDER=mock enables simulated processing only outside production. With ENABLE_LOCAL_OTP_DEMO=true run npm run dev on loopback and open /dev/otp on localhost or 127.0.0.1. Use synthetic data. The browser displays a generated test code, waits 30 seconds before resend and verifies only in component state. No network OTP, session, access grant or persistent code exists. Production returns 404. Keep the flag off on hosted installations.
 
 Run npm run typecheck, npm run lint, npm run build and node scripts/check-communication.mjs with Node 24. Use the optional tooling in [request verification](patient-requests.md) for node scripts/check-request-schema.cjs and node scripts/check-portals.mjs with FH_BROWSER and FH_SEO=1. Use the same FH_BROWSER and playwright-core for node scripts/check-otp-demo.mjs with the local dev server stopped.
+
+On 22 December 2026 the isolated Edge run intercepted WhatsApp navigation at the browser context. Desktop routing passed at 1024 and 1440 pixels. Click-to-chat passed at 320, 390 and 768 pixels and on explicit new-tab selection. The suite checked the recipient, exact Hindi preview, opener isolation, preserved dialog, repeated attempts, Not Yet, cancellation and explicit manual confirmation in history. Clipboard and missing-window behavior were simulated. Unit checks covered English and Hindi encoding, popup features, phone validation and failed authorization. Physical window placement, app handoff, WhatsApp login, live delivery and Meta remain unverified.
 
 On 21 December 2026 the isolated suite passed HTTP permissions, consent, assigned history, template eligibility, revision and status checks, browser previews for both queues, intercepted link generation, cancellation, manual confirmation, dashboard history, a production OTP 404, five public viewports and 15 SEO entries. Disposable PostgreSQL passed repeat migration, role grants and manual delivery rejection. Dev OTP and provider unit checks passed. Real device handoff, real delivery, live Supabase and Meta were not tested.
 

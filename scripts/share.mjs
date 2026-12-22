@@ -38,7 +38,8 @@ const proxy = createServer(async (req, res) => {
     const url = new URL(req.url, base);
     const path = decodeURIComponent(url.pathname);
     if (url.origin !== base || path.includes("..")) return deny();
-    const form = path === "/api/enquiry" && req.method === "POST";
+    const emergency = path === "/api/emergency" && req.method === "POST";
+    const form = (emergency || path === "/api/enquiry") && req.method === "POST";
     if (!form && !["GET","HEAD"].includes(req.method)) return deny();
     const page = pages.has(path) || /^\/blogs\/[a-z0-9-]+$/.test(path);
     const headers = { "x-team-preview": "1" };
@@ -47,7 +48,7 @@ const proxy = createServer(async (req, res) => {
     if (form) {
       if (req.headers.origin !== "https://"+req.headers.host) return deny(403);
       const type = req.headers["content-type"] || "";
-      if (!/^(multipart\/form-data;|application\/x-www-form-urlencoded)/i.test(type)) return deny(415);
+      if (emergency ? type !== "application/json" : !/^(multipart\/form-data;|application\/x-www-form-urlencoded)/i.test(type)) return deny(415);
       const parts = [];
       let bytes = 0;
       for await (const part of req) {
@@ -74,7 +75,7 @@ const proxy = createServer(async (req, res) => {
     const response = await fetch(target, { headers, method: req.method, body, redirect: "manual" });
     if (!response.ok) return deny(response.status === 404 ? 404 : 502);
     const type = response.headers.get("content-type") || "";
-    if ((page || path === "/api/enquiry") && !response.headers.get("x-robots-tag")?.includes("noindex")) return deny(503);
+    if ((page || emergency || path === "/api/enquiry") && !response.headers.get("x-robots-tag")?.includes("noindex")) return deny(503);
     res.setHeader("Content-Type", type);
     if (page && type.includes("text/html") && req.method === "GET") {
       const html = await response.text();
