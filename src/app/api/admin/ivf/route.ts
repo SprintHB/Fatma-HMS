@@ -15,6 +15,7 @@ async function handle(request?: Request) {
   try {
     const actor = await getCurrentStaffActor();
     if (!actor) return reply({ error: "Sign in again." }, 401);
+    if (actor.mustChangePassword) return reply({ error: "Password change required." }, 403);
     if (!actor.permissions.includes("cms.ivf")) return reply({ error: "Access denied." }, 403);
     if (publicOnly) return reply({ error: "CMS storage is unavailable." }, 503);
     if (!request) {

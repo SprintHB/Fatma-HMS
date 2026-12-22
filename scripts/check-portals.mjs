@@ -430,7 +430,7 @@ async function page(path,cookie=""){
  assert.equal((await fetch(origin+"/api/admin?module=staff",{headers:{cookie:workspace}})).status,403);
  fixture.permissions=["users.manage"];
  const teamPreview=await page("/admin/preview/about",workspace);
- for(const label of ["Head of Nursing","Administrator","Senior Accountant Manager","TPA Coordinator cum Billing Executive","Marketing Manager","Hospital Operations &amp; Patient Care","DMLT, DMRT, BEMS"])
+ for(const label of ["Head of Nursing","Administrator","Senior Accountant Manager","TPA Coordinator cum Billing Executive","Marketing Manager","Hospital Operations &amp; Patient Care","Billing Executive","OPD Assistant","DMLT, DMRT, BEMS"])
   assert.ok(teamPreview.includes(label),label);
  for(const path of ["/","/doctors"])
   assert.doesNotMatch(await (await fetch(origin+path)).text(),/api\/portraits|Shobha Topno|Talha Salim/);
@@ -463,7 +463,7 @@ async function page(path,cookie=""){
  assert.deepEqual(doctors.filter(d=>!d.published && !d.onlineBooking && !d.showInDirectory && !d.showOnHomepage).map(d=>d.id),["dr-sumit-kumar"]);
  for(const section of ["clinicalStaff","management"]){
   const profiles=await content(section);
-  assert.equal(profiles.length,section==="management"?6:1);
+  assert.equal(profiles.length,section==="management"?8:1);
   assert.ok(profiles.every(p=>!p.approved && !p.published));
   await post({section,action:"publish",content:JSON.stringify(profiles)},staff,"Access denied");
   const initial=await page("/about/leadership");

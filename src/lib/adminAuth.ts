@@ -10,6 +10,7 @@ export interface StaffActor {
   staffUser: StaffUser;
   role: Role;
   permissions: string[];
+  mustChangePassword: boolean;
 }
 
 type StaffJoin = StaffUser & {
@@ -22,6 +23,11 @@ export async function getCurrentStaffActor(): Promise<StaffActor | null> {
   const supabase = await createSupabaseServerClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) return null;
+
+  const bannedUntil = (user as { banned_until?: string | null }).banned_until;
+  if (bannedUntil && Date.parse(bannedUntil) > Date.now()) {
+    return null;
+  }
 
   const { data, error } = await supabaseAdmin
     .from("staff_users")
@@ -46,6 +52,7 @@ export async function getCurrentStaffActor(): Promise<StaffActor | null> {
     staffUser,
     role: joinedRole,
     permissions,
+    mustChangePassword: user.app_metadata?.must_change_password === true,
   };
 }
 
@@ -56,6 +63,7 @@ export async function requireStaffPermission(permissionCode: string): Promise<St
 export async function requireAnyStaffPermission(permissionCodes: string[]): Promise<StaffActor> {
   const actor = await getCurrentStaffActor();
   if (!actor) redirect("/admin/login?error=unauthorized");
+  if (actor.mustChangePassword) redirect("/admin/change-password");
   if (!permissionCodes.some(code => actor.permissions.includes(code))) {
     redirect("/admin/login?error=unauthorized");
   }
@@ -65,5 +73,6 @@ export async function requireAnyStaffPermission(permissionCodes: string[]): Prom
 export async function requireStaffActor(): Promise<StaffActor> {
   const actor = await getCurrentStaffActor();
   if (!actor) redirect("/admin/login?error=unauthorized");
+  if (actor.mustChangePassword) redirect("/admin/change-password");
   return actor;
 }

@@ -18,6 +18,8 @@ const files: Record<string, string> = {
   "raman-kumar-jha": "raman-kumar-jha",
   "umesh-kumar": "umesh-kumar",
   "shobha-topno": "shobha-topno",
+  "md-anwarul": "md-anwarul",
+  "priti-mehta": "priti-mehta",
   "md-talha-salim": "md-talha-salim",
 };
 

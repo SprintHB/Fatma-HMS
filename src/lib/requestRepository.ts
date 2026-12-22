@@ -10,6 +10,7 @@ type Body = Record<string, unknown>;
 export async function manageRequests(b: Body) {
   const actor = await getCurrentStaffActor();
   if (!actor) throw 401;
+  if (actor.mustChangePassword) throw 403;
   const lab = b.queue === "labs",
     prefix = lab ? "labs." : "bookings.",
     table = lab ? "lab_report_requests" : "patient_bookings",
