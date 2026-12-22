@@ -93,9 +93,12 @@ export function EmergencyForm() {
   const retry = useRef<{ key: string; payload: string } | null>(null);
   const pending = useRef(false);
   const feedback = useRef<HTMLDivElement>(null);
+  const form = useRef<HTMLFormElement>(null);
   const [attempt, increment] = useState(0);
   useEffect(() => {
-    if (attempt) feedback.current?.focus();
+    if (!attempt) return;
+    const invalid = form.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    (invalid ?? feedback.current)?.focus();
   }, [attempt]);
   const messages: Record<string, string> = {
     name: t("Enter the patient’s name using letters.", "मरीज का नाम अक्षरों में लिखें।"),
@@ -214,7 +217,7 @@ export function EmergencyForm() {
         )}
       </div>
       {reference ? null : (
-        <form noValidate autoComplete="off" onSubmit={submit} className="space-y-3">
+        <form ref={form} noValidate autoComplete="off" onSubmit={submit} className="space-y-3">
           {!showCallout && <p className="rounded-xl bg-red-50 p-3 font-medium text-red-900">
             {t(
               "Do not delay urgent care to complete this form. For immediate help, ",

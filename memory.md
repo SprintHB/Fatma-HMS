@@ -1,5 +1,10 @@
 # Fatma Hospital Project Memory
 
+## Emergency booking keyboard focus · 22 December 2026
+
+- Invalid submissions focus the first invalid field. Submission results retain feedback focus. The isolated browser regression checks name, age, phone and problem in sequence.
+- Targeted ESLint and the isolated portal suite passed (legacy fixture warned about missing team_group). npm run check:dev failed with ECONNREFUSED on 127.0.0.1:3000. Local and team previews remain unverified because scripts/dev.mjs forces Supabase while workspace instructions require SQLite. No CMS or approval changes.
+
 ## Dashboard Website Footfall & Activity Register + Multi-Format Exports · 22 December 2026
 
 - **Export dependencies:** Added `exceljs` (`^4.4.0`), `jspdf` (`^4.2.1`), and `jspdf-autotable` (`^5.0.9`) to `package.json` dependencies (`package-lock.json` updated) for server-side `.xlsx` and `.pdf` generation without native binaries or font-file issues.

@@ -123,8 +123,11 @@ export async function checkEmergencyPortal(origin, fixture) {
     await button("Submit Emergency Request", d).click();
     await d.getByRole("alert").waitFor();
     assert.equal(await d.getByRole("heading", { name: "Need immediate help?" }).count(), 0);
-    for (const name of ["name", "age", "phone", "problem"])
+    for (const name of ["name", "age", "phone", "problem"]) {
+      if (name !== "name") await button("Submit Emergency Request", d).click();
+      await d.locator(`[name="${name}"][aria-invalid="true"]:focus`).waitFor();
       await d.locator("[name=" + name + "]").fill(sample[name]);
+    }
     await button("हिन्दी", d).click();
     assert.equal(await d.locator("textarea").inputValue(), sample.problem);
     await button("English", d).click();
