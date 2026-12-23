@@ -143,8 +143,8 @@ export default function HmsModals({ children }: HmsModalsProps) {
     <ModalContext.Provider value={{ openModal }}>
       {children}
       {activeModal && (
-        <ModalShell onClose={closeModal} isOpen={!isClosing}>
-          {activeModal === "emergency" && <EmergencyForm />}
+        <ModalShell compact={activeModal === "emergency"} onClose={closeModal} isOpen={!isClosing}>
+          {activeModal === "emergency" && <EmergencyForm onClose={closeModal} />}
           {activeModal === "lab" && <AppointmentForm lab onClose={closeModal} />}
           {activeModal === "appointment" && (
             <AppointmentForm
@@ -164,10 +164,12 @@ export default function HmsModals({ children }: HmsModalsProps) {
 }
 
 function ModalShell({
+  compact,
   children,
   onClose,
   isOpen,
 }: {
+  compact: boolean;
   children: ReactNode;
   onClose: () => void;
   isOpen: boolean;
@@ -221,7 +223,7 @@ function ModalShell({
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-heading"
-        className={`dialog-panel relative w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl transition-[opacity,transform] duration-200 ease-out ${isOpen ? "animate-modalIn scale-100 opacity-100" : "scale-95 opacity-0"}`}
+        className={`dialog-panel relative w-full ${compact ? "max-w-[460px] !p-4 sm:!p-5" : "max-w-xl"} overflow-y-auto rounded-2xl bg-white shadow-2xl transition-[opacity,transform] duration-200 ease-out ${isOpen ? "animate-modalIn scale-100 opacity-100" : "scale-95 opacity-0"}`}
       >
         <button
           type="button"

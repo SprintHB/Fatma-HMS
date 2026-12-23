@@ -1,5 +1,28 @@
 # Fatma Hospital Project Memory
 
+## Responsive emergency controls · 23 December 2026
+
+- Navbar and hero share solid red, white bold text and focus styling. Responsive CTA spacing, 44px header actions, narrow drawer stacking and reserved space for mobile hero copy. Quick contact uses 48px circles below 1024px and 54px above, with emergency, WhatsApp and phone in order. Emergency shadow breathes over 2.6 seconds and stays static with reduced motion. Modal dialogs hide floating actions.
+- Fresh local Edge checks passed at 320, 375, 390, 430, 768, 1024, 1280, 1440 and 1920px. Checked header and CTA collisions, page overflow, floating controls, drawer/direct call, shared modal, 30:70 inputs, dismissal and short-screen receipt access. Intercepted responses only. Updated scripts/check-emergency.mjs.
+- Typecheck, lint, build and git diff --check passed. Build warns private HMS services need SUPABASE_DB_URL. check:dev stopped on /about initially and the existing /about/leadership heading mismatch after restart. Team preview, full portal suite and live submission unverified. No backend, approval or CMS changes.
+
+## Compact emergency modal · 23 December 2026
+
+- Updated the shared bilingual form and emergency-only shell sizing. Four fields, 30:70 age/mobile row, short consent and final submit button. Confirmed receipts show the reference, urgent guidance, configured call and speciality links, and Close. No changes to API, database, admin access or alerts.
+- Typecheck, lint and production build passed. Fresh local Edge verified the row ratio and horizontal fit at 320, 390 and 1440 px, validation focus, Hindi switching, retry with the same key, receipt links and closing using intercepted browser responses. No live submissions. Updated scripts/check-emergency.mjs. Full portal suite, team preview, persistence and Realtime unverified. Hospital approval of revised bilingual wording pending.
+- check:dev initially stopped on /about. After restarting npm run dev it reached the existing /about/leadership heading mismatch. Build warned private HMS services need SUPABASE_DB_URL.
+
+## Emergency migration verified in Supabase API · 23 December 2026
+
+- User applied the migration. Read-only checks now show all five tables, five functions and three emergency permissions. Service-role zero-row reads returned 200 for requests, activity and settings, and expected 403 for signal and outbox.
+- Neither super_admin nor front_desk_reception has emergency permissions. Super Admin sees setup until emergency.view is granted. Role grants await approval. No records changed during verification. Signed-in workflow, intake and Realtime remain unverified.
+
+## Emergency sidebar · 23 December 2026
+
+- Emergency Bookings follows Dashboard. Role administrators lacking emergency.view see setup instructions only. The queue, alerts and API still require emergency.view.
+- Supabase read-only checks found zero emergency permission codes, no emergency API schema entries and HTTP 404 on all five limit-zero table queries. HEAD 204 was misleading. No remote writes or grants. Verify database catalog before applying the migration. Pending hospital authorization for migration and role scope, and a connected migration tool or SUPABASE_DB_URL.
+- Typecheck and targeted ESLint produced no diagnostics. Sidebar ordering and five permission cases passed. Fresh Edge reached admin login. After network-enabled restart, check:dev failed on the Leadership & Management Team / Clinical Support Team assertion. Signed-in UI, team preview, portal suite, live intake and Realtime unverified. Supabase-only development requested. No CMS changes.
+
 ## Emergency booking keyboard focus · 22 December 2026
 
 - Invalid submissions focus the first invalid field. Submission results retain feedback focus. The isolated browser regression checks name, age, phone and problem in sequence.

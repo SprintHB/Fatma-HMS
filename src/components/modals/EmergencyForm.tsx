@@ -1,17 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Phone, Siren } from "lucide-react";
-import { emergencyFields } from "@/lib/emergency";
+import { CircleCheck, Phone, Siren } from "lucide-react";
+import { emergencyFields, emergencyService } from "@/lib/emergency";
 import { useSite } from "@/lib/site-context";
 import { useHmsModals } from "./HmsModals";
 
-const red =
-  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-3 text-center font-bold text-white transition hover:bg-red-700 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-60";
-const compactRed =
-  "inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-red-200 bg-red-50 px-2 py-2 text-[10px] font-bold text-red-800 shadow-sm transition hover:bg-red-100 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700";
-const circleRed =
-  "group relative flex size-12 shrink-0 items-center justify-center rounded-full border border-red-700 bg-red-600 text-white shadow-lg transition hover:bg-red-700 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700";
+const emergencyStyle =
+  "items-center justify-center bg-red-600 font-bold text-white transition-colors hover:bg-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700";
+const red = emergencyStyle +
+  " inline-flex min-h-12 gap-2 rounded-xl px-4 py-3 text-center active:scale-[0.98] disabled:opacity-60";
+const compactRed = emergencyStyle +
+  " inline-flex min-h-11 gap-1.5 rounded-xl px-2 py-2 text-xs min-[1440px]:px-3 min-[1440px]:text-base";
+const circleRed = emergencyStyle +
+  " emergency-glow group relative flex shrink-0 rounded-full";
 function useHindi() {
   const [hi, set] = useState(false);
   useEffect(() => {
@@ -66,7 +68,7 @@ export function EmergencyButton({
         onOpen?.();
       }}
     >
-      <Siren size={iconOnly ? 20 : compact ? 16 : 19} aria-hidden />
+      <Siren className="shrink-0" size={iconOnly ? 21 : compact ? 16 : 19} aria-hidden />
       {!iconOnly && label}
       {circle && (
         <span
@@ -80,8 +82,9 @@ export function EmergencyButton({
   );
 }
 
-export function EmergencyForm() {
-  const { HOSPITAL_CONFIG } = useSite();
+export function EmergencyForm({ onClose }: { onClose: () => void }) {
+  const { HOSPITAL_CONFIG, SPECIALITIES } = useSite();
+  const section = SPECIALITIES.find(({ id }) => id === emergencyService);
   const phone = HOSPITAL_CONFIG.emergencyPhone;
   const callable = /^\+?[0-9]{8,15}$/.test(phone || "");
   const [hi, setHi] = useHindi();
@@ -89,7 +92,6 @@ export function EmergencyForm() {
   const [busy, setBusy] = useState(false);
   const [reference, save] = useState("");
   const [error, fail] = useState("");
-  const [length, count] = useState(0);
   const retry = useRef<{ key: string; payload: string } | null>(null);
   const pending = useRef(false);
   const feedback = useRef<HTMLDivElement>(null);
@@ -146,157 +148,96 @@ export function EmergencyForm() {
       increment((i) => i + 1);
     }
   }
-  const call = callable ? (
-    <a className={red + " w-full"} href={"tel:" + phone}>
-      <Phone size={18} aria-hidden />
-      {t("Call Emergency Now", "अभी आपातकालीन विभाग को कॉल करें")}
-    </a>
-  ) : (
-    <p>
-      {t(
-        "Hospital number unavailable. Seek urgent help locally.",
-        "अस्पताल का नंबर उपलब्ध नहीं है। तुरंत स्थानीय आपातकालीन सहायता लें।",
-      )}
-    </p>
-  );
-  const showCallout = !!reference || error === "failed" || error === "preview";
+  const callLabel = t("Call Emergency Department", "आपातकालीन विभाग को कॉल करें");
   return (
-    <div className="space-y-4 text-sm" lang={hi ? "hi" : "en"}>
-      <div className="flex gap-2">
-        {["English", "हिन्दी"].map((label, i) => (
-          <button
-            key={label}
-            type="button"
-            aria-pressed={hi === !!i}
-            onClick={() => setHi(!!i)}
-            className="min-h-10 rounded-full border px-4 font-bold aria-pressed:bg-teal-800 aria-pressed:text-white"
-          >
-            {label}
-          </button>
-        ))}
+    <div className="space-y-3 text-sm" lang={hi ? "hi" : "en"}>
+      <div className="flex flex-wrap items-center gap-2 pr-9">
+        {!reference && (
+          <h2 id="modal-heading" className="flex items-center gap-2 text-lg font-extrabold leading-tight text-red-800">
+            <Siren size={22} aria-hidden className="shrink-0" />
+            {t("Emergency Booking", "आपातकालीन बुकिंग")}
+          </h2>
+        )}
+        <div className="flex rounded-full bg-slate-100 p-0.5 sm:ml-auto">
+          {["English", "हिन्दी"].map((label, i) => (
+            <button key={label} type="button" aria-pressed={hi === !!i} onClick={() => setHi(!!i)}
+              className="min-h-9 rounded-full px-3 text-xs font-bold aria-pressed:bg-teal-800 aria-pressed:text-white">
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
-      <div ref={feedback} tabIndex={-1} className="space-y-3 outline-none">
-        <h2 id="modal-heading" className="flex items-center gap-2 text-xl font-extrabold text-red-800">
-          <Siren className="shrink-0" aria-hidden />
-          {reference
-            ? t("Emergency Request Submitted", "आपातकालीन अनुरोध भेज दिया गया है")
-            : t("Emergency Booking", "आपातकालीन बुकिंग")}
-        </h2>
-        {reference ? (
-          <div role="status">
-            {t(
-              "Your emergency request has been recorded for hospital staff review.",
-              "अस्पताल के कर्मचारियों की समीक्षा के लिए आपका अनुरोध दर्ज हो गया है।",
-            )}
-            <p className="mt-2 break-all font-bold">
-              {t("Reference", "अनुरोध संख्या")} · {reference}
-            </p>
-          </div>
-        ) : (
-          <p>{t("Submit an emergency assistance request.", "आपातकालीन सहायता का अनुरोध भेजें।")}</p>
-        )}
-        {error && (
-          <p id="emergency-error" role="alert" className="font-bold text-red-800">
-            {messages[error]}
-          </p>
-        )}
-        {showCallout && (
-          <section className="space-y-3 rounded-xl border border-red-200 bg-red-50 p-4 text-red-900">
-            <h3 className="text-lg font-bold">{t("Need immediate help?", "तुरंत मदद चाहिए?")}</h3>
-            <p>{t(
-              reference
-                ? "This request does not dispatch an ambulance. Call the emergency department for urgent help."
-                : "Call the emergency department for urgent help. Do not wait for a callback.",
-              reference
-                ? "इस अनुरोध से एम्बुलेंस नहीं भेजी जाती। तुरंत मदद के लिए आपातकालीन विभाग को कॉल करें।"
-                : "तुरंत मदद के लिए आपातकालीन विभाग को कॉल करें। वापस कॉल आने का इंतज़ार न करें।",
-            )}</p>
-            {callable && <strong className="block break-all text-2xl">{phone}</strong>}
-            {call}
-          </section>
-        )}
-      </div>
-      {reference ? null : (
-        <form ref={form} noValidate autoComplete="off" onSubmit={submit} className="space-y-3">
-          {!showCallout && <p className="rounded-xl bg-red-50 p-3 font-medium text-red-900">
-            {t(
-              "Do not delay urgent care to complete this form. For immediate help, ",
-              "फ़ॉर्म भरने के लिए इलाज में देरी न करें। तुरंत मदद के लिए ",
-            )}
-            {callable ? (
-              <a className="font-bold underline" href={"tel:" + phone}>
-                {t("call the emergency department.", "आपातकालीन विभाग को कॉल करें।")}
+      {reference ? (
+        <div ref={feedback} tabIndex={-1} role="status" className="space-y-3 text-center outline-none">
+          <CircleCheck size={44} aria-hidden className="mx-auto text-emerald-600" />
+          <h2 id="modal-heading" className="text-xl font-extrabold text-slate-900">
+            {t("Request Sent Successfully!", "अनुरोध सफलतापूर्वक भेजा गया!")}
+          </h2>
+          <p>{t("Your emergency request has been sent successfully.", "आपका आपातकालीन अनुरोध सफलतापूर्वक भेजा गया है।")}</p>
+          <p className="break-all text-xs text-slate-600">{t("Reference", "अनुरोध संख्या")} · {reference}</p>
+          <p className="font-medium">{t("For urgent help, call now. Don’t wait for an online response.", "तुरंत मदद के लिए अभी कॉल करें। ऑनलाइन जवाब का इंतज़ार न करें।")}</p>
+          {callable ? (
+            <>
+              <p className="text-2xl font-extrabold text-red-700">{phone}</p>
+              <a className={red + " w-full"} href={"tel:" + phone}>
+                <Phone size={18} aria-hidden />{callLabel}
               </a>
-            ) : (
-              t("seek local emergency assistance.", "स्थानीय आपातकालीन सहायता लें।")
-            )}
-          </p>}
-          <fieldset disabled={busy} className="min-w-0 space-y-3">
+            </>
+          ) : <p>{t("Hospital number unavailable. Seek urgent help locally.", "अस्पताल का नंबर उपलब्ध नहीं है। तुरंत स्थानीय आपातकालीन सहायता लें।")}</p>}
+          {section && (
+            <a href={"/specialities#" + section.id} onClick={onClose}
+              className="flex min-h-11 items-center justify-center rounded-xl border border-red-600 font-bold text-red-700 hover:bg-red-50">
+              {t("Visit Emergency Section", "आपातकालीन विभाग देखें")}
+            </a>
+          )}
+          <button type="button" onClick={onClose} className="min-h-11 px-5 font-bold text-slate-700">
+            {t("Close", "बंद करें")}
+          </button>
+        </div>
+      ) : (
+        <form ref={form} noValidate autoComplete="off" onSubmit={submit} className="space-y-3">
+          {error && (
+            <div ref={feedback} tabIndex={-1} id="emergency-error" role="alert" className="font-medium text-red-800">
+              {messages[error]}{" "}
+              {callable && (error === "failed" || error === "preview") && (
+                <a className="font-bold underline" href={"tel:" + phone}>{callLabel}</a>
+              )}
+            </div>
+          )}
+          <fieldset disabled={busy} className="grid min-w-0 grid-cols-[minmax(0,3fr)_minmax(0,7fr)] gap-3">
             {[
-              ["name", t("Patient Name", "मरीज का नाम"), t("Enter patient name", "मरीज का नाम लिखें")],
-              [
-                "age",
-                t(
-                  "Age in completed years (0 for infants under one)",
-                  "उम्र पूरे वर्षों में (एक साल से कम के लिए 0)",
-                ),
-                t("Enter age", "उम्र लिखें"),
-              ],
-              [
-                "phone",
-                t("Mobile Number (+91) · Patient or attendant", "मोबाइल नंबर (+91) · मरीज या परिजन"),
-                t("Enter mobile number", "मोबाइल नंबर लिखें"),
-              ],
-              [
-                "problem",
-                t("Problem Description", "समस्या का विवरण"),
-                t("Briefly describe the patient's condition...", "मरीज की स्थिति संक्षेप में लिखें…"),
-              ],
-            ].map(([name, label, placeholder]) => {
+              ["name", t("Name", "नाम")],
+              ["age", t("Age", "उम्र")],
+              ["phone", t("Mobile Number", "मोबाइल नंबर")],
+              ["problem", t("Problem Description", "समस्या का विवरण")],
+            ].map(([name, label]) => {
               const props = {
                 name,
                 required: true,
-                placeholder,
                 autoComplete: "off",
-                className: "form-control",
+                className: "form-control !mt-1 !min-h-11 !py-2",
                 "aria-invalid": error === name,
                 "aria-describedby": error === name ? "emergency-error" : undefined,
               };
               return (
-                <label key={name} className="form-label">
+                <label key={name} className={"form-label min-w-0 " + (name === "name" || name === "problem" ? "col-span-2" : "")}>
                   {label}
                   {name === "problem" ? (
-                    <>
-                      <textarea
-                        {...props}
-                        rows={3}
-                        maxLength={1000}
-                        onChange={(e) => count(e.target.value.length)}
-                      />
-                      <span className="block text-right text-xs">{length}/1000</span>
-                    </>
+                    <textarea {...props} rows={2} maxLength={1000} />
                   ) : (
-                    <input
-                      {...props}
-                      type={name === "phone" ? "tel" : "text"}
+                    <input {...props} type={name === "phone" ? "tel" : "text"}
                       inputMode={name === "age" ? "numeric" : undefined}
-                      maxLength={name === "name" ? 100 : name === "age" ? 3 : 22}
-                    />
+                      maxLength={name === "name" ? 100 : name === "age" ? 3 : 22} />
                   )}
                 </label>
               );
             })}
           </fieldset>
           <p className="text-xs text-slate-600">
-            {t(
-              "By submitting, you agree to share these details securely with authorized hospital staff so they can contact you about this request.",
-              "भेजने पर आप सहमति देते हैं कि ये विवरण अस्पताल के अधिकृत कर्मचारियों के साथ सुरक्षित रूप से साझा किए जाएँ ताकि वे इस अनुरोध के बारे में आपसे संपर्क कर सकें।",
-            )}
+            {t("By submitting, you allow authorized hospital staff to use these details to contact you.", "भेजने पर आप अस्पताल के अधिकृत कर्मचारियों को इन विवरणों से आपसे संपर्क करने की अनुमति देते हैं।")}
           </p>
           <button disabled={busy} className={red + " w-full"}>
-            {busy
-              ? t("Submitting…", "भेज रहे हैं…")
-              : t("Submit Emergency Request", "आपातकालीन अनुरोध भेजें")}
+            {busy ? t("Submitting…", "भेज रहे हैं…") : t("Submit Emergency Request", "आपातकालीन अनुरोध भेजें")}
           </button>
         </form>
       )}

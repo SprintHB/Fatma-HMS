@@ -78,14 +78,20 @@ export async function checkEmergencyPortal(origin, fixture) {
     const quickContact = p.getByRole("group", { name: "Quick contact" });
     const floatingEmergency = button("Emergency Booking", quickContact);
     const whatsapp = quickContact.getByRole("link", { name: "Chat with Fatma Hospital on WhatsApp" });
-    for (const width of [320, 390, 640, 768, 1024, 1280, 1440]) {
+    for (const width of [320, 375, 390, 430, 640, 768, 1024, 1280, 1440, 1920]) {
       await p.setViewportSize({ width, height: 920 });
       assert(await header.evaluate((e) => e.scrollWidth <= e.clientWidth), `Navbar overflow at ${width}px`);
       const emergency = await floatingEmergency.boundingBox();
       const chat = await whatsapp.boundingBox();
       assert(emergency && chat && emergency.y + emergency.height <= chat.y);
-      assert.equal(emergency.width, 48);
-      assert.equal(emergency.height, 48);
+      const size = width >= 1024 ? 54 : 48;
+      assert.equal(emergency.width, size);
+      assert.equal(emergency.height, size);
+      const phone = await quickContact.getByRole("link", { name: "Call Fatma Hospital" }).boundingBox();
+      assert(phone && chat.y + chat.height <= phone.y);
+      assert.equal(chat.width, size);
+      assert.equal(phone.width, size);
+      assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       assert(emergency.x >= 0 && emergency.x + emergency.width <= width);
       assert(chat.x >= 0 && chat.x + chat.width <= width);
     }
@@ -105,6 +111,12 @@ export async function checkEmergencyPortal(origin, fixture) {
     await d.locator("textarea").waitFor();
     await p.keyboard.press("Escape");
     await d.waitFor({ state: "detached" });
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    assert(await floatingEmergency.evaluate(e => {
+      const style = getComputedStyle(e);
+      return style.animationName === "none" && style.boxShadow !== "none";
+    }));
+    await p.emulateMedia({ reducedMotion: "no-preference" });
     await floatingEmergency.click();
     await d.locator("textarea").waitFor();
     await p.keyboard.press("Escape");
@@ -112,6 +124,7 @@ export async function checkEmergencyPortal(origin, fixture) {
 
     await button("Emergency Booking", p.locator("main")).click();
     await d.locator("textarea").waitFor();
+    assert.equal(await quickContact.isVisible(), false);
     assert.equal(await d.locator("form").getAttribute("autocomplete"), "off");
     assert.equal(await d.locator("input,textarea").count(), 4);
     assert.ok(!(await d.innerText()).includes("9297933313"));
@@ -119,6 +132,10 @@ export async function checkEmergencyPortal(origin, fixture) {
       await p.setViewportSize({ width, height: 920 });
       assert(await d.evaluate((e) => e.scrollWidth <= e.clientWidth));
     }
+    const age = await d.locator("[name=age]").boundingBox();
+    const mobile = await d.locator("[name=phone]").boundingBox();
+    assert.equal(age.y, mobile.y);
+    assert(Math.abs(age.width / mobile.width - 3 / 7) < 0.01);
     await shot("form", d);
     await button("Submit Emergency Request", d).click();
     await d.getByRole("alert").waitFor();
@@ -137,7 +154,7 @@ export async function checkEmergencyPortal(origin, fixture) {
     await d.getByText(/could not confirm/).waitFor();
     await p.context().setOffline(false);
     assert.equal(
-      await d.getByRole("link", { name: "Call Emergency Now" }).getAttribute("href"),
+      await d.getByRole("link", { name: "Call Emergency Department" }).getAttribute("href"),
       "tel:+919297933313",
     );
     fixture.failEmergency = true;
@@ -168,10 +185,10 @@ export async function checkEmergencyPortal(origin, fixture) {
       b.click();
       b.click();
     });
-    await d.getByText("Emergency Request Submitted").waitFor();
+    await d.getByText("Request Sent Successfully!").waitFor();
     assert.ok((await d.innerText()).includes(reference));
     assert.equal(
-      await d.getByRole("link", { name: "Call Emergency Now" }).getAttribute("href"),
+      await d.getByRole("link", { name: "Call Emergency Department" }).getAttribute("href"),
       "tel:+919297933313",
     );
     await shot("success", d);
@@ -179,7 +196,7 @@ export async function checkEmergencyPortal(origin, fixture) {
       await p.setViewportSize({ width, height: 850 });
       assert(await d.evaluate((e) => e.scrollWidth <= e.clientWidth));
     }
-    assert.equal(await d.getByRole("link", { name: "View Emergency Services" }).count(), 0);
+    assert.equal(await d.getByRole("link", { name: "Visit Emergency Section" }).getAttribute("href"), "/specialities#emergency-general-medicine-rmo");
     await p.keyboard.press("Escape");
     await d.waitFor({ state: "detached" });
     console.log("Public emergency intake, validation, network loss, retry and success passed");

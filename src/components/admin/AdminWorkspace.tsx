@@ -74,12 +74,12 @@ type MutationField = {
 
 const nav: { id: Tab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { id: "emergency", label: "Emergency Bookings", icon: Siren },
   { id: "enquiries", label: "Enquiry Msg", icon: ClipboardList },
   { id: "access", label: "Access Management", icon: ShieldCheck },
   { id: "lab-reports", label:"Lab Report Requests", icon:ClipboardList },
   { id:"communication",label:"Communication",icon:ClipboardList },
   { id: "bookings", label: "Patient Bookings", icon: CalendarDays },
-  { id: "emergency", label: "Emergency Bookings", icon: Siren },
   { id: "doctors", label: "Doctors", icon: Stethoscope },
   { id: "announcements", label: "Announcements", icon: BriefcaseBusiness },
   { id: "ayushman", label: "Ayushman Bharat", icon: ClipboardList },
@@ -103,6 +103,8 @@ const permissionForTab: Record<Tab, string> = {
 };
 
 function canSeeTab(tab: Tab, permissions: string[]) {
+  // Role administrators can see setup instructions. Only emergency.view mounts the desk.
+  if (tab === "emergency" && permissions.includes("roles.manage")) return true;
   if(tab==="communication")return canMessage(permissions,"labs")||canMessage(permissions,"bookings");
   if (tab==="bookings"&&permissions.includes("bookings.assigned")||tab==="lab-reports"&&permissions.includes("labs.assigned"))return true;
   if (tab === "doctors") return permissions.includes("doctors.view") || permissions.includes("doctors.manage");
@@ -686,6 +688,9 @@ export default function AdminWorkspace({
               >
                 <Icon size={18} className={id==="emergency" && tab!==id ? "shrink-0 text-red-400":"shrink-0"} aria-hidden="true" />
                 {!sidebarCollapsed && <span className="truncate">{label}</span>}
+                {id === "emergency" && !sidebarCollapsed && !permissions.includes("emergency.view") && (
+                  <span className="ml-auto text-xs">Setup</span>
+                )}
                 {id==="emergency" && emergencyCount>0 && <span className="rounded-full bg-red-600 px-2 py-0.5 text-xs text-white" aria-label={emergencyCount+" unacknowledged"}>{emergencyCount}</span>}
               </button>
             );
@@ -899,6 +904,17 @@ export default function AdminWorkspace({
         </header>
 
         <main className="mx-auto w-full max-w-[1600px] scroll-mt-20 px-4 pb-10 pt-7 sm:px-6 lg:px-8">
+          {tab === "emergency" && permissions.includes("roles.manage") && !permissions.includes("emergency.view") && (
+            <section className="space-y-3 rounded-2xl border bg-white p-6 text-slate-800">
+              <h2 className="text-xl font-bold">Emergency Bookings setup</h2>
+              <p>Your role needs <strong>View Emergency Bookings</strong> to see requests and receive alerts.</p>
+              <p>If this permission is missing from Roles &amp; Permissions, ask your database administrator to verify the Supabase emergency migration.</p>
+              <button type="button" onClick={() => navigate("access", { sub: "roles" })}
+                className="rounded-xl bg-teal-700 px-4 py-3 font-bold text-white">
+                Open Roles &amp; Permissions
+              </button>
+            </section>
+          )}
           {permissions.includes("emergency.view") && !signingOut && <EmergencyDesk user={currentStaffId} active={tab==="emergency"} permissions={permissions} onCount={setEmergencyCount} showDesk={()=>navigate("emergency")} />}
           {restrictedNotice && (
             <div

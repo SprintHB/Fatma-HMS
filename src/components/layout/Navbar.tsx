@@ -321,7 +321,7 @@ export default function Navbar({ showIvf, showCampaign }: { showIvf: boolean; sh
 
   return (
     <header className={`sticky top-0 z-50 border-b border-slate-200/80 bg-white xl:bg-white/90 xl:backdrop-blur-md transition-shadow duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${isScrolled ? "shadow-[0_4px_20px_-8px_rgba(15,23,42,0.1)]" : "shadow-none"}`}>
-      <div className="section-wrap flex h-16 items-center justify-between gap-1 sm:h-[72px] sm:gap-4">
+      <div className="section-wrap flex h-16 min-[1440px]:max-w-[1440px] items-center justify-between gap-1 sm:h-[72px] sm:gap-3">
         <Link prefetch={false}
           href="/"
           aria-label="Fatma Hospital home"
@@ -371,7 +371,7 @@ export default function Navbar({ showIvf, showCampaign }: { showIvf: boolean; sh
                   }}
                   onClick={() => setDesktopMenu(item.label)}
                   aria-current={isActive ? "page" : undefined}
-                  className={`relative inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-2 text-[13px] font-semibold transition-colors hover:bg-slate-100/80 hover:text-teal-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700 ${isActive ? "bg-teal-50/80 text-teal-800 after:absolute after:bottom-1 after:left-1/2 after:h-1 after:w-1 after:-translate-x-1/2 after:rounded-full after:bg-teal-600" : "text-slate-700"}`}
+                  className={`relative inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-2 text-xs min-[1440px]:px-2 min-[1440px]:text-[13px] font-semibold transition-colors hover:bg-slate-100/80 hover:text-teal-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700 ${isActive ? "bg-teal-50/80 text-teal-800 after:absolute after:bottom-1 after:left-1/2 after:h-1 after:w-1 after:-translate-x-1/2 after:rounded-full after:bg-teal-600" : "text-slate-700"}`}
                 >
                   {item.label}<ChevronDown size={14} className="shrink-0" aria-hidden="true" />
                 </button>
@@ -385,16 +385,16 @@ export default function Navbar({ showIvf, showCampaign }: { showIvf: boolean; sh
               </div>
             );
           })}
-          <Link prefetch={false} aria-current={pathname === "/doctors" ? "page" : undefined} className={`shrink-0 whitespace-nowrap rounded-lg px-2 py-2 text-[13px] font-semibold transition-colors hover:bg-slate-100/80 hover:text-teal-700 ${pathname === "/doctors" ? "bg-teal-50/80 text-teal-800" : "text-slate-700"}`} href="/doctors">Doctors</Link>
-          <Link prefetch={false} aria-current={pathname === "/blogs" || pathname?.startsWith("/blogs/") ? "page" : undefined} className={`shrink-0 whitespace-nowrap rounded-lg px-2 py-2 text-[13px] font-semibold transition-colors hover:bg-slate-100/80 hover:text-teal-700 ${pathname === "/blogs" || pathname?.startsWith("/blogs/") ? "bg-teal-50/80 text-teal-800" : "text-slate-700"}`} href="/blogs">Health Blog</Link>
-          <Link prefetch={false} aria-current={pathname === "/contact" ? "page" : undefined} className={`shrink-0 whitespace-nowrap rounded-lg px-2 py-2 text-[13px] font-semibold transition-colors hover:bg-slate-100/80 hover:text-teal-700 ${pathname === "/contact" ? "bg-teal-50/80 text-teal-800" : "text-slate-700"}`} href="/contact">Contact Us</Link>
+          <Link prefetch={false} aria-current={pathname === "/doctors" ? "page" : undefined} className={`shrink-0 whitespace-nowrap rounded-lg px-1.5 py-2 text-xs min-[1440px]:px-2 min-[1440px]:text-[13px] font-semibold transition-colors hover:bg-slate-100/80 hover:text-teal-700 ${pathname === "/doctors" ? "bg-teal-50/80 text-teal-800" : "text-slate-700"}`} href="/doctors">Doctors</Link>
+          <Link prefetch={false} aria-current={pathname === "/blogs" || pathname?.startsWith("/blogs/") ? "page" : undefined} className={`shrink-0 whitespace-nowrap rounded-lg px-1.5 py-2 text-xs min-[1440px]:px-2 min-[1440px]:text-[13px] font-semibold transition-colors hover:bg-slate-100/80 hover:text-teal-700 ${pathname === "/blogs" || pathname?.startsWith("/blogs/") ? "bg-teal-50/80 text-teal-800" : "text-slate-700"}`} href="/blogs">Health Blog</Link>
+          <Link prefetch={false} aria-current={pathname === "/contact" ? "page" : undefined} className={`shrink-0 whitespace-nowrap rounded-lg px-1.5 py-2 text-xs min-[1440px]:px-2 min-[1440px]:text-[13px] font-semibold transition-colors hover:bg-slate-100/80 hover:text-teal-700 ${pathname === "/contact" ? "bg-teal-50/80 text-teal-800" : "text-slate-700"}`} href="/contact">Contact Us</Link>
         </nav>
 
         <div className="hidden shrink-0 items-center gap-2 xl:flex">
           <Link
             prefetch={false}
             href="/patient?tab=reports"
-            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] transition-all duration-200 hover:border-teal-200 hover:bg-slate-50 hover:text-[#0F766E] active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0F766E] xl:text-sm"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] transition-all duration-200 hover:border-teal-200 hover:bg-slate-50 hover:text-[#0F766E] active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0F766E] xl:px-2 min-[1440px]:px-3 min-[1440px]:text-sm"
           >
             <FileText size={15} aria-hidden="true" /> Lab Reports
           </Link>
@@ -402,7 +402,7 @@ export default function Navbar({ showIvf, showCampaign }: { showIvf: boolean; sh
             isAdminAuthenticated={isAdminAuthenticated}
             onBook={openAppointment}
             showArrow
-            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition-all duration-200 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 xl:text-sm"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition-all duration-200 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 xl:px-2 min-[1440px]:px-3 min-[1440px]:text-sm"
           />
           <EmergencyButton compact className="shrink-0" />
         </div>
@@ -411,16 +411,16 @@ export default function Navbar({ showIvf, showCampaign }: { showIvf: boolean; sh
           <Link
             prefetch={false}
             href="/patient?tab=reports"
-            className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] transition hover:border-teal-200 hover:bg-slate-50 hover:text-[#0F766E] lg:inline-flex"
+            className="hidden min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] transition hover:border-teal-200 hover:bg-slate-50 hover:text-[#0F766E] lg:inline-flex"
           >
             <FileText size={15} aria-hidden="true" /> Lab Reports
           </Link>
           <PrimaryNavCta
             isAdminAuthenticated={isAdminAuthenticated}
             onBook={() => openModal("appointment",undefined,undefined,"navigation")}
-            className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition-colors sm:inline-flex"
+            className="hidden min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition-colors sm:inline-flex"
           />
-          <EmergencyButton compact className="hidden shrink-0 md:inline-flex" />
+          <EmergencyButton compact className="!hidden shrink-0 md:!inline-flex" />
           <button
             type="button"
             ref={toggle}
@@ -499,15 +499,15 @@ export default function Navbar({ showIvf, showCampaign }: { showIvf: boolean; sh
                 <FileText size={16} className="text-teal-700" /> Lab Reports
               </Link>
             </nav>
-            <div className="grid grid-cols-2 gap-2 border-t border-slate-200 bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <div className="grid max-h-[60dvh] grid-cols-1 gap-2 overflow-y-auto min-[360px]:grid-cols-2 border-t border-slate-200 bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
               <PrimaryNavCta
                 isAdminAuthenticated={isAdminAuthenticated}
                 onBook={openAppointment}
                 onNavigate={closeMenu}
-                className="inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-xs font-bold transition-colors"
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold transition-colors"
               />
               <EmergencyButton compact className="w-full" onOpen={closeMenu} />
-              <a href={`tel:${HOSPITAL_CONFIG.emergencyPhone}`} className="col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 text-xs font-bold text-red-700 transition hover:bg-red-100">
+              <a href={`tel:${HOSPITAL_CONFIG.emergencyPhone}`} className="col-span-full inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 text-xs font-bold text-red-700 transition hover:bg-red-100">
                 <Phone size={15} aria-hidden="true" /> Call Emergency
               </a>
             </div>

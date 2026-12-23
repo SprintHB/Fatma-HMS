@@ -21,11 +21,11 @@ export default function HeroSection() {
     <section className="relative overflow-hidden bg-slate-50 hero-space">
       <div className="section-wrap">
         <div className="grid items-center gap-5 lg:grid-cols-[1.02fr_.98fr] lg:gap-12">
-          <div className="relative z-10 min-w-0">
+          <div className="relative z-10 min-w-0 pr-14 sm:pr-20 lg:pr-0">
             <div style={{ animationDelay: "0ms" }} className="motion-safe:animate-fadeIn mb-4 inline-flex items-center gap-2 rounded-full border border-teal-100 bg-white px-3.5 py-2 text-xs font-bold tracking-wide text-brand-700 shadow-sm">
               <ShieldCheck className="shrink-0" size={16} aria-hidden="true" /> {HOSPITAL_CONFIG.accreditationHeadline}
             </div>
-            <h1 style={{ animationDelay: "80ms" }} className="motion-safe:animate-fadeIn font-display max-w-2xl text-[clamp(2rem,5vw,3.55rem)] font-extrabold leading-[1.08] tracking-[-.045em] text-slate-900 sm:text-[clamp(2.75rem,4.5vw,3.55rem)]">
+            <h1 style={{ animationDelay: "80ms" }} className="motion-safe:animate-fadeIn font-display max-w-2xl break-words text-[clamp(2rem,5vw,3.55rem)] font-extrabold leading-[1.08] tracking-[-.045em] text-slate-900 sm:text-[clamp(2.75rem,4.5vw,3.55rem)]">
               {homepage.heading}<span className="text-brand-700">{homepage.accent}</span>
             </h1>
             <p style={{ animationDelay: "160ms" }} className="motion-safe:animate-fadeIn mt-4 max-w-xl text-base leading-7 text-slate-600 sm:mt-6 sm:text-lg sm:leading-8">

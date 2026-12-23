@@ -243,7 +243,7 @@ export default function Footer({ showIvf, showCampaign, showPackages }: { showIv
       <div
         role="group"
         aria-label="Quick contact"
-        className="fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] right-[calc(env(safe-area-inset-right)+0.75rem)] z-40 flex flex-col items-end gap-2 sm:bottom-[calc(env(safe-area-inset-bottom)+1.75rem)] sm:right-[calc(env(safe-area-inset-right)+1.75rem)]"
+        className="quick-contact fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] right-[calc(env(safe-area-inset-right)+1rem)] z-40 flex flex-col items-end gap-3 sm:bottom-[calc(env(safe-area-inset-bottom)+1.75rem)] sm:right-[calc(env(safe-area-inset-right)+1.75rem)]"
       >
         <EmergencyButton compact circle />
         {whatsappUrl && <a
@@ -251,7 +251,7 @@ export default function Footer({ showIvf, showCampaign, showPackages }: { showIv
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Chat with Fatma Hospital on WhatsApp"
-          className="group relative flex h-12 w-12 items-center justify-center rounded-full bg-teal-700 text-white shadow-lg transition hover:bg-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+          className="group relative flex items-center justify-center rounded-full bg-teal-700 text-white shadow-lg transition hover:bg-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
         >
           <span className="pointer-events-none absolute right-14 whitespace-nowrap rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white opacity-0 shadow-md transition group-hover:opacity-100 group-focus-visible:opacity-100">WhatsApp helpdesk</span>
           <MessageCircle size={21} aria-hidden="true" />
@@ -259,7 +259,7 @@ export default function Footer({ showIvf, showCampaign, showPackages }: { showIv
         {HOSPITAL_CONFIG.phone && <a
           href={`tel:${HOSPITAL_CONFIG.phone}`}
           aria-label="Call Fatma Hospital"
-          className="group relative hidden h-12 w-12 items-center justify-center rounded-full bg-slate-900 text-white shadow-lg transition hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 md:flex"
+          className="group relative flex items-center justify-center rounded-full bg-slate-900 text-white shadow-lg transition hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
         >
           <span className="pointer-events-none absolute right-14 whitespace-nowrap rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white opacity-0 shadow-md transition group-hover:opacity-100 group-focus-visible:opacity-100">Call hospital</span>
           <Phone size={20} aria-hidden="true" />
