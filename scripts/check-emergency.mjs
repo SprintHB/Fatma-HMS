@@ -46,7 +46,8 @@ export async function checkEmergencyPortal(origin, fixture) {
     browser = await createRequire(import.meta.url)("playwright-core").chromium.launch({
       executablePath: process.env.FH_BROWSER,
     });
-    const p = await browser.newPage({ viewport: { width: 1440, height: 920 } });
+    const context = await browser.newContext({ viewport: { width: 1440, height: 920 } });
+    const p = await context.newPage();
     p.setDefaultTimeout(25000);
     await p.route("**/*", (route) =>
       route
@@ -132,8 +133,10 @@ export async function checkEmergencyPortal(origin, fixture) {
       await p.setViewportSize({ width, height: 920 });
       assert(await d.evaluate((e) => e.scrollWidth <= e.clientWidth));
     }
-    const age = await d.locator("[name=age]").boundingBox();
-    const mobile = await d.locator("[name=phone]").boundingBox();
+    // Measure both fields in one animation frame during the modal entrance.
+    const [age, mobile] = await d.evaluate(dialog =>
+      ["age", "phone"].map(name => dialog.querySelector("[name=" + name + "]").getBoundingClientRect().toJSON()),
+    );
     assert.equal(age.y, mobile.y);
     assert(Math.abs(age.width / mobile.width - 3 / 7) < 0.01);
     await shot("form", d);
@@ -236,13 +239,30 @@ export async function checkEmergencyPortal(origin, fixture) {
         } else if (event === "heartbeat") send("phx_reply", { status: "ok", response: {} }, ref);
       });
     });
+    fixture.permissions.push("dashboard.view");
+    await context.addInitScript(() => {
+      window.sirens = 0;
+      const start = OscillatorNode.prototype.start;
+      OscillatorNode.prototype.start = function (...args) {
+        window.sirens++;
+        return start.apply(this, args);
+      };
+    });
+    await p.evaluate(id => localStorage.setItem("emergency-sound-" + id,
+      JSON.stringify({enabled:false, muted:true, volume:0, repeat:0})), fixture.staffId);
     await p.goto(origin + "/admin?tab=emergency", { waitUntil: "domcontentloaded" });
     await button("Review").first().waitFor();
     assert.equal(await button("Review").count(), 1);
     const admin = async (fields) => (await post(fields, true)).json();
     const list = await admin({ action: "list", search: reference, page: 0 });
     assert.equal(list.total, 1);
-    await button("Enable sound").click();
+    const activate = async page => {
+      await page.keyboard.press("Tab");
+      await page.getByText(/Emergency sound .* Enabled/).waitFor();
+      assert.equal(await page.getByRole("button", {name: /mute sound/i}).count(), 0);
+    };
+    await activate(p);
+    await p.waitForFunction(() => window.sirens === 1);
     await p.getByText("Realtime connected").waitFor();
     assert.equal(
       (await post({ ...sample, age: "45", name: "Second Fixture", key: crypto.randomUUID() })).status,
@@ -256,6 +276,80 @@ export async function checkEmergencyPortal(origin, fixture) {
       .first()
       .waitFor();
     await p.getByText(/New emergency request received/).waitFor({ state: "hidden" });
+    assert.equal(await p.evaluate(() => window.sirens), 2);
+    const nav = p.locator(".emergency-nav");
+    await button("Dashboard").click();
+    const hero = p.getByRole("link", { name: /Emergency Bookings/ });
+    await hero.waitFor();
+    assert.match(await hero.innerText(), /2/);
+    for (const width of [320, 375, 390, 768, 1024, 1280, 1440, 1920]) {
+      await p.setViewportSize({ width, height: 850 });
+      await p.waitForTimeout(250);
+      assert(await hero.evaluate(e => e.getBoundingClientRect().right <= innerWidth), "hero " + width);
+      assert(await nav.evaluate(e => e.scrollWidth <= e.clientWidth), "sidebar " + width);
+      assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "dashboard " + width);
+    }
+    const phases = await nav.evaluate(button => {
+      const animation = button.getAnimations()[0];
+      animation.pause();
+      const samples = [0, 990, 1000, 1990].map(ms => {
+        animation.currentTime = ms;
+        return [getComputedStyle(button).backgroundColor, getComputedStyle(button.querySelector("svg")).color];
+      });
+      animation.play();
+      return samples;
+    });
+    const on = ["rgb(220, 38, 38)", "rgb(255, 255, 255)"];
+    const off = ["rgb(15, 23, 42)", "rgb(220, 38, 38)"];
+    assert.deepEqual(phases, [on, on, off, off]);
+    await shot("welcome");
+    await button("Collapse sidebar").click();
+    await p.waitForTimeout(300);
+    assert.equal(await nav.evaluate(e => getComputedStyle(e).animationName), "emergency-switch");
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    assert.equal(await nav.evaluate(e => getComputedStyle(e).backgroundColor), "rgb(220, 38, 38)");
+    await p.emulateMedia({ reducedMotion: "no-preference" });
+    await button("Expand sidebar").click();
+    await hero.click();
+    await p.getByText(/Emergency sound .* Enabled/).click();
+    assert.equal(await p.getByLabel("Repeat notification").inputValue(), "30");
+    assert.equal(await p.getByRole("slider").inputValue(), "65");
+    fixture.failEmergency = true;
+    signal();
+    await p.getByText(/Emergency updates unavailable/).waitFor();
+    await p.getByLabel("Repeat notification").selectOption("15");
+    await p.getByRole("slider").fill("40");
+    await p.waitForFunction(() => window.sirens === 3);
+    fixture.failEmergency = false;
+    signal();
+    await p.getByText(/Emergency updates unavailable/).waitFor({ state: "hidden" });
+    assert.equal(await p.getByRole("slider").getAttribute("min"), "1");
+    assert.equal(await p.getByText("Play once").count(), 0);
+    assert.equal(await p.getByLabel("Sound enabled").count(), 0);
+    await p.getByLabel("Repeat notification").selectOption("60");
+    await button("Test Emergency Sound").click();
+    await p.waitForFunction(() => window.sirens === 4);
+    // A second tab has its own audio policy but shares this operator's preferences.
+    const other = await p.context().newPage();
+    await other.route("**/*", route => route.request().url().startsWith(origin + "/") ? route.continue() : route.abort());
+    await other.goto(origin + "/admin?tab=emergency", {waitUntil:"domcontentloaded"});
+    await other.getByText(/Emergency sound/).waitFor();
+    await activate(other);
+    await other.getByText(/Emergency sound .* Enabled/).click();
+    assert.equal(await other.getByRole("slider").inputValue(), "40");
+    assert.equal(await other.evaluate(() => window.sirens), 0);
+    await other.getByRole("slider").fill("55");
+    await p.getByText("Volume 55%").waitFor();
+    await other.close();
+    await p.bringToFront();
+    // Replace one pending request between reads. The total stays at two.
+    const remaining = (await admin({ action: "list", status: "new", page: 0 })).items.find(item => item.reference_number !== reference);
+    const prior = (await admin({action: "review", id: remaining.id})).record;
+    await admin({action:"change", operation:"acknowledged", id:prior.id, revision:prior.revision});
+    assert.equal((await post({ ...sample, name:"Third Fixture", key:crypto.randomUUID() })).status, 201);
+    // No signal here. The existing polling fallback must detect the newer arrival.
+    await p.waitForFunction(() => window.sirens === 5, null, {timeout:22000});
+    assert.match(await nav.getAttribute("aria-label"), /2 unacknowledged/);
     await shot("dashboard");
     await disconnect();
     await p.getByText(/polling every/).waitFor();
@@ -286,6 +380,13 @@ export async function checkEmergencyPortal(origin, fixture) {
     await review.locator("textarea").fill("Fixture complete");
     await button("Resolve Request", review).click();
     await review.getByText("Resolved", { exact: true }).waitFor();
+    await p.locator('.emergency-nav[aria-label*="1 unacknowledged"]').waitFor();
+    const second = (await admin({ action: "list", status: "new", page: 0 })).items[0];
+    const record = (await admin({action:"review", id:second.id})).record;
+    await admin({action:"change", operation:"acknowledged", id:second.id, revision:record.revision});
+    signal();
+    await p.locator('.emergency-nav[data-pending="false"]').waitFor();
+    assert.equal(await nav.evaluate(e => getComputedStyle(e).animationName), "none");
     await p.context().clearCookies();
     await button("Reload details", review).click();
     await p.getByText(/Emergency access ended/).waitFor();

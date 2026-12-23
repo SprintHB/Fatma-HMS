@@ -479,7 +479,8 @@ export default function AdminWorkspace({
   const displayStaffName = staffName || "Fatma Hospital Staff";
   const displayRoleName = roleName || "Staff";
   const [counts, setCounts] = useState<Record<string, number>>({});
-  const [emergencyCount,setEmergencyCount] = useState(0);
+  const [pendingEmergencies, setEmergencyCount] = useState(0);
+  const emergencyCount = permissions.includes("emergency.view") && !signingOut ? pendingEmergencies : 0;
   const [labCounts, setLabCounts] = useState<Record<string, number>>({});
   useEffect(() => {
     let active = true;
@@ -674,6 +675,26 @@ export default function AdminWorkspace({
                 </div>
               );
             }
+            if (id === "emergency") {
+              return (
+                <button key={id} type="button" onClick={() => navigate(id)}
+                  aria-current={tab === id ? "page" : undefined}
+                  aria-label={emergencyCount ? label + ", " + emergencyCount + " unacknowledged" : label}
+                  title={sidebarCollapsed ? label : undefined}
+                  data-pending={emergencyCount > 0}
+                  className={"emergency-nav relative flex min-h-11 w-full items-center gap-1.5 rounded-xl border-2 border-[#DC2626] px-2 py-2 text-left text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white " +
+                    (sidebarCollapsed ? "md:justify-center md:px-0" : "")}>
+                  <Siren size={18} className="shrink-0" aria-hidden />
+                  <span className={sidebarCollapsed ? "md:sr-only" : ""}>{label}</span>
+                  {emergencyCount > 0 && (
+                    <span className={"rounded-full bg-white px-1.5 text-center text-xs font-bold leading-5 text-red-600 " +
+                      (sidebarCollapsed ? "ml-auto md:absolute md:-right-2 md:-top-1" : "ml-auto")}>
+                      {emergencyCount > 99 ? "99+" : emergencyCount}
+                    </span>
+                  )}
+                </button>
+              );
+            }
             return (
               <button
                 key={id}
@@ -682,16 +703,12 @@ export default function AdminWorkspace({
                 onClick={() => navigate(id)}
                 className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-colors ${
                   tab === id
-                    ? id === "emergency" ? "bg-red-700 text-white shadow-sm" : "bg-[#0F766E] text-white shadow-sm"
+                    ? "bg-[#0F766E] text-white shadow-sm"
                     : "text-slate-300 hover:bg-white/10 hover:text-white"
                 } ${sidebarCollapsed ? "md:justify-center md:px-2" : ""}`}
               >
-                <Icon size={18} className={id==="emergency" && tab!==id ? "shrink-0 text-red-400":"shrink-0"} aria-hidden="true" />
+                <Icon size={18} className="shrink-0" aria-hidden="true" />
                 {!sidebarCollapsed && <span className="truncate">{label}</span>}
-                {id === "emergency" && !sidebarCollapsed && !permissions.includes("emergency.view") && (
-                  <span className="ml-auto text-xs">Setup</span>
-                )}
-                {id==="emergency" && emergencyCount>0 && <span className="rounded-full bg-red-600 px-2 py-0.5 text-xs text-white" aria-label={emergencyCount+" unacknowledged"}>{emergencyCount}</span>}
               </button>
             );
           })}
@@ -727,11 +744,12 @@ export default function AdminWorkspace({
             <div className="flex min-w-0 items-center gap-2.5">
               <button
                 type="button"
-                aria-label="Open navigation menu"
-                className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 md:hidden"
+                aria-label={emergencyCount ? "Open navigation menu, " + emergencyCount + " unacknowledged emergencies" : "Open navigation menu"}
+                className="relative rounded-lg p-2 text-slate-600 hover:bg-slate-100 md:hidden"
                 onClick={() => setOpen(true)}
               >
                 <Menu size={20} />
+                {emergencyCount > 0 && <span className="absolute -right-1 -top-1 rounded-full bg-red-600 px-1.5 text-xs font-bold text-white">{emergencyCount > 99 ? "99+" : emergencyCount}</span>}
               </button>
               <button
                 type="button"
@@ -977,6 +995,7 @@ export default function AdminWorkspace({
 
           {tab === "dashboard" && (
             <Dashboard
+              emergencyCount={emergencyCount}
               bookings={bookings}
               stats={stats}
               bookingCounts={counts}
@@ -1115,6 +1134,7 @@ export default function AdminWorkspace({
 }
 
 function Dashboard({
+  emergencyCount,
   bookingCounts,
   labCounts,
   bookings,
@@ -1126,6 +1146,7 @@ function Dashboard({
   refreshVersion,
   onNavigate,
 }: {
+  emergencyCount: number;
   bookingCounts: Record<string,number>;
   labCounts: Record<string,number>;
   bookings: PatientBooking[];
@@ -1193,7 +1214,17 @@ function Dashboard({
               Here is the latest pulse across Fatma Hospital website operations.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-2.5 [&>a]:min-h-11">
+            {permissions.includes("emergency.view") && (
+              <Link href="?tab=emergency" onClick={(event) => {
+                event.preventDefault();
+                onNavigate("emergency");
+              }} className="inline-flex max-w-full items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 focus-visible:outline focus-visible:outline-2">
+                <Siren size={18} aria-hidden className="shrink-0" />
+                Emergency Bookings
+                {emergencyCount > 0 && <span className="rounded-full bg-white px-1.5 text-xs font-bold leading-5 text-red-600">{emergencyCount}</span>}
+              </Link>
+            )}
             {canSeeTab("bookings", permissions) && (
               <Link
                 href="?tab=bookings"

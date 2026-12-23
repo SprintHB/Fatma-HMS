@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useEmergencySound } from "./useEmergencySound";
 import { Bell, Phone, Siren } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { emergencyStatuses, type EmergencyStatus } from "@/lib/emergency";
@@ -102,58 +103,9 @@ export default function EmergencyDesk({ active, permissions, user, onCount, show
   const [live, setLive] = useState(false);
   const [toast, notify] = useState(false);
   const [revoked, stop] = useState(false);
-  const [sound, enable] = useState(false);
-  const [blocked, warn] = useState(false);
-  const audio = useRef<AudioContext | null>(null);
-  const pref = "emergency-sound-" + user;
-  const ping = useCallback(() => {
-    try {
-      const context = (audio.current ??= new AudioContext());
-      if (context.state !== "running") {
-        warn(true);
-        return;
-      }
-      const oscillator = context.createOscillator(),
-        volume = context.createGain();
-      volume.gain.setValueAtTime(0.09, context.currentTime);
-      volume.gain.exponentialRampToValueAtTime(0.001, context.currentTime + 0.35);
-      oscillator.frequency.value = 760;
-      oscillator.connect(volume).connect(context.destination);
-      oscillator.start();
-      oscillator.stop(context.currentTime + 0.36);
-    } catch {
-      warn(true);
-    }
-  }, []);
-  const audible = useRef(false);
-  async function toggle() {
-    const value = !sound || blocked;
-    enable(value);
-    audible.current = value;
-    warn(false);
-    try {
-      localStorage.setItem(pref, String(value));
-    } catch {}
-    if (value)
-      try {
-        const ctx = (audio.current ??= new AudioContext());
-        await ctx.resume();
-        ping();
-      } catch {
-        warn(true);
-      }
-  }
-  useEffect(() => {
-    try {
-      audible.current = localStorage.getItem(pref) === "true";
-      enable(audible.current);
-      warn(audible.current);
-    } catch {}
-    return () => {
-      void audio.current?.close();
-      audio.current = null;
-    };
-  }, [pref]);
+  const [arrival, setArrival] = useState<string | null>(null);
+  const { prefs, update, unlock, ready } = useEmergencySound(user, arrival, revoked);
+  const soundStatus = ready ? "Enabled" : "Browser activation required";
   const revoke = useCallback(() => {
     stop(true);
     onCount(0);
@@ -165,6 +117,7 @@ export default function EmergencyDesk({ active, permissions, user, onCount, show
     let disposed = false,
       loading = false,
       queued = false,
+      version = -1,
       latest: string | null | undefined;
     let timer: ReturnType<typeof setTimeout>;
     let unsubscribe = () => {};
@@ -177,15 +130,20 @@ export default function EmergencyDesk({ active, permissions, user, onCount, show
       loading = true;
       try {
         const data = await request<Summary>("summary");
-        if (disposed) return;
+        if (disposed || data.version < version) return;
+        version = data.version;
         if (latest !== undefined && data.latest && (!latest || data.latest > latest)) {
           notify(true);
           clearTimeout(timer);
           timer = setTimeout(() => notify(false), 6500);
-          if (audible.current) ping();
         }
         if (data.latest && (!latest || data.latest > latest)) latest = data.latest;
         else if (latest === undefined) latest = null;
+        if (!data.fresh) {
+          notify(false);
+          clearTimeout(timer);
+        }
+        setArrival(data.fresh ? latest : null);
         setSummary(data);
         onCount(data.fresh);
         setOffline(false);
@@ -205,6 +163,8 @@ export default function EmergencyDesk({ active, permissions, user, onCount, show
     refresh.current = sync;
     void sync();
     const interval = setInterval(sync, 15000);
+    const visible = () => { if (!document.hidden) void sync(); };
+    document.addEventListener("visibilitychange", visible);
     window.addEventListener("focus", sync);
     window.addEventListener("online", sync);
     try {
@@ -232,11 +192,12 @@ export default function EmergencyDesk({ active, permissions, user, onCount, show
       disposed = true;
       clearInterval(interval);
       clearTimeout(timer);
+      document.removeEventListener("visibilitychange", visible);
       window.removeEventListener("focus", sync);
       window.removeEventListener("online", sync);
       unsubscribe();
     };
-  }, [onCount, ping, revoke, revoked, user]);
+  }, [onCount, revoke, revoked, user]);
   if (revoked)
     return <p role="alert">Emergency access ended. Sign in again or contact your administrator.</p>;
   const overdue = summary?.minutes && summary.oldest && elapsed(summary.oldest) >= summary.minutes;
@@ -260,6 +221,11 @@ export default function EmergencyDesk({ active, permissions, user, onCount, show
           {summary.fresh} unacknowledged · Oldest {elapsed(summary.oldest!)} min · Review Emergency Bookings
         </button>
       )}
+      {!ready && (active || !!summary?.fresh) && (
+        <button type="button" className={control + " mb-3 inline-flex items-center gap-2"} onClick={() => void unlock()}>
+          <Bell size={16} aria-hidden /> Allow emergency sound in this tab
+        </button>
+      )}
       {offline && (
         <p role="alert" className="mb-4 text-red-800">
           Emergency updates unavailable. Counts may be stale. Retrying automatically.
@@ -275,12 +241,25 @@ export default function EmergencyDesk({ active, permissions, user, onCount, show
                 {live ? "Realtime connected" : "Realtime unavailable · polling every 15 seconds"}
               </p>
             </div>
-            <button type="button" className={control + " inline-flex items-center gap-2"} onClick={toggle}>
-              <Bell size={16} />
-              {sound && !blocked ? "Mute alerts" : "Enable sound"}
-            </button>
           </div>
-          {blocked && <p role="status">Sound needs browser permission. Enable sound to test it.</p>}
+          <details className="rounded-xl border bg-white p-4">
+            <summary className="cursor-pointer font-semibold">Emergency sound &middot; {soundStatus}</summary>
+            <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
+              <label className="grid gap-1">Volume {prefs.volume}%
+                <input type="range" min="1" max="100" value={prefs.volume}
+                  onChange={e => update({ volume: Number(e.target.value) })} />
+              </label>
+              <label className="grid gap-1">Repeat notification
+                <select className={control} value={prefs.repeat} onChange={e => update({ repeat: Number(e.target.value) })}>
+                  {[15, 30, 60].map(seconds => <option key={seconds} value={seconds}>
+                    Every {seconds} seconds
+                  </option>)}
+                </select>
+              </label>
+              <button type="button" className={control}
+                onClick={() => void unlock(true)}>Test Emergency Sound</button>
+            </div>
+          </details>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {["New Requests", "Acknowledged", "In Progress", "Resolved"].map((name, i) => (
               <div

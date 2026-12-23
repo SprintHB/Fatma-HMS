@@ -1,5 +1,16 @@
 # Fatma Hospital Project Memory
 
+## Emergency audio on by default · 23 December 2026
+
+- Removed mute, disable, play once and zero volume. Old preferences that silenced alerts are ignored. Authorized staff get automatic activation with a browser gesture fallback. The siren repeats every 30 seconds by default (15/30/60 available) until all pending requests are acknowledged, including during temporary summary failures. Logout and permission denial stop audio.
+- Typecheck, targeted ESLint and the isolated FH_EMERGENCY Edge portal suite passed, including the fixture production build, legacy settings, repeat during outage, cross-tab coordination, acknowledgement, logout and CMS. The form regression now measures both fields in the same frame. Local check:dev still fails the leadership heading assertion. No live requests, live Realtime, physical speaker or team preview checks. Device volume and browser restrictions still apply. Hospital review of alert levels and timing remains pending.
+
+## Staff emergency alerts · 23 December 2026
+
+- AdminWorkspace sidebar, mobile menu and welcome action share the existing authorized EmergencyDesk summary. Pending requests switch the entire bordered sidebar item between red and navy at one-second intervals. Reduced motion uses solid red. Existing counter-only subscription and 15-second polling retained. No schema, permissions, public intake or CMS changes.
+- Enable Emergency Sound in the desk to unlock this tab. A 2.4-second Web Audio siren repeats every 30 seconds by default. Per-user browser settings support mute, volume, testing, play once and 15/30/60-second repeats. Browser locks and shared storage coordinate playback. Review sound levels and reminder policy with hospital staff before operational use.
+- Typecheck, lint, production build and FH_EMERGENCY=1 portal suite with Edge passed. Disposable database and simulated Realtime tested duplicate events, unchanged totals, polling, reconnect, shared tab preferences, oscillator starts, reminders, acknowledgement, logout and responsive layouts at 320/375/390/768/1024/1280/1440/1920. CMS checks passed despite legacy team_group warnings. No live submissions, live Realtime, physical speaker or team preview verification. Build warned private services need SUPABASE_DB_URL. Local check:dev still fails the existing leadership heading assertion.
+
 ## Responsive emergency controls · 23 December 2026
 
 - Navbar and hero share solid red, white bold text and focus styling. Responsive CTA spacing, 44px header actions, narrow drawer stacking and reserved space for mobile hero copy. Quick contact uses 48px circles below 1024px and 54px above, with emergency, WhatsApp and phone in order. Emergency shadow breathes over 2.6 seconds and stays static with reduced motion. Modal dialogs hide floating actions.

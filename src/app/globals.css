@@ -433,3 +433,28 @@ body:has([aria-modal="true"]) .quick-contact {
 @media (min-width: 86rem) {
   .centre-track { --visible: 6; }
 }
+
+.emergency-nav {
+  background-color: #0f172a;
+  --siren-color: #dc2626;
+}
+
+.emergency-nav svg {
+  color: var(--siren-color);
+}
+
+.emergency-nav[data-pending="true"] {
+  background-color: #dc2626;
+  --siren-color: white;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .emergency-nav[data-pending="true"] {
+    animation: emergency-switch 2s steps(1, end) infinite;
+  }
+}
+
+@keyframes emergency-switch {
+  0%, 100% { background-color: #dc2626; --siren-color: white; }
+  50% { background-color: #0f172a; --siren-color: #dc2626; }
+}
