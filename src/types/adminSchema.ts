@@ -189,8 +189,12 @@ export interface CareerOpening {
   location: string;
   summary: string;
   responsibilities: string[];
-  status: "draft" | "open" | "closed";
+  status: "draft" | "open" | "closed" | "archived";
+  eligibility: string;
+  application_start_date: string | null;
   application_deadline: Timestamp | null;
+  application_url: string | null;
+  show_in_ticker: boolean;
   created_by_staff_id: string | null;
   published_at: Timestamp | null;
   created_at: Timestamp;
@@ -228,7 +232,49 @@ export interface HospitalEvent {
   starts_at: Timestamp;
   ends_at: Timestamp;
   is_featured: boolean;
+  show_in_ticker: boolean;
+  is_pinned: boolean;
+  cta_label: string;
+  cta_url: string;
   status: "draft" | "published" | "completed" | "archived";
+  created_by_staff_id: string | null;
+  published_at: Timestamp | null;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export type AnnouncementSectionGroup = "updates" | "events";
+
+export type AnnouncementCategorySlug =
+  | "public_notices"
+  | "important_alerts"
+  | "doctor_availability"
+  | "hospital_updates"
+  | "health_packages"
+  | "government_schemes"
+  | "events"
+  | "health_camps"
+  | "awards_recognition";
+
+export interface HospitalAnnouncement {
+  id: string;
+  slug: string;
+  title: string;
+  section_group: AnnouncementSectionGroup;
+  category: AnnouncementCategorySlug | string;
+  summary: string;
+  body: string;
+  image_url: string | null;
+  attachment_url: string | null;
+  venue: string | null;
+  cta_label: string;
+  cta_url: string;
+  is_pinned: boolean;
+  show_in_ticker: boolean;
+  priority: number;
+  status: "draft" | "scheduled" | "published" | "archived";
+  starts_at: Timestamp | null;
+  ends_at: Timestamp | null;
   created_by_staff_id: string | null;
   published_at: Timestamp | null;
   created_at: Timestamp;

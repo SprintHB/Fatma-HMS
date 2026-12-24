@@ -84,7 +84,11 @@ function baseline(data: Content) {
     summary: c.summary,
     responsibilities: c.responsibilities,
     status: "open",
+    eligibility: "",
+    application_start_date: null,
     application_deadline: null,
+    application_url: null,
+    show_in_ticker: true,
     published_at: null,
     created_by_staff_id: null,
   }));

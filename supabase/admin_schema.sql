@@ -158,8 +158,12 @@ create table if not exists public.career_openings (
   location text not null,
   summary text not null,
   responsibilities jsonb not null default '[]'::jsonb,
-  status text not null check (status in ('draft','open','closed')),
+  status text not null check (status in ('draft','open','closed','archived')),
+  eligibility text not null default '',
+  application_start_date date,
   application_deadline timestamptz,
+  application_url text,
+  show_in_ticker boolean not null default true,
   created_by_staff_id uuid references public.staff_users(id),
   published_at timestamptz,
   created_at timestamptz not null default now(),
@@ -197,7 +201,39 @@ create table if not exists public.events (
   starts_at timestamptz not null,
   ends_at timestamptz not null,
   is_featured boolean not null default false,
+  show_in_ticker boolean not null default true,
+  is_pinned boolean not null default false,
+  cta_label text not null default '',
+  cta_url text not null default '',
   status text not null check (status in ('draft','published','completed','archived')),
+  created_by_staff_id uuid references public.staff_users(id),
+  published_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.announcements (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null unique,
+  title text not null,
+  section_group text not null default 'updates' check (section_group in ('updates','events')),
+  category text not null default 'hospital_updates' check (category in (
+    'public_notices','important_alerts','doctor_availability','hospital_updates','health_packages','government_schemes',
+    'events','health_camps','awards_recognition'
+  )),
+  summary text not null default '',
+  body text not null default '',
+  image_url text,
+  attachment_url text,
+  venue text,
+  cta_label text not null default '',
+  cta_url text not null default '',
+  is_pinned boolean not null default false,
+  show_in_ticker boolean not null default true,
+  priority integer not null default 0,
+  status text not null default 'draft' check (status in ('draft','scheduled','published','archived')),
+  starts_at timestamptz,
+  ends_at timestamptz,
   created_by_staff_id uuid references public.staff_users(id),
   published_at timestamptz,
   created_at timestamptz not null default now(),
@@ -232,6 +268,8 @@ create index if not exists idx_partner_enquiry_status on public.partner_enquirie
 create index if not exists idx_partner_enquiry_created on public.partner_enquiries(created_at desc);
 create index if not exists idx_activity_created on public.activity_logs(created_at desc);
 create index if not exists idx_career_status on public.career_openings(status);
+create index if not exists idx_announcements_status on public.announcements(status);
+create index if not exists idx_announcements_section_group on public.announcements(section_group);
 create index if not exists idx_events_status on public.events(status);
 create index if not exists idx_blogs_status on public.blogs(status);
 create index if not exists idx_blogs_slug on public.blogs(slug);
@@ -260,6 +298,8 @@ drop trigger if exists set_applications_updated_at on public.career_applications
 create trigger set_applications_updated_at before update on public.career_applications for each row execute function public.set_updated_at();
 drop trigger if exists set_events_updated_at on public.events;
 create trigger set_events_updated_at before update on public.events for each row execute function public.set_updated_at();
+drop trigger if exists set_announcements_updated_at on public.announcements;
+create trigger set_announcements_updated_at before update on public.announcements for each row execute function public.set_updated_at();
 drop trigger if exists set_blogs_updated_at on public.blogs;
 create trigger set_blogs_updated_at before update on public.blogs for each row execute function public.set_updated_at();
 
@@ -311,6 +351,7 @@ grant all privileges on table
   public.partner_enquiries,
   public.career_openings,
   public.career_applications,
+  public.announcements,
   public.events,
   public.blogs,
   public.v_admin_dashboard_stats
@@ -329,6 +370,7 @@ revoke all on
   public.partner_enquiries,
   public.career_openings,
   public.career_applications,
+  public.announcements,
   public.events,
   public.blogs,
   public.v_admin_dashboard_stats
@@ -347,5 +389,6 @@ alter table public.partner_enquiries enable row level security;
 alter table public.career_openings enable row level security;
 alter table public.career_applications enable row level security;
 alter table public.events enable row level security;
+alter table public.announcements enable row level security;
 alter table public.blogs enable row level security;
 
