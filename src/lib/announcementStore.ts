@@ -1,37 +1,47 @@
 import "server-only";
 import { cache } from "react";
 import { headers } from "next/headers";
-import { rows, publicOnly, postgres } from "./database";
-import { legacyReview, localReview } from "./localReview";
 import {
   achievementPath,
   active,
+  awardCategory,
+  awardDefaults,
   blank,
   instant,
   isAchievement,
   type Announcement,
 } from "./announcements";
+import { getPublicAnnouncementsFeed } from "./publicAnnouncements";
+import { fertivisionDraft } from "./fertivisionDraft";
 
-export async function latestAnnouncements() {
-  const records = publicOnly ? [] : await rows<{ id: number; content: string }>(
-    "SELECT id,content FROM hms.revisions WHERE id IN (SELECT MAX(id) FROM hms.revisions WHERE section LIKE 'announcement:%' GROUP BY section) ORDER BY id DESC",
-  );
-  const items = records.map(({ id, content }): Announcement => ({
-    ...JSON.parse(content),
-    revision: id,
-  }));
-  if (localReview) {
-    const { fertivisionDraft } = await import("./fertivisionDraft");
-    if (
-      !items.some(
-        (a) =>
-          a.id === fertivisionDraft.id ||
-          a.award?.slug === fertivisionDraft.award.slug,
-      )
-    )
-      items.push(fertivisionDraft);
-  }
-  return items;
+export async function latestAnnouncements(): Promise<Announcement[]> {
+  const feed = await getPublicAnnouncementsFeed();
+  return feed
+    .filter((item) => item.source !== "career")
+    .map((item) => ({
+      ...blank,
+      id: item.id,
+      title: item.title,
+      summary: item.summary,
+      description: item.body,
+      category: item.categoryLabel,
+      priority: item.isUrgent ? "Urgent" : item.priority === 1 ? "Important" : "Normal",
+      homepage: item.showInTicker,
+      pinned: item.isPinned,
+      status: "published" as const,
+      attachment: item.attachmentUrl || "",
+      label: item.ctaLabel || "",
+      href: item.ctaUrl || item.href,
+      award:
+        item.award ??
+        (item.categorySlug === "awards_recognition"
+          ? {
+              ...awardDefaults,
+              slug: item.slug,
+              approved: true,
+            }
+          : undefined),
+    }));
 }
 
 export const publicAnnouncements = cache(async (samples = false) => {
@@ -48,8 +58,7 @@ export const publicAnnouncements = cache(async (samples = false) => {
           category,
           title: "Local sample · " + category,
           summary: "Example summary for layout review.",
-          description:
-            "For visual testing only. This is not a hospital notice.",
+          description: "For visual testing only. This is not a hospital notice.",
           homepage: true,
           status: "published",
           start: "2026-01-01T00:00",
@@ -61,45 +70,73 @@ export const publicAnnouncements = cache(async (samples = false) => {
       );
   }
   try {
-    const items = await latestAnnouncements();
-    if (legacyReview || postgres) {
-      const { eventAnnouncements, reviewItems } = await import("./reviewContent");
-      const { supabaseAdmin } = await import("./supabase/admin");
-      const now = new Date().toISOString();
-      const events = legacyReview ? await reviewItems("events") :
-        (await supabaseAdmin.from("events")
-          .select("id,title,summary,description,starts_at,ends_at,status,is_featured,updated_at")
-          .eq("status","published").lte("starts_at",now).gt("ends_at",now)).data ?? [];
-      items.push(...eventAnnouncements(events));
+    const feed = await getPublicAnnouncementsFeed();
+    const mapped = await latestAnnouncements();
+    const hasFertivision = feed.some((item) => item.slug === fertivisionDraft.award.slug);
+    if (hasFertivision && !mapped.some((item) => item.award?.slug === fertivisionDraft.award.slug)) {
+      mapped.push(fertivisionDraft);
     }
-    const now = Date.now();
-    const visible = active(items, now);
-    if (localReview) {
-      visible.push(
-        ...items.filter(
-          (a) =>
-            isAchievement(a) &&
-            a.status === "draft" &&
-            a.award.review &&
-            instant(a.start) <= now &&
-            (!a.expiry || instant(a.expiry) > now),
-        ),
-      );
-    }
-    return visible;
+    return mapped;
   } catch {
     console.error("Announcements unavailable.");
     return [];
   }
 });
 
-export const achievements = cache(async () =>
-  (await publicAnnouncements()).filter(isAchievement),
-);
-export async function doctorAwards() {
-  return (await achievements()).map(({ award }) => ({
-    doctorId: award.doctorId,
-    name: award.name,
-    href: achievementPath(award),
+export const achievements = cache(async () => {
+  const feed = await getPublicAnnouncementsFeed();
+  const awardItems = feed.filter(
+    (item) => item.categorySlug === "awards_recognition" || item.award,
+  );
+  if (awardItems.some((item) => item.source === "award_fallback")) {
+    const others = awardItems
+      .filter((item) => item.source !== "award_fallback")
+      .map((item) => ({
+        ...blank,
+        id: item.id,
+        title: item.title,
+        summary: item.summary,
+        description: item.body,
+        category: awardCategory,
+        status: "published" as const,
+        start: item.startsAt ? new Date(item.startsAt).toISOString().slice(0, 16) : fertivisionDraft.start,
+        expiry: "",
+        award: {
+          ...awardDefaults,
+          slug: item.slug,
+          approved: true,
+        },
+      }));
+    return [fertivisionDraft, ...others];
+  }
+  return awardItems.map((item) => ({
+    ...blank,
+    id: item.id,
+    title: item.title,
+    summary: item.summary,
+    description: item.body,
+    category: awardCategory,
+    status: "published" as const,
+    award: item.award ?? {
+      ...awardDefaults,
+      slug: item.slug,
+      approved: true,
+    },
   }));
+});
+
+export async function doctorAwards() {
+  const now = Date.now();
+  return (await achievements())
+    .filter(
+      (a) =>
+        isAchievement(a) &&
+        Boolean(a.award.doctorId) &&
+        (!a.start || !Number.isFinite(instant(a.start)) || instant(a.start) <= now),
+    )
+    .map(({ award }) => ({
+      doctorId: award.doctorId,
+      name: award.name,
+      href: achievementPath(award),
+    }));
 }

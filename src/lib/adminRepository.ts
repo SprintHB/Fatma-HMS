@@ -6,6 +6,7 @@ import {mobile,slots,today,validDate} from "./requests";
 import {currentCatalog,eligible} from "./requestIntake";
 import { randomBytes, randomUUID } from "node:crypto";
 import { resolveBlogCover } from "@/data/hospitalData";
+import { sanitizePublicUrl, slugifyText, toIstYmd } from "./announcements";
 
 import { requireAnyStaffPermission, requireStaffPermission } from "./adminAuth";
 import { supabaseAdmin } from "./supabase/admin";
@@ -46,7 +47,11 @@ function escapeSearch(value: string) {
 }
 
 async function activity(actorId: string, moduleName: string, action: string, table: TableName, id: string, metadata: Record<string, unknown> = {}) {
-  if (table === "career_openings") revalidatePath("/careers");
+  if (table === "career_openings") {
+    revalidatePath("/careers");
+    revalidatePath("/announcements");
+    revalidatePath("/");
+  }
   if (table === "blogs") {
     revalidatePath("/blogs");
     revalidatePath("/blogs/[slug]", "page");
@@ -54,7 +59,9 @@ async function activity(actorId: string, moduleName: string, action: string, tab
   }
   if (table === "events") {
     revalidatePath("/announcements");
+    revalidatePath("/announcements/[slug]", "page");
     revalidatePath("/");
+    revalidatePath("/sitemap.xml");
   }
   assertResult(await supabaseAdmin.from("activity_logs").insert({
     actor_id: actorId,
@@ -801,10 +808,10 @@ export async function listCareerOpenings(filters: { status?: string; search?: st
       (!filters.search || (item.title+" "+item.slug).toLowerCase().includes(filters.search.toLowerCase())));
     return {items:matches.slice(from,to+1),total:matches.length,page,pageSize};
   }
-  let query=supabaseAdmin.from("career_openings").select("id,slug,title,category,department_name,qualification,experience_range,shift_type,location,summary,responsibilities,status,application_deadline,created_by_staff_id,published_at,created_at,updated_at",{count:"exact"});
+  let query=supabaseAdmin.from("career_openings").select("id,slug,title,category,department_name,qualification,experience_range,shift_type,location,summary,responsibilities,status,eligibility,application_start_date,application_deadline,application_url,show_in_ticker,created_by_staff_id,published_at,created_at,updated_at",{count:"exact"});
   if(filters.status)query=query.eq("status",filters.status);
   const term=filters.search&&escapeSearch(filters.search);
-  if(term)query=query.or(`title.ilike.%${term}%,slug.ilike.%${term}%`);
+  if(term)query=query.or(`title.ilike.%${term}%,slug.ilike.%${term}%,department_name.ilike.%${term}%`);
   const result=await query.order("created_at",{ascending:false}).range(from,to);
   return {items:assertResult(result) as CareerOpening[],total:result.count??0,page,pageSize};
 }
@@ -812,11 +819,111 @@ export async function listCareerOpenings(filters: { status?: string; search?: st
 export async function upsertCareerOpening(input: Partial<CareerOpening>, actorId: string) {
   await requireStaffPermission("careers.manage");
   if(legacyReview) return (await saveReviewItem("careers",input,actorId)).id;
-  const result=assertResult(await supabaseAdmin.from("career_openings").upsert({
-    ...input,
-    created_by_staff_id: input.created_by_staff_id ?? actorId,
-    published_at: input.status === "open" ? input.published_at ?? new Date().toISOString() : input.published_at,
-  }).select("id,status").single()) as {id:string;status:string};
+
+  const existing = input.id
+    ? (await supabaseAdmin.from("career_openings").select("*").eq("id", input.id).maybeSingle()).data as CareerOpening | null
+    : null;
+
+  const title = (input.title ?? existing?.title ?? "").trim();
+  if (!title) throw new Error("Job title is required.");
+
+  let slug = slugifyText(String(input.slug ?? existing?.slug ?? title));
+  if (!slug) throw new Error("A valid URL slug is required.");
+
+  let id = (input.id ?? existing?.id ?? "").trim();
+  if (!id) {
+    let candidate = slug;
+    for (let i = 2; i < 20; i++) {
+      const taken = await supabaseAdmin
+        .from("career_openings")
+        .select("id")
+        .or(`id.eq.${candidate},slug.eq.${candidate}`)
+        .maybeSingle();
+      if (!taken.data) break;
+      candidate = `${slug}-${i}`;
+    }
+    id = candidate;
+    slug = candidate;
+  }
+
+  const rawUrl = input.application_url !== undefined ? input.application_url : existing?.application_url;
+  const trimmedUrl = typeof rawUrl === "string" ? rawUrl.trim() : "";
+  const application_url = trimmedUrl
+    ? sanitizePublicUrl(trimmedUrl, { allowRelative: false })
+    : null;
+  if (trimmedUrl && !application_url) {
+    throw new Error("Google Form / Apply URL must start with https:// or http://.");
+  }
+
+  const startDateRaw =
+    input.application_start_date !== undefined
+      ? input.application_start_date
+      : existing?.application_start_date;
+  const application_start_date = startDateRaw ? String(startDateRaw).trim().slice(0, 10) : null;
+  if (application_start_date && !/^\d{4}-\d{2}-\d{2}$/.test(application_start_date)) {
+    throw new Error("Invalid form opening date.");
+  }
+
+  const deadlineRaw =
+    input.application_deadline !== undefined
+      ? input.application_deadline
+      : existing?.application_deadline;
+  let application_deadline: string | null = null;
+  if (deadlineRaw && String(deadlineRaw).trim()) {
+    const str = String(deadlineRaw).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+      application_deadline = new Date(`${str}T23:59:59+05:30`).toISOString();
+    } else {
+      const parsed = Date.parse(str);
+      if (!Number.isFinite(parsed)) throw new Error("Invalid form closing date.");
+      application_deadline = new Date(parsed).toISOString();
+    }
+  }
+
+  if (application_start_date && application_deadline) {
+    const deadlineYmd = toIstYmd(application_deadline);
+    if (deadlineYmd && deadlineYmd < application_start_date) {
+      throw new Error("Closing date must be on or after the opening date.");
+    }
+  }
+
+  const responsibilitiesSource =
+    input.responsibilities !== undefined ? input.responsibilities : existing?.responsibilities ?? [];
+  const responsibilities = Array.isArray(responsibilitiesSource)
+    ? responsibilitiesSource.map((v) => String(v).trim()).filter(Boolean)
+    : [];
+
+  const nextStatus = (input.status ?? existing?.status ?? "draft") as CareerOpening["status"];
+
+  const record = {
+    id,
+    slug,
+    title,
+    category: (input.category ?? existing?.category ?? "Hospital Operations & TPA").trim(),
+    department_name: (input.department_name ?? existing?.department_name ?? "").trim(),
+    qualification: (input.qualification ?? existing?.qualification ?? "").trim(),
+    experience_range: (input.experience_range ?? existing?.experience_range ?? "").trim(),
+    shift_type: (input.shift_type ?? existing?.shift_type ?? "").trim(),
+    location: (input.location ?? existing?.location ?? "NH-31, Purnea, Bihar").trim(),
+    summary: (input.summary ?? existing?.summary ?? "").trim(),
+    responsibilities,
+    eligibility: (input.eligibility ?? existing?.eligibility ?? "").trim(),
+    application_start_date,
+    application_deadline,
+    application_url,
+    show_in_ticker:
+      input.show_in_ticker !== undefined
+        ? Boolean(input.show_in_ticker)
+        : existing?.show_in_ticker ?? true,
+    status: nextStatus,
+    created_by_staff_id: existing?.created_by_staff_id ?? input.created_by_staff_id ?? actorId,
+    published_at:
+      nextStatus === "open"
+        ? existing?.published_at ?? input.published_at ?? new Date().toISOString()
+        : existing?.published_at ?? input.published_at ?? null,
+  };
+
+  const result=assertResult(await supabaseAdmin.from("career_openings").upsert(record).select("id,status").single()) as {id:string;status:string};
   await activity(actorId,"Announcements",result.status==="open"?"career.published":"career.updated","career_openings",result.id);
   return result.id;
 }
@@ -874,7 +981,7 @@ export async function listEvents(filters:{status?:string;search?:string;page?:nu
       (!filters.search || (item.title+" "+item.slug).toLowerCase().includes(filters.search.toLowerCase())));
     return {items:matches.slice(from,to+1),total:matches.length,page,pageSize};
   }
-  let query=supabaseAdmin.from("events").select("id,slug,title,event_type,summary,description,banner_image_url,venue,starts_at,ends_at,is_featured,status,created_by_staff_id,published_at,created_at,updated_at",{count:"exact"});
+  let query=supabaseAdmin.from("events").select("id,slug,title,event_type,summary,description,banner_image_url,venue,starts_at,ends_at,is_featured,show_in_ticker,is_pinned,cta_label,cta_url,status,created_by_staff_id,published_at,created_at,updated_at",{count:"exact"});
   if(filters.status)query=query.eq("status",filters.status);
   const term=filters.search&&escapeSearch(filters.search);
   if(term)query=query.or(`title.ilike.%${term}%,slug.ilike.%${term}%`);
@@ -885,11 +992,78 @@ export async function listEvents(filters:{status?:string;search?:string;page?:nu
 export async function upsertEvent(input:Partial<HospitalEvent>,actorId:string) {
   await requireStaffPermission(input.status==="published"?"events.publish":"events.manage");
   if(legacyReview) return (await saveReviewItem("events",input,actorId)).id;
-  const result=assertResult(await supabaseAdmin.from("events").upsert({
-    ...input,
-    created_by_staff_id: input.created_by_staff_id ?? actorId,
-    published_at: input.status === "published" ? input.published_at ?? new Date().toISOString() : input.published_at,
-  }).select("id,status").single()) as {id:string;status:string};
+
+  const existing = input.id
+    ? (await supabaseAdmin.from("events").select("*").eq("id", input.id).maybeSingle()).data as HospitalEvent | null
+    : null;
+
+  const title = (input.title ?? existing?.title ?? "").trim();
+  if (!title) throw new Error("Event title is required.");
+
+  let slug = slugifyText(String(input.slug ?? existing?.slug ?? title));
+  if (!slug) throw new Error("A valid URL slug is required.");
+
+  let id = (input.id ?? existing?.id ?? "").trim();
+  if (!id) {
+    let candidate = slug;
+    for (let i = 2; i < 20; i++) {
+      const taken = await supabaseAdmin
+        .from("events")
+        .select("id")
+        .or(`id.eq.${candidate},slug.eq.${candidate}`)
+        .maybeSingle();
+      if (!taken.data) break;
+      candidate = `${slug}-${i}`;
+    }
+    id = candidate;
+    slug = candidate;
+  }
+
+  const rawBanner = input.banner_image_url !== undefined ? String(input.banner_image_url ?? "").trim() : existing?.banner_image_url ?? "";
+  const banner_image_url = rawBanner ? sanitizePublicUrl(rawBanner, { allowRelative: true }) : "";
+  if (rawBanner && !banner_image_url) {
+    throw new Error("Banner image URL must be an https://, http://, or site /path URL.");
+  }
+
+  const rawCtaUrl = input.cta_url !== undefined ? String(input.cta_url ?? "").trim() : existing?.cta_url ?? "";
+  const cta_url = rawCtaUrl ? sanitizePublicUrl(rawCtaUrl, { allowRelative: true }) : "";
+  if (rawCtaUrl && !cta_url) {
+    throw new Error("CTA URL must be an https://, http://, or site /path URL.");
+  }
+
+  const starts_at = input.starts_at ?? existing?.starts_at;
+  const ends_at = input.ends_at ?? existing?.ends_at;
+  if (!starts_at || !ends_at) throw new Error("Start and end date/times are required.");
+  if (Date.parse(ends_at) <= Date.parse(starts_at)) {
+    throw new Error("Event end date/time must follow start date/time.");
+  }
+
+  const nextStatus = (input.status ?? existing?.status ?? "draft") as HospitalEvent["status"];
+  const record = {
+    id,
+    slug,
+    title,
+    event_type: input.event_type ?? existing?.event_type ?? "health_camp",
+    summary: (input.summary ?? existing?.summary ?? "").trim(),
+    description: (input.description ?? existing?.description ?? "").trim(),
+    banner_image_url: banner_image_url || "",
+    venue: (input.venue ?? existing?.venue ?? "").trim(),
+    starts_at,
+    ends_at,
+    is_featured: input.is_featured !== undefined ? Boolean(input.is_featured) : existing?.is_featured ?? false,
+    show_in_ticker: input.show_in_ticker !== undefined ? Boolean(input.show_in_ticker) : existing?.show_in_ticker ?? true,
+    is_pinned: input.is_pinned !== undefined ? Boolean(input.is_pinned) : existing?.is_pinned ?? false,
+    cta_label: (input.cta_label ?? existing?.cta_label ?? "").trim(),
+    cta_url: cta_url || "",
+    status: nextStatus,
+    created_by_staff_id: existing?.created_by_staff_id ?? input.created_by_staff_id ?? actorId,
+    published_at:
+      nextStatus === "published"
+        ? existing?.published_at ?? input.published_at ?? new Date().toISOString()
+        : existing?.published_at ?? input.published_at ?? null,
+  };
+
+  const result=assertResult(await supabaseAdmin.from("events").upsert(record).select("id,status").single()) as {id:string;status:string};
   await activity(actorId,"Announcements",result.status==="published"?"event.published":"event.updated","events",result.id);
   return result.id;
 }

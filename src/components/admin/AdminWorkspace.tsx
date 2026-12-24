@@ -60,6 +60,7 @@ import type {
 } from "@/types/adminSchema";
 
 const UpdatesEditor = dynamic(() => import("./UpdatesEditor"));
+import { CareerOpeningsPanel, EventsPanel } from "./CareerEventsPanels";
 const CampaignEditor = dynamic(() => import("./CampaignEditor"));
 const IvfEditor = dynamic(() => import("./IvfEditor"));
 
@@ -1546,48 +1547,10 @@ function Announcements({
           </button>
         )}
       </div>
-      {sub === "updates" && permissions.includes("events.manage") ? <UpdatesEditor publish={permissions.includes("events.publish")} /> : sub === "career" && permissions.includes("careers.manage") ? (
-        <div className="space-y-4">
-          <MutationForm
-            action="career.upsert"
-            fields={[
-              { name: "id", label: "Opening ID", required: true },
-              { name: "slug", label: "Slug", required: true },
-              { name: "title", label: "Title", required: true },
-              { name: "category", label: "Category", required: true },
-              { name: "department_name", label: "Department", required: true },
-              { name: "qualification", label: "Qualification", required: true },
-              { name: "experience_range", label: "Experience", required: true },
-              { name: "shift_type", label: "Shift", required: true },
-              { name: "location", label: "Location", required: true },
-              { name: "summary", label: "Summary", kind: "textarea", required: true },
-              { name: "responsibilities", label: "Responsibilities (JSON array)", kind: "json" },
-              { name: "status", label: "Status", kind: "select", options: ["draft", "open", "closed"] },
-            ]}
-            onSaved={onSaved}
-            submitLabel="Save opening"
-          />
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <Table
-              headers={["Title", "Category", "Department", "Status", "Delete"]}
-              rows={careers.map(c => [
-                c.title,
-                c.category,
-                c.department_name,
-                c.status,
-                <MutationForm
-                  key={c.id}
-                  action="career.delete"
-                  fixed={{ id: c.id }}
-                  fields={[]}
-                  onSaved={onSaved}
-                  submitLabel="Delete"
-                  confirmMessage="Delete this opening? Existing applications prevent deletion."
-                />,
-              ])}
-            />
-          </div>
-        </div>
+      {sub === "updates" && permissions.includes("events.manage") ? (
+        <UpdatesEditor publish={permissions.includes("events.publish")} />
+      ) : sub === "career" && permissions.includes("careers.manage") ? (
+        <CareerOpeningsPanel careers={careers} onSaved={onSaved} />
       ) : sub === "applications" && permissions.includes("applications.view") ? (
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <Table
@@ -1619,51 +1582,11 @@ function Announcements({
           />
         </div>
       ) : sub === "events" && permissions.includes("events.manage") ? (
-        <div className="space-y-4">
-          <MutationForm
-            action="event.upsert"
-            fields={[
-              { name: "id", label: "Event ID", required: true },
-              { name: "slug", label: "Slug", required: true },
-              { name: "title", label: "Title", required: true },
-              {
-                name: "event_type",
-                label: "Type",
-                kind: "select",
-                options: ["health_camp", "eye_camp", "awareness", "announcement", "award"],
-              },
-              { name: "summary", label: "Summary", kind: "textarea", required: true },
-              { name: "description", label: "Description", kind: "textarea", required: true },
-              { name: "venue", label: "Venue" },
-              { name: "starts_at", label: "Starts", kind: "datetime-local", required: true },
-              { name: "ends_at", label: "Ends", kind: "datetime-local", required: true },
-              { name: "banner_image_url", label: "Banner URL" },
-              { name: "status", label: "Status", kind: "select", options: ["draft", "published", "completed", "archived"] },
-            ]}
-            onSaved={onSaved}
-            submitLabel="Save event"
-          />
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <Table
-              headers={["Title", "Type", "Venue", "Status", "Delete"]}
-              rows={events.map(e => [
-                e.title,
-                e.event_type,
-                e.venue,
-                e.status,
-                <MutationForm
-                  key={e.id}
-                  action="event.delete"
-                  fixed={{ id: e.id }}
-                  fields={[]}
-                  onSaved={onSaved}
-                  submitLabel="Delete"
-                  confirmMessage="Delete this event?"
-                />,
-              ])}
-            />
-          </div>
-        </div>
+        <EventsPanel
+          events={events}
+          canPublish={permissions.includes("events.publish")}
+          onSaved={onSaved}
+        />
       ) : (
         <p className="rounded-xl bg-white p-6 text-sm text-slate-500">No access to this section.</p>
       )}

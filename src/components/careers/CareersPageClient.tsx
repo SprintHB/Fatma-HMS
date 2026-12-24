@@ -5,6 +5,8 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent 
 import {
   BriefcaseBusiness,
   Building2,
+  CalendarDays,
+  ExternalLink,
   GraduationCap,
   Mail,
   MapPin,
@@ -15,6 +17,11 @@ import {
   X,
 } from "lucide-react";
 import { type CareerOpening } from "@/data/hospitalData";
+import {
+  formatIstDate,
+  getCareerWindowState,
+  type PublicCareerOpening,
+} from "@/lib/announcements";
 import { useSite } from "@/lib/site-context";
 import { Reveal } from "@/components/ui/MotionPrimitives";
 
@@ -39,7 +46,7 @@ function ApplyModal({
   opening,
   onClose,
 }: {
-  opening: CareerOpening;
+  opening: Pick<CareerOpening, "id" | "title">;
   onClose: () => void;
 }) {
   const { HOSPITAL_CONFIG } = useSite();
@@ -421,12 +428,40 @@ function TalentPoolModal({ onClose }: { onClose: () => void }) {
   );
 }
 
-export default function CareersPageClient() {
+export default function CareersPageClient({
+  openings: providedOpenings,
+}: {
+  openings?: PublicCareerOpening[];
+}) {
   const { CAREER_OPENINGS, HOSPITAL_CONFIG } = useSite();
   const [activeCategory, setActiveCategory] = useState<(typeof categories)[number]>("All Openings");
   const [search, setSearch] = useState("");
-  const [selectedOpening, setSelectedOpening] = useState<CareerOpening | null>(null);
+  const [selectedOpening, setSelectedOpening] = useState<Pick<PublicCareerOpening, "id" | "title"> | null>(null);
   const [isTalentPoolOpen, setIsTalentPoolOpen] = useState(false);
+  const [highlightedSlug, setHighlightedSlug] = useState("");
+
+  const allOpenings: PublicCareerOpening[] = useMemo(() => {
+    if (providedOpenings) return providedOpenings;
+    return (CAREER_OPENINGS ?? []).map((c) => ({
+      id: c.id,
+      slug: c.id,
+      title: c.title,
+      category: c.category,
+      department: c.department,
+      qualification: c.qualification,
+      experience: c.experience,
+      shiftType: c.shiftType,
+      location: c.location,
+      summary: c.summary,
+      responsibilities: [...c.responsibilities],
+      eligibility: "",
+      applicationStartDate: null,
+      applicationDeadline: null,
+      applicationUrl: null,
+      showInTicker: true,
+      status: "open",
+    }));
+  }, [providedOpenings, CAREER_OPENINGS]);
 
   useEffect(() => {
     const openTalentPool = () => {
@@ -437,18 +472,43 @@ export default function CareersPageClient() {
     return () => window.removeEventListener("open-talent-pool-modal", openTalentPool);
   }, []);
 
+  useEffect(() => {
+    let timer: number | undefined;
+    const focusAnchor = () => {
+      const hash = decodeURIComponent(window.location.hash.replace(/^#/, "")).trim();
+      if (!hash) return;
+      const target = allOpenings.find((o) => o.slug === hash || o.id === hash);
+      if (!target) return;
+      setActiveCategory("All Openings");
+      setSearch("");
+      setHighlightedSlug(target.slug);
+      window.requestAnimationFrame(() => {
+        document.getElementById(target.slug)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setHighlightedSlug(""), 3600);
+    };
+    focusAnchor();
+    window.addEventListener("hashchange", focusAnchor);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("hashchange", focusAnchor);
+    };
+  }, [allOpenings]);
+
   const filteredOpenings = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return CAREER_OPENINGS.filter((opening) => {
+    return allOpenings.filter((opening) => {
       const categoryMatches = activeCategory === "All Openings" || opening.category === activeCategory;
       const searchMatches =
         !query ||
         opening.title.toLowerCase().includes(query) ||
         opening.department.toLowerCase().includes(query) ||
-        opening.qualification.toLowerCase().includes(query);
+        opening.qualification.toLowerCase().includes(query) ||
+        opening.eligibility.toLowerCase().includes(query);
       return categoryMatches && searchMatches;
     });
-  }, [CAREER_OPENINGS, activeCategory, search]);
+  }, [allOpenings, activeCategory, search]);
 
   const whyWorkCards = [
     { title: "150-Bed Multispeciality Exposure", text: "Grow across emergency, critical care, surgery and specialist inpatient services.", icon: Building2 },
@@ -484,7 +544,7 @@ export default function CareersPageClient() {
               <h2 id="openings-heading" className="section-title">Open Positions</h2>
             </div>
             <span className="w-fit rounded-full border border-teal-100 bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-800" aria-live="polite">
-              {filteredOpenings.length} of {CAREER_OPENINGS.length} openings
+              {filteredOpenings.length} of {allOpenings.length} openings
             </span>
           </div>
 
@@ -529,38 +589,141 @@ export default function CareersPageClient() {
             </div>
           ) : (
             <div className="mt-6 grid gap-5 lg:grid-cols-2">
-              {filteredOpenings.map((opening, index) => (
-                <Reveal key={opening.id} delay={(index % 2) as 0 | 75} className="h-full">
-                  <article className="clinical-card flex h-full flex-col p-5 sm:p-6">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="rounded-full border border-teal-100 bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-800">{opening.category}</span>
-                      <span className="text-xs font-semibold text-slate-500">{opening.experience}</span>
-                    </div>
-                    <h3 className="mt-4 text-lg font-bold leading-7 text-[#0F172A]">{opening.title}</h3>
-                    <p className="mt-2 text-sm leading-6 text-slate-600">{opening.summary}</p>
-                    <div className="mt-4 grid gap-2 rounded-xl border border-slate-200/85 bg-slate-50 p-3 text-xs text-slate-700 sm:grid-cols-2">
-                      <span><strong className="block text-slate-900">Qualification</strong>{opening.qualification}</span>
-                      <span><strong className="block text-slate-900">Shift</strong>{opening.shiftType}</span>
-                    </div>
-                    <ul className="mt-4 space-y-2 text-sm leading-6 text-slate-600">
-                      {opening.responsibilities.map((responsibility) => (
-                        <li key={responsibility} className="flex gap-2">
-                          <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-teal-600" />
-                          <span>{responsibility}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    <div className="mt-auto flex flex-col gap-3 pt-5 sm:flex-row sm:items-center sm:justify-between">
-                      <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
-                        <MapPin size={14} className="text-teal-700" /> {opening.location}
-                      </span>
-                      <button type="button" onClick={() => setSelectedOpening(opening)} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-4 py-2.5 text-sm font-bold text-white hover:bg-teal-800 active:scale-[0.98]">
-                        <GraduationCap size={16} /> Apply Now
-                      </button>
-                    </div>
-                  </article>
-                </Reveal>
-              ))}
+              {filteredOpenings.map((opening, index) => {
+                const windowState = getCareerWindowState(opening);
+                const startText = formatIstDate(opening.applicationStartDate) || "Open Now";
+                const deadlineText = formatIstDate(opening.applicationDeadline) || "Ongoing";
+                const isHighlighted = highlightedSlug === opening.slug;
+
+                const statusBadge =
+                  windowState === "upcoming"
+                    ? {
+                        label: "Opens Soon",
+                        classes: "border-amber-200 bg-amber-50 text-amber-800",
+                      }
+                    : windowState === "closed"
+                      ? {
+                          label: "Applications Closed",
+                          classes: "border-slate-200 bg-slate-100 text-slate-600",
+                        }
+                      : {
+                          label: "Open Now",
+                          classes: "border-emerald-200 bg-emerald-50 text-emerald-800",
+                        };
+
+                return (
+                  <Reveal key={opening.id} delay={(index % 2) as 0 | 75} className="h-full">
+                    <article
+                      id={opening.slug}
+                      className={`clinical-card flex h-full scroll-mt-28 flex-col p-5 transition-all sm:p-6 ${
+                        isHighlighted ? "border-[#0F766E] ring-2 ring-[#0F766E] shadow-md" : ""
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded-full border border-teal-100 bg-teal-50 px-3 py-1 text-xs font-bold text-teal-800">
+                            {opening.category}
+                          </span>
+                          <span
+                            className={`rounded-full border px-2.5 py-1 text-xs font-bold ${statusBadge.classes}`}
+                          >
+                            {statusBadge.label}
+                          </span>
+                        </div>
+                        <span className="text-xs font-semibold text-slate-500">{opening.experience}</span>
+                      </div>
+
+                      <h3 className="mt-4 text-lg font-bold leading-7 text-[#0F172A]">{opening.title}</h3>
+                      <p className="mt-2 text-sm leading-6 text-slate-600">{opening.summary}</p>
+
+                      {opening.eligibility && (
+                        <div className="mt-3 rounded-xl border border-teal-100 bg-teal-50/50 p-3 text-xs leading-5 text-slate-700">
+                          <strong className="block font-bold uppercase tracking-wide text-[#0F766E]">
+                            Eligibility Criteria
+                          </strong>
+                          <span className="mt-0.5 block">{opening.eligibility}</span>
+                        </div>
+                      )}
+
+                      <div className="mt-3 grid gap-2 rounded-xl border border-slate-200/85 bg-slate-50 p-3 text-xs text-slate-700 sm:grid-cols-2">
+                        <span>
+                          <strong className="block text-slate-900">Qualification</strong>
+                          {opening.qualification}
+                        </span>
+                        <span>
+                          <strong className="block text-slate-900">Shift</strong>
+                          {opening.shiftType}
+                        </span>
+                        <span>
+                          <strong className="inline-flex items-center gap-1 text-slate-900">
+                            <CalendarDays size={12} className="text-[#0F766E]" /> Form Opens (IST)
+                          </strong>
+                          <span className="block">{startText}</span>
+                        </span>
+                        <span>
+                          <strong className="inline-flex items-center gap-1 text-slate-900">
+                            <CalendarDays size={12} className="text-[#0F766E]" /> Last Date (IST)
+                          </strong>
+                          <span className="block">{deadlineText}</span>
+                        </span>
+                      </div>
+
+                      {opening.responsibilities.length > 0 && (
+                        <ul className="mt-4 space-y-2 text-sm leading-6 text-slate-600">
+                          {opening.responsibilities.map((responsibility) => (
+                            <li key={responsibility} className="flex gap-2">
+                              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-teal-600" />
+                              <span>{responsibility}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+
+                      <div className="mt-auto flex flex-col gap-3 pt-5 sm:flex-row sm:items-center sm:justify-between">
+                        <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+                          <MapPin size={14} className="text-teal-700" /> {opening.location}
+                        </span>
+                        {windowState === "upcoming" ? (
+                          <button
+                            type="button"
+                            disabled
+                            className="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm font-bold text-amber-800"
+                          >
+                            Applications Open on {startText}
+                          </button>
+                        ) : windowState === "closed" ? (
+                          <button
+                            type="button"
+                            disabled
+                            className="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-100 px-4 py-2.5 text-sm font-bold text-slate-500"
+                          >
+                            Applications Closed
+                          </button>
+                        ) : opening.applicationUrl ? (
+                          <a
+                            href={opening.applicationUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#115E59] active:scale-[0.98]"
+                          >
+                            <GraduationCap size={16} />
+                            Apply Now
+                            <ExternalLink size={14} aria-hidden />
+                          </a>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedOpening(opening)}
+                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-teal-800 active:scale-[0.98]"
+                          >
+                            <GraduationCap size={16} /> Apply Now
+                          </button>
+                        )}
+                      </div>
+                    </article>
+                  </Reveal>
+                );
+              })}
             </div>
           )}
           <div className="clinical-card mt-5 flex flex-col gap-4 border-teal-100 bg-white px-5 py-4 sm:flex-row sm:items-center sm:justify-between">

@@ -185,7 +185,8 @@ export async function POST(request: Request) {
     if (action === "career.upsert")
       return NextResponse.json({ id: await upsertCareerOpening(pick(body, [
         "id", "slug", "title", "category", "department_name", "qualification", "experience_range",
-        "shift_type", "location", "summary", "responsibilities", "status", "application_deadline",
+        "shift_type", "location", "summary", "responsibilities", "status", "eligibility",
+        "application_start_date", "application_deadline", "application_url", "show_in_ticker",
       ]) as never, actorId) });
     if (action === "career.delete") {
       await deleteCareerOpening(text(body, "id"), actorId);
@@ -198,7 +199,8 @@ export async function POST(request: Request) {
     if (action === "event.upsert")
       return NextResponse.json({ id: await upsertEvent(pick(body, [
         "id", "slug", "title", "event_type", "summary", "description", "banner_image_url",
-        "venue", "starts_at", "ends_at", "is_featured", "status",
+        "venue", "starts_at", "ends_at", "is_featured", "show_in_ticker", "is_pinned",
+        "cta_label", "cta_url", "status",
       ]) as Partial<HospitalEvent>, actorId) });
     if (action === "event.delete") {
       await deleteEvent(text(body, "id"), actorId);

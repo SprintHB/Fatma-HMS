@@ -26,14 +26,11 @@ import FaqSection from "@/components/home/FaqSection";
 import InsuranceAndTPA from "@/components/home/InsuranceAndTPA";
 import HospitalGallery from "@/components/home/HospitalGallery";
 
-import { achievementPath } from "@/lib/announcements";
-import { photoUrl } from "@/lib/achievementPhotos";
 import { AnnouncementStrip } from "@/components/AnnouncementViews";
-import { publicAnnouncements } from "@/lib/announcementStore";
+import { getHomepageTickerItems } from "@/lib/publicAnnouncements";
 
 export default async function HomePage({searchParams}: {searchParams: Promise<{samples?:string}>}) {
   const samples = (await searchParams).samples === "1";
-  const announcements = publicAnnouncements(samples);
   const {
     HOSPITAL_CONFIG: hospital,
     centreListings,
@@ -46,9 +43,7 @@ export default async function HomePage({searchParams}: {searchParams: Promise<{s
     healthPackages,
     testimonials,
   } = await site();
-  const [campaign, notices] = await Promise.all([publicCampaign(), announcements]);
-  const strip = notices.filter(a => a.homepage).slice(0, 3).map(({id,title,label,href,award,summary}) =>
-    award ? {id,title,href:achievementPath(award),label:"View Achievement",image:photoUrl(award.featured),summary} : {id,title,label,href});
+  const [campaign, strip] = await Promise.all([publicCampaign(), getHomepageTickerItems()]);
   const { sections, gallery } = homepage;
   return (
     <>
