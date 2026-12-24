@@ -1,5 +1,11 @@
 # Fatma Hospital Project Memory
 
+## Local public site crawl · 24 December 2026
+
+- Crawled server-rendered HTML on the existing loopback server at port 3000. All 21 public paths (14 main pages, six blog posts and one announcement detail) returned HTTP 200 with noindex, nofollow, one H1 and the Partner With Us (Colleges) footer text. Every rendered img had an alt attribute. Image loading and alt text quality were outside this check.
+- `npm run check:dev` stopped at `scripts/check-development.mjs:34`. On `/about/leadership`, Medical Leadership and Leadership & Management Team render. Clinical Support Team is missing. The page still passes `clinicalStaff` to `TeamSection`, which skips empty lists. The catalog uses `visibleTeam` in `src/lib/teamDefaults.ts` to require published, unarchived profiles that pass `canDisplay`. The underlying CMS records and approval status remain unverified. No content or approvals changed.
+- The checkout's `scripts/dev.mjs` forces Supabase despite the SQLite workspace instruction. No restart or database switch. Later check:dev assertions, browser interactions, authenticated flows, portal regressions and team preview parity remain unverified in this documentation pass.
+
 ## Doctor portraits restored to local WebP storage · 24 December 2026
 
 - **Root cause:** Commit `519dd63` added an `HMS_PORTRAIT_BUCKET` upload branch inside `saveDoctorPortraitWebp` (`src/lib/doctorImageStorage.ts`), throwing `"The private portrait bucket is not configured."` during `/admin?tab=doctors` uploads when `HMS_DATABASE=supabase` and `HMS_PORTRAIT_BUCKET` is unset.
