@@ -4,10 +4,9 @@ import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import sharp from "sharp";
-import { legacyReview } from "./localReview";
 
 const managedName = /^managed-[a-f0-9-]{36}\.webp$/;
-const bucket = process.env.HMS_PORTRAIT_BUCKET;
+const legacyBucket = process.env.HMS_PORTRAIT_BUCKET;
 
 
 export const MAX_DOCTOR_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -53,26 +52,30 @@ export function extractDoctorPortraitFilename(portraitUrl: string | null | undef
 }
 
 export async function readDoctorPortraitFile(filename: string): Promise<{ buffer: Buffer; contentType: string } | null> {
-  if (managedName.test(filename)) {
-    if (!bucket) return null;
-    const { supabaseAdmin } = await import("./supabase/admin");
-    const { data, error } = await supabaseAdmin.storage.from(bucket).download("portraits/" + filename);
-    if (error || !data) return null;
-    return { buffer: Buffer.from(await data.arrayBuffer()), contentType: "image/webp" };
-  }
   const resolved = resolveDoctorImagePath(filename);
-  if (!resolved) return null;
-
-  try {
-    const buffer = await readFile(resolved);
-    const ext = path.extname(filename).toLowerCase();
-    const contentType =
-      ext === ".png" ? "image/png" : ext === ".jpg" || ext === ".jpeg" ? "image/jpeg" : "image/webp";
-    return { buffer, contentType };
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException)?.code === "ENOENT") return null;
-    throw error;
+  if (resolved) {
+    try {
+      const buffer = await readFile(resolved);
+      const ext = path.extname(filename).toLowerCase();
+      const contentType =
+        ext === ".png" ? "image/png" : ext === ".jpg" || ext === ".jpeg" ? "image/jpeg" : "image/webp";
+      return { buffer, contentType };
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException)?.code !== "ENOENT") {
+        throw error;
+      }
+    }
   }
+
+  if (managedName.test(filename) && legacyBucket) {
+    const { supabaseAdmin } = await import("./supabase/admin");
+    const { data, error } = await supabaseAdmin.storage.from(legacyBucket).download("portraits/" + filename);
+    if (!error && data) {
+      return { buffer: Buffer.from(await data.arrayBuffer()), contentType: "image/webp" };
+    }
+  }
+
+  return null;
 }
 
 export async function saveDoctorPortraitWebp(file: File, doctorSlug: string): Promise<string> {
@@ -101,16 +104,6 @@ export async function saveDoctorPortraitWebp(file: File, doctorSlug: string): Pr
     .webp({ quality: 84, effort: 4 })
     .toBuffer();
 
-  if (!legacyReview && process.env.HMS_DATABASE === "supabase") {
-    if (!bucket) throw new Error("The private portrait bucket is not configured.");
-    const { supabaseAdmin } = await import("./supabase/admin");
-    const filename = "managed-" + crypto.randomUUID() + ".webp";
-    const { error } = await supabaseAdmin.storage.from(bucket).upload(
-      "portraits/" + filename, webpBuffer, { contentType: "image/webp", upsert: false },
-    );
-    if (error) throw new Error("Could not store the portrait.");
-    return DOCTOR_IMAGE_API_PREFIX + filename;
-  }
   const dir = getDoctorImagesDir();
   await mkdir(dir, { recursive: true });
 
@@ -130,8 +123,8 @@ export async function deleteDoctorPortraitFile(
   supabaseAdmin: SupabaseClient,
 ): Promise<void> {
   const filename = extractDoctorPortraitFilename(portraitUrl);
-  // Static originals and historical managed uploads are retained for review.
-  if (!filename || managedName.test(filename) || portraitUrl?.startsWith(DOCTOR_STATIC_ASSET_PREFIX)) return;
+  // Skip unconfigured legacy Supabase Storage bucket objects cleanly without throwing.
+  if (!filename || managedName.test(filename)) return;
 
   const targetPath = resolveDoctorImagePath(filename);
   if (!targetPath) return;

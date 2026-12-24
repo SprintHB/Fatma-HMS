@@ -1,5 +1,11 @@
 # Fatma Hospital Project Memory
 
+## Doctor portraits restored to local WebP storage · 24 December 2026
+
+- **Root cause:** Commit `519dd63` added an `HMS_PORTRAIT_BUCKET` upload branch inside `saveDoctorPortraitWebp` (`src/lib/doctorImageStorage.ts`), throwing `"The private portrait bucket is not configured."` during `/admin?tab=doctors` uploads when `HMS_DATABASE=supabase` and `HMS_PORTRAIT_BUCKET` is unset.
+- **Fix:** Removed the `HMS_PORTRAIT_BUCKET` upload branch from `saveDoctorPortraitWebp` in `src/lib/doctorImageStorage.ts` so all uploaded PNG/JPG/JPEG/WebP/AVIF/TIFF doctor portraits (`<= 5 MB`) always convert to `800×800` WebP and save locally under `DOCTOR_IMAGES_DIR` (default `public/images/assets/doctor/`), returning `/api/doctor-images/<filename>`. Kept `readDoctorPortraitFile` reading local files first with safe fallback for legacy `managed-*` paths when configured, and kept `deleteDoctorPortraitFile` skipping legacy bucket filenames cleanly without throwing while verifying zero `public.doctors` references before unlinking local files.
+- **Verification:** Confirmed `GET /api/doctor-images/[filename]` streams local doctor assets with `Cache-Control: public, max-age=31536000, immutable`, `publicDoctors.ts` passes `/api/doctor-images/...` unchanged, and `DoctorsConsole.tsx`, `DoctorsPageClient.tsx`, `DoctorsDirectory.tsx`, `MedicalLeadership.tsx`, and `BlogDetailClient.tsx` render `/api/` portrait URLs unoptimized. `npm run typecheck`, `npm run lint`, and `npm run build` all exited `0`. Live authenticated edit of Dr. Satish Kumar (`dr_satish.webp`) in the browser remains unverified against the running admin session.
+
 ## College & Institute Placement Partnership flow · 24 December 2026
 
 - **Schema, types & RBAC labels:** Synced `supabase/admin_schema.sql` and `src/types/adminSchema.ts` with `public.partner_enquiries`, `PartnerEnquiry`, `PartnerEnquiryStatus` (`'new' | 'contacted' | 'in_progress' | 'partnered' | 'closed' | 'spam'`), and `partner_enquiries.view` / `partner_enquiries.manage` permissions (RLS + `service_role` grants). Added `"Partner Enquiries"` right after `"Enquiry Messages"` in `src/lib/permissionLabels.ts` along with plain-English permission labels and `partner_enquiry.status_updated` / `partner_enquiry.updated` / `partner_enquiry.deleted` audit labels.
