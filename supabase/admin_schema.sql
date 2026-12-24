@@ -125,6 +125,27 @@ create table if not exists public.enquiry_messages (
   updated_at timestamptz not null default now()
 );
 
+create table if not exists public.partner_enquiries (
+  id uuid primary key default gen_random_uuid(),
+  reference_code text not null unique,
+  institute_name text not null,
+  contact_person_name text not null,
+  contact_designation text not null,
+  official_phone text not null,
+  official_email text not null,
+  institute_address text not null,
+  official_website text,
+  placement_cell_phone text not null,
+  tpo_name text not null,
+  dpdp_consent boolean not null default false,
+  status text not null default 'new' check (status in ('new','contacted','in_progress','partnered','closed','spam')),
+  assigned_to_staff_id uuid references public.staff_users(id),
+  internal_notes text not null default '',
+  resolved_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
 create table if not exists public.career_openings (
   id text primary key,
   slug text not null unique,
@@ -207,6 +228,8 @@ create index if not exists idx_patient_bookings_date on public.patient_bookings(
 create index if not exists idx_patient_bookings_department on public.patient_bookings(department_id);
 create index if not exists idx_enquiry_status on public.enquiry_messages(status);
 create index if not exists idx_enquiry_created on public.enquiry_messages(created_at desc);
+create index if not exists idx_partner_enquiry_status on public.partner_enquiries(status);
+create index if not exists idx_partner_enquiry_created on public.partner_enquiries(created_at desc);
 create index if not exists idx_activity_created on public.activity_logs(created_at desc);
 create index if not exists idx_career_status on public.career_openings(status);
 create index if not exists idx_events_status on public.events(status);
@@ -229,6 +252,8 @@ drop trigger if exists set_bookings_updated_at on public.patient_bookings;
 create trigger set_bookings_updated_at before update on public.patient_bookings for each row execute function public.set_updated_at();
 drop trigger if exists set_enquiries_updated_at on public.enquiry_messages;
 create trigger set_enquiries_updated_at before update on public.enquiry_messages for each row execute function public.set_updated_at();
+drop trigger if exists set_partner_enquiries_updated_at on public.partner_enquiries;
+create trigger set_partner_enquiries_updated_at before update on public.partner_enquiries for each row execute function public.set_updated_at();
 drop trigger if exists set_careers_updated_at on public.career_openings;
 create trigger set_careers_updated_at before update on public.career_openings for each row execute function public.set_updated_at();
 drop trigger if exists set_applications_updated_at on public.career_applications;
@@ -242,6 +267,8 @@ insert into public.permissions(code,module,description) values
 ('dashboard.view','Dashboard','View dashboard statistics'),
 ('enquiries.view','Enquiry Messages','View enquiry messages'),
 ('enquiries.manage','Enquiry Messages','Manage and assign enquiry messages'),
+('partner_enquiries.view','Partner Enquiries','View college and institute placement partnership submissions'),
+('partner_enquiries.manage','Partner Enquiries','Update status, assign staff, add internal notes, and delete partner enquiries'),
 ('bookings.view','Patient Bookings','View patient bookings'),
 ('bookings.create','Patient Bookings','Create desk bookings'),
 ('bookings.confirm','Patient Bookings','Confirm or reschedule bookings'),
@@ -281,6 +308,7 @@ grant all privileges on table
   public.doctors,
   public.patient_bookings,
   public.enquiry_messages,
+  public.partner_enquiries,
   public.career_openings,
   public.career_applications,
   public.events,
@@ -298,6 +326,7 @@ revoke all on
   public.doctors,
   public.patient_bookings,
   public.enquiry_messages,
+  public.partner_enquiries,
   public.career_openings,
   public.career_applications,
   public.events,
@@ -314,6 +343,7 @@ alter table public.departments enable row level security;
 alter table public.doctors enable row level security;
 alter table public.patient_bookings enable row level security;
 alter table public.enquiry_messages enable row level security;
+alter table public.partner_enquiries enable row level security;
 alter table public.career_openings enable row level security;
 alter table public.career_applications enable row level security;
 alter table public.events enable row level security;

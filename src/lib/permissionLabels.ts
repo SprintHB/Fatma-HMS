@@ -1,6 +1,7 @@
 export const PERMISSION_MODULE_ORDER = [
   "Dashboard",
   "Enquiry Messages",
+  "Partner Enquiries",
   "Patient Bookings",
   "Emergency Bookings",
   "Doctors",
@@ -32,6 +33,15 @@ export const PERMISSION_LABELS: Record<string, PermissionDisplay> = {
   "enquiries.manage": {
     title: "Manage & Assign Enquiries",
     description: "Update status, assign staff, add internal notes, or delete enquiries",
+  },
+  // Partner Enquiries
+  "partner_enquiries.view": {
+    title: "View Partner Enquiries",
+    description: "View college and institute placement partnership submissions",
+  },
+  "partner_enquiries.manage": {
+    title: "Manage Partner Enquiries",
+    description: "Update status, assign staff, add internal notes, and delete partner enquiries",
   },
   // Patient Bookings
   "bookings.view": {
@@ -162,6 +172,9 @@ const ACTION_LABELS: Record<string, string> = {
   "enquiry.status_updated": "Enquiry Status Updated",
   "enquiry.updated": "Enquiry Updated",
   "enquiry.deleted": "Enquiry Deleted",
+  "partner_enquiry.status_updated": "Partner Status Updated",
+  "partner_enquiry.updated": "Partner Enquiry Updated",
+  "partner_enquiry.deleted": "Partner Enquiry Deleted",
   "lab.status_updated": "Lab Status Updated",
   "lab.verified": "Lab Request Verified",
   "lab.released": "Lab Report Released",

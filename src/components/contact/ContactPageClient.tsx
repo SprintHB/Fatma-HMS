@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
 import {
-  Ambulance, CalendarDays, Droplets, Eye, FlaskConical, HeartPulse,
+  Ambulance, ArrowRight, CalendarDays, Droplets, Eye, FlaskConical, GraduationCap, HeartPulse,
   Mail, MapPin, MessageCircle, Navigation, Phone, Send,
 } from "lucide-react";
 import { useHmsModals } from "@/components/modals/HmsModals";
@@ -28,7 +28,7 @@ export default function ContactPageClient({ showIvf, showAyushman, followUpDesk 
 }) {
   const { HOSPITAL_CONFIG: hospital, publicOnly } = useSite();
   const [showMap, setShowMap] = useState(false);
-  const { openModal } = useHmsModals();
+  const { openModal, openPartnerEnquiry } = useHmsModals();
   const whatsappUrl = useWhatsApp();
   const [reference, setReference] = useState("");
   const { pending, error, setError, enquire } = useEnquiry();
@@ -218,6 +218,35 @@ export default function ContactPageClient({ showIvf, showAyushman, followUpDesk 
             <div id="hospital-map">
               {showMap && <iframe title="Fatma Hospital location map" src={`https://www.google.com/maps?q=${query}&output=embed`}
                 className="mt-5 h-72 w-full rounded-2xl border-0 sm:h-96" referrerPolicy="no-referrer" />}
+            </div>
+          </div>
+        </section>
+
+        <section id="placement-partnership" aria-labelledby="placement-partnership-title" className="bg-white pt-6">
+          <div className={wrap}>
+            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:p-6">
+              <div className="flex items-start gap-3.5">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-teal-50 text-[#0F766E]">
+                  <GraduationCap size={22} aria-hidden="true" />
+                </span>
+                <div>
+                  <h2 id="placement-partnership-title" className="font-display text-lg font-bold text-[#0F172A]">
+                    College &amp; Institute Placement Partnerships
+                  </h2>
+                  <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">
+                    Inviting nursing, paramedical, pharmacy, and healthcare institutes to partner
+                    with Fatma Hospital for campus placement drives.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={openPartnerEnquiry}
+                className="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#0F766E] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#115E59]"
+              >
+                Partner for Placement Drive
+                <ArrowRight size={16} aria-hidden="true" />
+              </button>
             </div>
           </div>
         </section>

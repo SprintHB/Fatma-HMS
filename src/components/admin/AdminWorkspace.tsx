@@ -6,6 +6,7 @@ import {slots, statuses} from "@/lib/requests";
 import RequestQueue,{requestApi} from "./RequestQueue";
 import dynamic from "next/dynamic";
 import EnquiriesConsole from "./EnquiriesConsole";
+import PartnerEnquiriesConsole from "./PartnerEnquiriesConsole";
 import DoctorsConsole from "./DoctorsConsole";
 import WebsiteFootfallPanel from "./WebsiteFootfallPanel";
 import RolesPermissionsConsole from "./RolesPermissionsConsole";
@@ -28,6 +29,7 @@ import {
   ChevronRight,
   ClipboardList,
   ExternalLink,
+  GraduationCap,
   Inbox,
   KeyRound,
   LayoutDashboard,
@@ -61,7 +63,7 @@ const UpdatesEditor = dynamic(() => import("./UpdatesEditor"));
 const CampaignEditor = dynamic(() => import("./CampaignEditor"));
 const IvfEditor = dynamic(() => import("./IvfEditor"));
 
-type Tab = "emergency" | "communication" | "lab-reports" | "ayushman" | "ivf" | "dashboard" | "enquiries" | "access" | "bookings" | "doctors" | "announcements" | "blogs";
+type Tab = "emergency" | "communication" | "lab-reports" | "ayushman" | "ivf" | "dashboard" | "enquiries" | "partner-enquiries" | "access" | "bookings" | "doctors" | "announcements" | "blogs";
 type Sub = "updates" | "users" | "roles" | "career" | "applications" | "events";
 type MutationField = {
   name: string;
@@ -76,6 +78,7 @@ const nav: { id: Tab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
   { id: "emergency", label: "Emergency Bookings", icon: Siren },
   { id: "enquiries", label: "Enquiry Msg", icon: ClipboardList },
+  { id: "partner-enquiries", label: "Partner Enquiries", icon: GraduationCap },
   { id: "access", label: "Access Management", icon: ShieldCheck },
   { id: "lab-reports", label:"Lab Report Requests", icon:ClipboardList },
   { id:"communication",label:"Communication",icon:ClipboardList },
@@ -92,6 +95,7 @@ const permissionForTab: Record<Tab, string> = {
   ivf: "cms.ivf",
   dashboard: "dashboard.view",
   enquiries: "enquiries.view",
+  "partner-enquiries": "partner_enquiries.view",
   access: "users.manage",
   "lab-reports":"labs.view",
   communication:"bookings.update",
@@ -107,6 +111,9 @@ function canSeeTab(tab: Tab, permissions: string[]) {
   if (tab === "emergency" && permissions.includes("roles.manage")) return true;
   if(tab==="communication")return canMessage(permissions,"labs")||canMessage(permissions,"bookings");
   if (tab==="bookings"&&permissions.includes("bookings.assigned")||tab==="lab-reports"&&permissions.includes("labs.assigned"))return true;
+  if (tab === "partner-enquiries") {
+    return permissions.includes("partner_enquiries.view") || permissions.includes("partner_enquiries.manage");
+  }
   if (tab === "doctors") return permissions.includes("doctors.view") || permissions.includes("doctors.manage");
   if (tab === "access") return permissions.includes("users.manage") || permissions.includes("roles.manage");
   if (tab === "announcements") {
@@ -136,6 +143,9 @@ function inferSearchTab(query: string, permissions: string[], currentTab: Tab): 
   if (/(staff|user|role|admin|access|permission)/.test(q) && canSeeTab("access", permissions)) return "access";
   if (/(doctor|consultant|rmo|intensivist|portrait|specialist)/.test(q) && canSeeTab("doctors", permissions)) {
     return "doctors";
+  }
+  if (/(partner|college|institute|placement|tpo|campus)/.test(q) && canSeeTab("partner-enquiries", permissions)) {
+    return "partner-enquiries";
   }
   if (/(enquir|callback|contact|message|feedback|lead)/.test(q) && canSeeTab("enquiries", permissions)) return "enquiries";
   if (/(blog|article|post)/.test(q) && canSeeTab("blogs", permissions)) return "blogs";
@@ -565,6 +575,9 @@ export default function AdminWorkspace({
     ...(canSeeTab("enquiries", permissions)
       ? [{ tab: "enquiries" as Tab, label: "Search Enquiry Messages", hint: "Filter callback, contact & feedback inbox" }]
       : []),
+    ...(canSeeTab("partner-enquiries", permissions)
+      ? [{ tab: "partner-enquiries" as Tab, label: "Search Partner Enquiries", hint: "Filter college & institute placement requests" }]
+      : []),
     ...(permissions.includes("users.manage")
       ? [{ tab: "access" as Tab, sub: "users" as Sub, label: "Search Staff Directory", hint: "Filter staff accounts by name, code, or email" }]
       : []),
@@ -965,7 +978,7 @@ export default function AdminWorkspace({
             </div>
           )}
 
-          {tab !== "emergency" && tab !== "enquiries" && tab !== "access" && tab !== "doctors" && (
+          {tab !== "emergency" && tab !== "enquiries" && tab !== "partner-enquiries" && tab !== "access" && tab !== "doctors" && (
             <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#0F766E]">Admin / {title}</p>
@@ -1043,6 +1056,15 @@ export default function AdminWorkspace({
                 setEnquiryTotal((prev) => Math.max(0, prev - 1));
                 setRefreshVersion((v) => v + 1);
               }}
+            />
+          )}
+          {tab === "partner-enquiries" && canSeeTab("partner-enquiries", permissions) && (
+            <PartnerEnquiriesConsole
+              canManage={permissions.includes("partner_enquiries.manage")}
+              search={search}
+              onSearchChange={(value) => setSearch(value)}
+              refreshVersion={refreshVersion}
+              onSaved={() => setRefreshVersion((v) => v + 1)}
             />
           )}
           {tab === "access" &&

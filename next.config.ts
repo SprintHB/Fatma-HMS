@@ -16,6 +16,7 @@ const nextConfig: NextConfig = {
       "/api/report/:path*",
       "/api/portal",
       "/api/enquiry",
+      "/api/partner-enquiry",
     ].map((source) => ({
       source,
       headers: [

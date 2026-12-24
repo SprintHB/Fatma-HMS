@@ -13,6 +13,7 @@ import {
   Clock,
   ExternalLink,
   Facebook,
+  GraduationCap,
   Instagram,
   Linkedin,
   MapPin,
@@ -88,7 +89,7 @@ const trustPills = [
 export default function Footer({ showIvf, showCampaign, showPackages }: { showIvf: boolean; showCampaign: boolean; showPackages: boolean }) {
   const { centreListings, HOSPITAL_CONFIG } = useSite();
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(HOSPITAL_CONFIG.address)}`;
-  const { openModal } = useHmsModals();
+  const { openModal, openPartnerEnquiry } = useHmsModals();
   const whatsappUrl = useWhatsApp();
 
   return (
@@ -190,11 +191,21 @@ export default function Footer({ showIvf, showCampaign, showPackages }: { showIv
               <li><Link prefetch={false} href="/#testimonials" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />Patient Testimonials</Link></li>
               <li><Link prefetch={false} href="/#faq" className="inline-flex items-center gap-2 text-sm text-slate-600 transition-colors hover:text-teal-700"><ChevronRight size={14} className="text-teal-600" aria-hidden="true" />FAQs</Link></li>
             </ul>
-            <Link prefetch={false} href="/staff"
-              className="mt-5 inline-flex items-center gap-2 rounded-full bg-teal-700 px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-teal-800"
-            >
-              Fatma-HMS Staff Login <ArrowRight size={14} aria-hidden="true" />
-            </Link>
+            <div className="mt-5 flex flex-col items-start gap-2.5">
+              <button
+                type="button"
+                onClick={openPartnerEnquiry}
+                className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-teal-700/35 bg-white px-4 py-2 text-xs font-semibold text-teal-800 shadow-sm transition hover:border-teal-700 hover:bg-teal-50"
+              >
+                <GraduationCap size={14} className="shrink-0 text-teal-700" aria-hidden="true" />
+                Partner With Us (Colleges)
+              </button>
+              <Link prefetch={false} href="/staff"
+                className="inline-flex items-center gap-2 rounded-full bg-teal-700 px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-teal-800"
+              >
+                Fatma-HMS Staff Login <ArrowRight size={14} aria-hidden="true" />
+              </Link>
+            </div>
           </FooterGroup>
 
           <div>

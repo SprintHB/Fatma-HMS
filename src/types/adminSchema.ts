@@ -62,6 +62,8 @@ export type DoctorTeamGroup = "consultant" | "rmo" | "intensivist";
 
 export type DoctorPermissionCode = "doctors.view" | "doctors.manage";
 
+export type PartnerEnquiryPermissionCode = "partner_enquiries.view" | "partner_enquiries.manage";
+
 export interface Doctor {
   id: string;
   slug: string;
@@ -139,6 +141,35 @@ export interface EnquiryMessage {
   message: string;
   dpdp_consent: boolean;
   status: EnquiryStatus;
+  assigned_to_staff_id: string | null;
+  internal_notes: string;
+  resolved_at: Timestamp | null;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export type PartnerEnquiryStatus =
+  | "new"
+  | "contacted"
+  | "in_progress"
+  | "partnered"
+  | "closed"
+  | "spam";
+
+export interface PartnerEnquiry {
+  id: string;
+  reference_code: string;
+  institute_name: string;
+  contact_person_name: string;
+  contact_designation: string;
+  official_phone: string;
+  official_email: string;
+  institute_address: string;
+  official_website: string | null;
+  placement_cell_phone: string;
+  tpo_name: string;
+  dpdp_consent: boolean;
+  status: PartnerEnquiryStatus;
   assigned_to_staff_id: string | null;
   internal_notes: string;
   resolved_at: Timestamp | null;

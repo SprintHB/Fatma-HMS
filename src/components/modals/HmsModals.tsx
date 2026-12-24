@@ -30,10 +30,15 @@ const AdmissionForm = dynamic(
 const FertilityForm = dynamic(
   () => import("./ModalForms").then(m => m.FertilityForm), { loading },
 );
+const PartnerEnquiryForm = dynamic(
+  () => import("./PartnerEnquiryModal"),
+  { loading },
+);
 
-type ModalType = "emergency" | "ivf" | "ivf-preview" | "appointment" | "admission" | "lab" | null;
+type ModalType = "emergency" | "ivf" | "ivf-preview" | "appointment" | "admission" | "lab" | "partner-enquiry" | null;
 type ModalContextValue = {
   openModal: (type: Exclude<ModalType, null>, doctorId?: string, serviceId?: string, section?: string) => void;
+  openPartnerEnquiry: () => void;
 };
 
 const ModalContext = createContext<ModalContextValue | null>(null);
@@ -86,6 +91,12 @@ export default function HmsModals({ children }: HmsModalsProps) {
     else selectChatTopic("general");
     setActiveModal(type === "ivf" ? "appointment" : type);
   };
+  const openPartnerEnquiry = useCallback(() => {
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    closeTimer.current = null;
+    setIsClosing(false);
+    setActiveModal("partner-enquiry");
+  }, []);
   // Preserve link fallback for new tabs and pre-hydration clicks.
   useEffect(() => {
     function reportClick(event: MouseEvent) {
@@ -100,6 +111,11 @@ export default function HmsModals({ children }: HmsModalsProps) {
   // Native hero links retain the requested form if tapped before hydration.
   useEffect(() => {
     const requested = window.location.hash.slice(1);
+    if (requested === "open-partner-enquiry") {
+      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+      setActiveModal("partner-enquiry");
+      return;
+    }
     for (const form of ["appointment", "admission"] as const) {
       if (requested !== "open-" + form) continue;
       window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
@@ -140,10 +156,15 @@ export default function HmsModals({ children }: HmsModalsProps) {
   }, [activeModal, closeModal]);
 
   return (
-    <ModalContext.Provider value={{ openModal }}>
+    <ModalContext.Provider value={{ openModal, openPartnerEnquiry }}>
       {children}
       {activeModal && (
-        <ModalShell compact={activeModal === "emergency"} onClose={closeModal} isOpen={!isClosing}>
+        <ModalShell
+          compact={activeModal === "emergency"}
+          wide={activeModal === "partner-enquiry"}
+          onClose={closeModal}
+          isOpen={!isClosing}
+        >
           {activeModal === "emergency" && <EmergencyForm onClose={closeModal} />}
           {activeModal === "lab" && <AppointmentForm lab onClose={closeModal} />}
           {activeModal === "appointment" && (
@@ -157,6 +178,7 @@ export default function HmsModals({ children }: HmsModalsProps) {
           {(activeModal === "ivf" || activeModal === "ivf-preview") &&
             <FertilityForm preview={activeModal === "ivf-preview"} />}
           {activeModal === "admission" && <AdmissionForm />}
+          {activeModal === "partner-enquiry" && <PartnerEnquiryForm onClose={closeModal} />}
         </ModalShell>
       )}
     </ModalContext.Provider>
@@ -165,11 +187,13 @@ export default function HmsModals({ children }: HmsModalsProps) {
 
 function ModalShell({
   compact,
+  wide = false,
   children,
   onClose,
   isOpen,
 }: {
   compact: boolean;
+  wide?: boolean;
   children: ReactNode;
   onClose: () => void;
   isOpen: boolean;
@@ -223,7 +247,7 @@ function ModalShell({
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-heading"
-        className={`dialog-panel relative w-full ${compact ? "max-w-[460px] !p-4 sm:!p-5" : "max-w-xl"} overflow-y-auto rounded-2xl bg-white shadow-2xl transition-[opacity,transform] duration-200 ease-out ${isOpen ? "animate-modalIn scale-100 opacity-100" : "scale-95 opacity-0"}`}
+        className={`dialog-panel relative w-full ${compact ? "max-w-[460px] !p-4 sm:!p-5" : wide ? "max-w-2xl !p-0" : "max-w-xl"} max-h-[92vh] overflow-y-auto rounded-2xl bg-white shadow-2xl transition-[opacity,transform] duration-200 ease-out ${isOpen ? "animate-modalIn scale-100 opacity-100" : "scale-95 opacity-0"}`}
       >
         <button
           type="button"
