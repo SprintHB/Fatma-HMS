@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CircleCheck, Phone, Siren } from "lucide-react";
-import { emergencyFields, emergencyService } from "@/lib/emergency";
+import { emergencyDummy, emergencyFields, emergencyService } from "@/lib/emergency";
 import { useSite } from "@/lib/site-context";
 import { useHmsModals } from "./HmsModals";
 
@@ -82,7 +82,7 @@ export function EmergencyButton({
   );
 }
 
-export function EmergencyForm({ onClose }: { onClose: () => void }) {
+export function EmergencyForm({ onClose, adminTest = false }: { onClose: () => void; adminTest?: boolean }) {
   const { HOSPITAL_CONFIG, SPECIALITIES } = useSite();
   const section = SPECIALITIES.find(({ id }) => id === emergencyService);
   const phone = HOSPITAL_CONFIG.emergencyPhone;
@@ -97,6 +97,15 @@ export function EmergencyForm({ onClose }: { onClose: () => void }) {
   const feedback = useRef<HTMLDivElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const [attempt, increment] = useState(0);
+  const [allowed, allow] = useState(false);
+  const [testing, test] = useState(adminTest);
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "development" || !["localhost","127.0.0.1"].includes(location.hostname)) return;
+    void fetch("/api/admin/emergency/alerts", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "capability" }),
+    }).then(r => r.ok ? r.json() : null).then(r => allow(r?.enabled === true)).catch(() => {});
+  }, []);
   useEffect(() => {
     if (!attempt) return;
     const invalid = form.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
@@ -126,12 +135,12 @@ export function EmergencyForm({ onClose }: { onClose: () => void }) {
     pending.current = true;
     setBusy(true);
     try {
-      const payload = JSON.stringify(data);
+      const payload = JSON.stringify({ ...data, testing });
       if (retry.current?.payload !== payload) retry.current = { payload, key: crypto.randomUUID() };
       const response = await fetch("/api/emergency", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...body, key: retry.current.key }),
+        body: JSON.stringify({ ...body, key: retry.current.key, alertTest: testing || undefined }),
         signal: AbortSignal.timeout(12000),
       });
       const result = await response.json();
@@ -196,6 +205,13 @@ export function EmergencyForm({ onClose }: { onClose: () => void }) {
         </div>
       ) : (
         <form ref={form} noValidate autoComplete="off" onSubmit={submit} className="space-y-3">
+          {adminTest && <p className="rounded-xl bg-amber-50 p-3 font-semibold text-amber-950">
+            Training only. Submitting creates a desk entry, triggers the siren and requests a custom WhatsApp alert. Check Review → WhatsApp notifications for the result.
+          </p>}
+          {allowed && !adminTest && <label className="flex gap-2 rounded-xl bg-amber-50 p-3 font-semibold text-amber-950">
+            <input type="checkbox" checked={testing} disabled={busy} onChange={e => test(e.target.checked)} />
+            Admin test · Save a dummy booking, trigger desk alerts and send the custom WhatsApp alert to the verified contact.
+          </label>}
           {error && (
             <div ref={feedback} tabIndex={-1} id="emergency-error" role="alert" className="font-medium text-red-800">
               {messages[error]}{" "}
@@ -204,7 +220,7 @@ export function EmergencyForm({ onClose }: { onClose: () => void }) {
               )}
             </div>
           )}
-          <fieldset disabled={busy} className="grid min-w-0 grid-cols-[minmax(0,3fr)_minmax(0,7fr)] gap-3">
+          <fieldset hidden={testing} disabled={busy || testing} className={testing ? "hidden" : "grid min-w-0 grid-cols-[minmax(0,3fr)_minmax(0,7fr)] gap-3"}>
             {[
               ["name", t("Name", "नाम")],
               ["age", t("Age", "उम्र")],
@@ -233,11 +249,18 @@ export function EmergencyForm({ onClose }: { onClose: () => void }) {
               );
             })}
           </fieldset>
+          {testing && <div className="rounded-xl border p-3">
+            {Object.entries(emergencyDummy).map(([key,value]) => <p key={key}>
+              <input type="hidden" name={key} value={value} />{value}
+            </p>)}
+          </div>}
           <p className="text-xs text-slate-600">
             {t("By submitting, you allow authorized hospital staff to use these details to contact you.", "भेजने पर आप अस्पताल के अधिकृत कर्मचारियों को इन विवरणों से आपसे संपर्क करने की अनुमति देते हैं।")}
           </p>
           <button disabled={busy} className={red + " w-full"}>
+            {testing ? (busy ? "Submitting…" : "Submit dummy booking") : <>
             {busy ? t("Submitting…", "भेज रहे हैं…") : t("Submit Emergency Request", "आपातकालीन अनुरोध भेजें")}
+            </>}
           </button>
         </form>
       )}

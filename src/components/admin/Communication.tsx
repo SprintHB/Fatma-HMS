@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { launchWhatsApp } from "@/lib/whatsappPopup";
 import { today } from "@/lib/requests";
 import { requestApi } from "./requestApi";
+import WhatsAppSettings from "./WhatsAppSettings";
+import { canTest } from "@/lib/whatsappTests";
 import {
   labels,
   closings,
@@ -383,6 +385,7 @@ export function Compose({
 }
 type Feed = { mode: string; items: HistoryItem[] };
 export default function Communication({ permissions }: { permissions: string[] }) {
+  const [settings, openSettings] = useState(false);
   const queues = ["bookings", "labs"].filter((q) => canMessage(permissions, q));
   const [queue, choose] = useState(queues[0]),
     [feed, set] = useState<Feed>(),
@@ -406,6 +409,13 @@ export default function Communication({ permissions }: { permissions: string[] }
   const reload = () => refresh((v) => v + 1);
   return (
     <section className="space-y-5 rounded-2xl bg-white p-5 text-sm text-slate-800">
+      {process.env.NODE_ENV === "development" && canTest(permissions) && (
+        <div className="flex flex-wrap gap-2">
+          <button className={button} aria-pressed={!settings} onClick={() => openSettings(false)}>Manual messaging</button>
+          <button className={button} aria-pressed={settings} onClick={() => openSettings(true)}>WhatsApp Settings</button>
+        </div>
+      )}
+      {settings ? <WhatsAppSettings /> : <>
       <h2 className="text-xl font-bold">{feed?.mode || "WhatsApp communication"}</h2>
       <p>
         Automated messaging unavailable. No status change sends a message. Contact consent is required.
@@ -465,6 +475,7 @@ export default function Communication({ permissions }: { permissions: string[] }
                   />
                 </article>
               ))}
+      </>}
     </section>
   );
 }

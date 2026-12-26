@@ -1,5 +1,21 @@
 # WhatsApp communication demo
 
+## Local Meta developer test
+
+Use the WhatsApp block in `.env.example` in an ignored server env file. Set `WHATSAPP_PROVIDER=meta` (also accepts `meta-cloud`), enable WhatsApp and test mode, and keep automatic sends false. Use the numeric phone and business account IDs, a Graph version including the v prefix, a temporary token and a Meta-verified international test number. The four older META credential names remain fallbacks. Restart with `npm run dev`.
+
+Open [Communication](http://localhost:3000/admin?tab=communication) as a staff administrator with Communication access and `roles.manage`. Select **WhatsApp Settings**. Test Connection reads the sender display number. Send Test Message submits hello_world in en_US. All six simulation previews are synthetic and use the same generic template when sent. A returned message ID confirms acceptance only. Check the test handset for receipt. After a timeout check Meta before retrying.
+
+The latest 100 checks and sends, rate limits and duplicate keys are process-local and reset on restart. Allow 15 seconds between sends and at most six Meta calls per minute. Run `node --conditions=react-server scripts/check-meta.mjs` for offline tests.
+
+The individual hello_world test needs no database change. [Emergency booking alerts](emergency.md) use the shared outbox, contact migration, [text migration](../supabase/20261228_emergency_text.sql) and a separate emergency test switch. Their history persists in Supabase. Other automatic notifications remain disabled. The signed Supabase hook contract in `src/lib/whatsappAuth.ts` is disconnected and disabled.
+
+### Emergency booking text
+
+WhatsApp Settings administrators can change the shared wording, preview it with a synthetic example, and save or restore the default. Only `{booking_reference}`, `{date}`, `{time}` and `{status}` are supported. Use neutral wording without patient information or credentials. The server formats the saved booking timestamp in Asia/Kolkata. Only new synthetic bookings awaiting acknowledgement qualify, including retries. Individual tests and Communication simulations still use hello_world.
+
+Meta evaluates the [24-hour messaging window](https://business.whatsapp.com/policy). A closed window reported by the send API or signed webhook is recorded as WINDOW_CLOSED. Without a public webhook, a later delivery failure may remain unobserved. Check the test handset. No template fallback is sent automatically.
+
 ## Set up the manual demo
 
 1. Follow [the request setup](patient-requests.md) on an authorized isolated Supabase project. Use synthetic patients. Apply [20261221_whatsapp.sql](../supabase/20261221_whatsapp.sql) **after** the request migration and before enabling the new forms. The migration adds a private history table. Its nullable channel timestamps are unused. Manual messaging uses recorded request contact consent, including on existing records. No migration or seed ran on a remote project during development.

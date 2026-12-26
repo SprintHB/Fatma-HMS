@@ -33,6 +33,12 @@ export async function portalFixture() {
       return reply({ user, access_token: secret, refresh_token: secret, token_type: "bearer", expires_in: 3600 });
     if (pathname === "/auth/v1/user" && req.headers.authorization === "Bearer " + secret) return reply(user);
     if (req.headers.apikey !== secret) return reply({}, 401);
+    if (fixture.emergency && req.method === "GET" && pathname === "/rest/v1/emergency_alert_contacts") {
+      return reply((await fixture.emergency.db.query("select * from emergency_alert_contacts where removed_at is null order by name")).rows);
+    }
+    if (fixture.emergency && req.method === "GET" && pathname === "/rest/v1/whatsapp_outbox") {
+      return reply((await fixture.emergency.db.query("select * from whatsapp_outbox where contact_id is not null")).rows);
+    }
     if (fixture.emergency && pathname.startsWith("/rest/v1/rpc/emergency_")) {
       if (fixture.failEmergency) return reply({message:"Fixture outage"},503);
       try {

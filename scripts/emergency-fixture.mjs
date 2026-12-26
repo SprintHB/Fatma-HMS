@@ -32,6 +32,7 @@ export async function emergencyFixture(actor) {
   const rpc = async (name, b) => {
     const args = {
       emergency_submit: [b.k, b.n, b.a, b.m, b.d],
+      emergency_alert_manage: [b.actor, b.op, JSON.stringify(b.p)],
       emergency_desk: [b.actor, JSON.stringify(b.params)],
       emergency_change: [b.actor, b.request_id, b.expected, b.operation, b.assignee, b.note],
     }[name];

@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useEmergencySound } from "./useEmergencySound";
+import { AlertContacts, AlertHistory } from "./EmergencyAlerts";
 import { Bell, Phone, Siren } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-import { emergencyStatuses, type EmergencyStatus } from "@/lib/emergency";
+import { emergencyDummy, emergencyStatuses, type EmergencyStatus } from "@/lib/emergency";
 
 type Summary = {
   fresh: number;
@@ -241,6 +242,7 @@ export default function EmergencyDesk({ active, permissions, user, onCount, show
                 {live ? "Realtime connected" : "Realtime unavailable · polling every 15 seconds"}
               </p>
             </div>
+            {permissions.includes("emergency.settings") && <AlertContacts />}
           </div>
           <details className="rounded-xl border bg-white p-4">
             <summary className="cursor-pointer font-semibold">Emergency sound &middot; {soundStatus}</summary>
@@ -479,7 +481,7 @@ function Queue({
           {data.settings && permissions.includes("emergency.settings") && (
             <details className="rounded-xl border bg-white p-4">
               <summary className="cursor-pointer font-bold">Notification settings</summary>
-              <p>Automatic WhatsApp notifications are disabled. Routing is for future use only.</p>
+              <p>Use Manage Alert Contacts for WhatsApp. Staff assignments below are separate.</p>
               <form
                 className="mt-4 grid gap-3"
                 onSubmit={(e) => {
@@ -561,16 +563,18 @@ function Queue({
             <strong className="break-all">
               {row.patient_name} · {row.age} yr
             </strong>
-            <a
+            {row.patient_name === emergencyDummy.name && row.mobile_number === emergencyDummy.phone &&
+              row.problem_description === emergencyDummy.problem ? <p>Training request · Do not call</p> : <a
               className="flex min-h-11 items-center gap-2 font-bold text-teal-900 underline"
               href={"tel:+91" + row.mobile_number}
             >
               <Phone size={16} />
               Call Patient · {row.mobile_number}
-            </a>
+            </a>}
             <p className="whitespace-pre-wrap break-words">{row.problem_description}</p>
           </div>
           <p>{row.assigned_to ? "Assigned to " + staff(row.assigned_to) : "Unassigned"}</p>
+          <AlertHistory key={row.id} id={row.id} manage={permissions.includes("emergency.settings")} />
           <p>
             {row.acknowledged_at
               ? "Acknowledged by " + staff(row.acknowledged_by) + " · " + time(row.acknowledged_at)

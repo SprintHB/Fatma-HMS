@@ -1,6 +1,7 @@
 import { emergencyFields, uuidPattern } from "@/lib/emergency";
 import { emergencyBody, failure, reply } from "@/lib/emergencyApi";
-import { localReview } from "@/lib/localReview";
+import { developmentWritesEnabled, localReview } from "@/lib/localReview";
+import { after } from "next/server";
 
 const attempts = new Map<string, { until: number; count: number }>();
 export async function POST(req: Request) {
@@ -23,9 +24,40 @@ export async function POST(req: Request) {
     const body = await emergencyBody(req);
     const { invalid, data } = emergencyFields(body);
     if (invalid || typeof body.key !== "string" || !uuidPattern.test(body.key)) throw 400;
-    if (localReview && (req.headers.has("x-team-preview") || process.env.HMS_REQUEST_MODE !== "supabase"))
+    const test = body.alertTest !== undefined;
+    if (test) {
+      const { dummyEnabled, isDummy } = await import("@/lib/emergencyAlerts");
+      if (!dummyEnabled(req) || !isDummy(body)) throw 403;
+      const { getCurrentStaffActor } = await import("@/lib/adminAuth");
+      const user = await getCurrentStaffActor();
+      if (!user || user.mustChangePassword ||
+        !["emergency.view", "emergency.settings"].every(p => user.permissions.includes(p))) throw 403;
+    }
+    if (!test && localReview && (req.headers.has("x-team-preview") || !developmentWritesEnabled))
       return reply({ simulated: true });
     const { supabaseAdmin } = await import("@/lib/supabase/admin");
+    if (test || (!localReview && process.env.WHATSAPP_AUTO_SEND === "true")) {
+      try {
+        const { alertConfig, dispatchAlerts } = await import("@/lib/emergencyAlerts");
+        const cfg = alertConfig();
+        if (cfg && cfg.mode === (test ? "test" : "production")) {
+          const { data: saved, error } = await supabaseAdmin.rpc("emergency_submit_alert", {
+            k: body.key, ...data, alert_kind: cfg.mode, verified: cfg.verified, template: cfg.template,
+          });
+          if (!error && /^EMG-[A-F0-9]{32}$/.test(saved?.reference)) {
+            after(async () => {
+              try { await dispatchAlerts(saved.source, cfg); }
+              catch { console.warn("Emergency alert dispatch unavailable"); }
+            });
+            return reply({ success: true, referenceNumber: saved.reference }, 201);
+          }
+          if (error?.code?.startsWith("PT")) throw error;
+        }
+      } catch (e) {
+        if (typeof e === "object" && e && "code" in e && String(e.code).startsWith("PT")) throw e;
+        // The original RPC can safely recover an ambiguous save using the same key.
+      }
+    }
     const { data: referenceNumber, error } = await supabaseAdmin.rpc("emergency_submit", {
       k: body.key,
       ...data,

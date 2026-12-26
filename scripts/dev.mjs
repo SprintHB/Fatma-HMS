@@ -13,7 +13,6 @@ const result = spawnSync(process.execPath, [next, "dev", "--hostname", "127.0.0.
     ...process.env,
     FATMA_LOCAL_REVIEW: "1",
     HMS_DATABASE: "supabase",
-    WHATSAPP_PROVIDER: "click-to-chat",
     SITE_URL: "http://localhost:3000",
   },
 });

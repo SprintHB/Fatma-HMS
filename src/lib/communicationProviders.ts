@@ -91,7 +91,10 @@ export function provider(env: NodeJS.ProcessEnv): Adapter {
       "LANGUAGES_JSON",
       "WEBHOOK_VERIFY_TOKEN",
       "APP_SECRET",
-    ].every((k) => env["META_" + k]?.trim());
+    ].every((k) => {
+      const name = k === "WABA_ID" ? "BUSINESS_ACCOUNT_ID" : k === "API_VERSION" ? "GRAPH_API_VERSION" : k;
+      return env["WHATSAPP_" + name]?.trim() || env["META_" + k]?.trim();
+    });
   return {
     provider: "meta-cloud",
     mode: configured ? "Meta Cloud integration disabled" : "Provider not configured",

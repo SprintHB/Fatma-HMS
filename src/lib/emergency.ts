@@ -1,6 +1,9 @@
 import { mobile } from "./requests";
 
 export const emergencyService = "emergency-general-medicine-rmo";
+export const emergencyDummy = {
+  name: "Demo Emergency", age: "30", phone: "9000000000", problem: "TEST ONLY - DO NOT CALL",
+};
 export const emergencyStatuses = [
   "new",
   "acknowledged",

@@ -6,8 +6,12 @@ import { published } from "./store";
 import { publicOnly } from "./database";
 import { HOSPITAL_CONFIG } from "@/data/hospitalData";
 type Body = Record<string, unknown>;
+function manualAdapter() {
+  return provider(["meta", "meta-cloud"].includes(process.env.WHATSAPP_PROVIDER || "")
+    ? { ...process.env, WHATSAPP_PROVIDER: "click-to-chat" } : process.env);
+}
 function configuration() {
-  const { provider: name, mode, enabled } = provider(process.env);
+  const { provider: name, mode, enabled } = manualAdapter();
   return { provider: name, mode, enabled };
 }
 export async function communicationHistory(lab: boolean, user: string, all: boolean) {
@@ -26,7 +30,7 @@ export async function communicate(b: Body, user: string, row: Record<string, unk
   const lab = b.queue === "labs",
     foreign = lab ? "lab_id" : "booking_id";
   const config = configuration(),
-    adapter = provider(process.env);
+    adapter = manualAdapter();
   const value = (k: string) => String(row[k] ?? "");
   const options = choices(lab, value("status"), value("confirmed_date"), value("confirmed_slot"));
   const contactAllowed = row.consent_at && (lab || row.dpdp_consent);

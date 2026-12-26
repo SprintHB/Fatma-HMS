@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { emergencyFixture, checkEmergency } from "./emergency-fixture.mjs";
 
@@ -8,6 +8,8 @@ export async function checkEmergencyPortal(origin, fixture) {
   assert.equal(new URL(origin).hostname, "127.0.0.1");
   await checkEmergency();
   fixture.emergency = await emergencyFixture(fixture.staffId);
+  for (const file of ["20261226_whatsapp_outbox", "20261227_emergency_alert_contacts"])
+    await fixture.emergency.db.exec(readFileSync("supabase/" + file + ".sql", "utf8"));
   const previous = fixture.permissions;
   const cookie = await fixture.login();
   const post = (body, admin = false, auth = cookie) =>
@@ -359,9 +361,33 @@ export async function checkEmergencyPortal(origin, fixture) {
     await p.getByLabel("Reference, patient or mobile").fill(reference);
     await button("Search").click();
     await p.getByText(/1 results/).waitFor();
+    await button("Manage Alert Contacts").click();
+    const contacts = p.getByRole("dialog", { name: "Manage Alert Contacts" });
+    await button("Add contact", contacts).click();
+    await contacts.getByLabel("Contact name").fill("Fixture Contact");
+    await contacts.getByLabel(/WhatsApp number/).fill("+1 (555) 555-0123");
+    await contacts.getByLabel(/This contact agreed/).check();
+    await contacts.getByLabel("Enable notifications").check();
+    await button("Save contact", contacts).click();
+    await contacts.getByText("Fixture Contact").waitFor();
+    assert(await button("Send test message", contacts).isDisabled());
+    for (const width of [320, 390, 768, 1440]) {
+      await p.setViewportSize({ width, height: 920 });
+      assert(await contacts.evaluate(e => e.scrollWidth <= e.clientWidth));
+    }
+    await button("Edit", contacts).click();
+    await contacts.getByLabel("Enable notifications").uncheck();
+    await button("Save contact", contacts).click();
+    await contacts.getByText(/Disabled .* Consent recorded/).waitFor();
+    p.once("dialog", dialog => dialog.accept());
+    await button("Delete", contacts).click();
+    await contacts.getByText("No contacts configured.").waitFor();
+    await button("Close", contacts).click();
+    console.log("Emergency contact creation, responsive modal, disable and removal passed");
     await button("Review").click();
     const review = p.getByRole("dialog", { name: "Emergency review" });
     await review.getByText(sample.problem).waitFor();
+    await review.getByText("No alerts queued.").waitFor();
     await shot("review", review);
     for (const width of [320, 390, 768, 1024, 1440]) {
       await p.setViewportSize({ width, height: 850 });
