@@ -245,8 +245,11 @@ export async function published(now = Date.now()) {
     await reviewCatalog(rev);
     return catalog(rev);
   }
+  if (publicOnly && process.env.NODE_ENV === "production")
+    throw new Error("Private CMS database unavailable.");
   const [rev, dynamicDoctors] = await Promise.all([publicOnly ? { ...defaults } : revisions(now), getDynamicPublicDoctors()]);
   if (postgres) {
+    if (dynamicDoctors === null) throw new Error("Doctor directory unavailable.");
     const { applyEditorialContent } = await import("./reviewContent");
     const { supabaseAdmin } = await import("./supabase/admin");
     const [posts, jobs] = await Promise.all([
@@ -267,37 +270,31 @@ export async function published(now = Date.now()) {
     ...(dynamicDoctors ? { DOCTORS: dynamicDoctors } : {}),
   });
 }
-// An installation without a CMS uses the same catalog as a new database
-// with zero revisions. Never discard errors from a configured database.
+// Keep publication failures visible. Bundled defaults may contain withdrawn content.
 export const site = cache(async () => {
-  try {
-    const data = await published();
-    if (localReview) {
-      // Only overlay the prepared examples on the original local baseline.
-      // Never read private drafts or reintroduce withdrawn sections.
-      const live = publicOnly ? [] : await rows<{section:string; id:number}>(
-        "SELECT section,id FROM hms.revisions WHERE section IN ('awards','ivf') AND live<=? ORDER BY live DESC,id DESC",
-        Date.now(),
-      );
-      if (!live.some(row => row.section === "awards")) {
-        const { awardDraft } = await import("./awardDraft");
-        data.awards = awardDraft();
-      }
-      if (!live.some(row => row.section === "ivf")) {
-        const { initial } = await import("./ivfDraft");
-        const { ivfCopy } = await import("./ivf");
-        data.ivf = { ...ivfCopy(initial), published: true, education: null };
-      }
-      if (data.ivf.published && !data.ivf.education) {
-        const { educationDraft } = await import("./ivfDraft");
-        data.ivf.education = educationDraft;
-      }
+  const data = await published();
+  if (localReview) {
+    // Only overlay the prepared examples on the original local baseline.
+    // Never read private drafts or reintroduce withdrawn sections.
+    const live = publicOnly ? [] : await rows<{section:string; id:number}>(
+      "SELECT section,id FROM hms.revisions WHERE section IN ('awards','ivf') AND live<=? ORDER BY live DESC,id DESC",
+      Date.now(),
+    );
+    if (!live.some(row => row.section === "awards")) {
+      const { awardDraft } = await import("./awardDraft");
+      data.awards = awardDraft();
     }
-    return data;
-  } catch (error) {
-    console.error("Published site content is unavailable; using bundled hospital data.", error);
-    return catalog();
+    if (!live.some(row => row.section === "ivf")) {
+      const { initial } = await import("./ivfDraft");
+      const { ivfCopy } = await import("./ivf");
+      data.ivf = { ...ivfCopy(initial), published: true, education: null };
+    }
+    if (data.ivf.published && !data.ivf.education) {
+      const { educationDraft } = await import("./ivfDraft");
+      data.ivf.education = educationDraft;
+    }
   }
+  return data;
 });
 
 export function unavailableService() {

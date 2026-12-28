@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { readDoctorPortraitFile } from "@/lib/doctorImageStorage";
+import { DOCTOR_IMAGE_API_PREFIX, extractDoctorPortraitFilename, readDoctorPortraitFile } from "@/lib/doctorImageStorage";
 
 export const dynamic = "force-dynamic";
 
@@ -8,21 +8,27 @@ export async function GET(
   context: { params: Promise<{ filename: string }> },
 ) {
   const { filename } = await context.params;
-  const decoded = decodeURIComponent(filename || "").trim();
-  const managed = decoded.startsWith("managed-");
-  if (managed) {
-    const { supabaseAdmin } = await import("@/lib/supabase/admin");
-    const { data, error } = await supabaseAdmin.from("doctors").select("id")
-      .eq("portrait_url", "/api/doctor-images/" + decoded).eq("is_active", true)
-      .neq("id","dr-sumit-kumar").limit(1);
-    if (error || !data?.length) {
-      const { getCurrentStaffActor } = await import("@/lib/adminAuth");
-      const actor = await getCurrentStaffActor();
-      if (!actor?.permissions.some(code=>code==="doctors.view" || code==="doctors.manage"))
-        return new NextResponse(null, { status: 404 });
-    }
+  const url = DOCTOR_IMAGE_API_PREFIX + filename;
+  if (!extractDoctorPortraitFilename(url)) return new NextResponse(null, { status: 404 });
+
+  const { supabaseAdmin } = await import("@/lib/supabase/admin");
+  const { data, error } = await supabaseAdmin.from("doctors").select("id")
+    .eq("portrait_url", url).eq("is_active", true)
+    .neq("id", "dr-sumit-kumar").limit(1);
+  if (error || !data?.length) {
+    const { getCurrentStaffActor } = await import("@/lib/adminAuth");
+    const actor = await getCurrentStaffActor();
+    if (!actor || actor.mustChangePassword ||
+        !actor.permissions.some(code => code === "doctors.view" || code === "doctors.manage"))
+      return new NextResponse(null, { status: 404 });
   }
-  const asset = await readDoctorPortraitFile(decoded);
+
+  let asset;
+  try {
+    asset = await readDoctorPortraitFile(filename);
+  } catch {
+    return new NextResponse(null, { status: 503, headers: { "Cache-Control": "private, no-store" } });
+  }
 
   if (!asset) {
     return NextResponse.json({ error: "Doctor portrait not found." }, { status: 404 });
@@ -32,7 +38,8 @@ export async function GET(
     status: 200,
     headers: {
       "Content-Type": asset.contentType,
-      "Cache-Control": managed ? "private, no-store" : "public, max-age=31536000, immutable",
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
     },
   });
 }

@@ -1,6 +1,6 @@
 import "server-only";
 
-import ExcelJS from "exceljs";
+import type ExcelJS from "exceljs";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import type { StaffActor } from "@/lib/adminAuth";
@@ -825,6 +825,7 @@ export async function generateFootfallXlsx(
   report: FootfallReportData,
   exportedBy: string,
 ): Promise<Uint8Array> {
+  const { default: ExcelJS } = await import("exceljs");
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "Fatma Hospital Admin";
   workbook.created = new Date();

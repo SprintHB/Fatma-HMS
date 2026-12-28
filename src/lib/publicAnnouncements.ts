@@ -1,7 +1,8 @@
 import "server-only";
+import { cache } from "react";
+import { localReview } from "./localReview";
 import { unstable_noStore as noStore } from "next/cache";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { CAREER_OPENINGS } from "@/data/hospitalData";
 import { fertivisionDraft } from "./fertivisionDraft";
 import { photoUrl } from "./achievementPhotos";
 import {
@@ -257,11 +258,11 @@ export async function getHomepageTickerItems(): Promise<PublicFeedItem[]> {
   return buildHomepageTickerItems(feed);
 }
 
-export async function getPublicAnnouncementsFeed(): Promise<PublicFeedItem[]> {
+export const getPublicAnnouncementsFeed = cache(async (): Promise<PublicFeedItem[]> => {
   noStore();
   const nowMs = Date.now();
   if (!hasSupabaseEnv()) {
-    return [mapFertivisionFallback()];
+    return localReview ? [mapFertivisionFallback()] : [];
   }
 
   try {
@@ -278,16 +279,16 @@ export async function getPublicAnnouncementsFeed(): Promise<PublicFeedItem[]> {
         .from("career_openings")
         .select("id,slug,title,category,department_name,qualification,experience_range,shift_type,location,summary,responsibilities,status,eligibility,application_start_date,application_deadline,application_url,show_in_ticker,created_by_staff_id,published_at,created_at,updated_at")
         .eq("status", "open"),
-      supabaseAdmin
+      localReview ? supabaseAdmin
         .from("announcements")
         .select("slug")
         .eq("slug", fertivisionDraft.award.slug)
-        .maybeSingle(),
-      supabaseAdmin
+        .maybeSingle() : null,
+      localReview ? supabaseAdmin
         .from("events")
         .select("slug")
         .eq("slug", fertivisionDraft.award.slug)
-        .maybeSingle(),
+        .maybeSingle() : null,
     ]);
 
     const feed: PublicFeedItem[] = [];
@@ -309,8 +310,8 @@ export async function getPublicAnnouncementsFeed(): Promise<PublicFeedItem[]> {
     }
 
     const hasSupabaseAwardOverride =
-      Boolean(awardAnnSlugRes.data) || Boolean(awardEventSlugRes.data);
-    if (!hasSupabaseAwardOverride) {
+      Boolean(awardAnnSlugRes?.data) || Boolean(awardEventSlugRes?.data);
+    if (localReview && !hasSupabaseAwardOverride) {
       feed.push(mapFertivisionFallback());
     }
 
@@ -324,9 +325,9 @@ export async function getPublicAnnouncementsFeed(): Promise<PublicFeedItem[]> {
     return sortFeedItems(feed);
   } catch (error) {
     console.error("Failed to load public announcements feed.", error);
-    return [mapFertivisionFallback()];
+    return localReview ? [mapFertivisionFallback()] : [];
   }
-}
+});
 
 export async function getPublicAnnouncementBySlug(slug: string): Promise<PublicFeedItem | null> {
   noStore();
@@ -335,7 +336,7 @@ export async function getPublicAnnouncementBySlug(slug: string): Promise<PublicF
   const nowMs = Date.now();
 
   if (!hasSupabaseEnv()) {
-    return cleanSlug === fertivisionDraft.award.slug ? mapFertivisionFallback() : null;
+    return localReview && cleanSlug === fertivisionDraft.award.slug ? mapFertivisionFallback() : null;
   }
 
   try {
@@ -362,42 +363,21 @@ export async function getPublicAnnouncementBySlug(slug: string): Promise<PublicF
       return isEventLive(row, nowMs) ? mapEventRow(row) : null;
     }
 
-    if (cleanSlug === fertivisionDraft.award.slug) {
+    if (localReview && cleanSlug === fertivisionDraft.award.slug) {
       return mapFertivisionFallback();
     }
 
     return null;
   } catch (error) {
     console.error("Failed to load announcement by slug.", error);
-    return cleanSlug === fertivisionDraft.award.slug ? mapFertivisionFallback() : null;
+    return localReview && cleanSlug === fertivisionDraft.award.slug ? mapFertivisionFallback() : null;
   }
 }
 
 export async function getPublicCareerOpenings(): Promise<PublicCareerOpening[]> {
   noStore();
-  const fallback = (): PublicCareerOpening[] =>
-    CAREER_OPENINGS.map((c) => ({
-      id: c.id,
-      slug: c.id,
-      title: c.title,
-      category: c.category,
-      department: c.department,
-      qualification: c.qualification,
-      experience: c.experience,
-      shiftType: c.shiftType,
-      location: c.location,
-      summary: c.summary,
-      responsibilities: [...c.responsibilities],
-      eligibility: "",
-      applicationStartDate: null,
-      applicationDeadline: null,
-      applicationUrl: null,
-      showInTicker: true,
-      status: "open",
-    }));
-
   if (!hasSupabaseEnv()) {
-    return fallback();
+    return [];
   }
 
   try {
@@ -409,8 +389,8 @@ export async function getPublicCareerOpenings(): Promise<PublicCareerOpening[]> 
       .order("created_at", { ascending: false });
 
     if (error || !data) {
-      console.error("Failed to fetch public career openings; using bundled fallback.", error?.message);
-      return fallback();
+      console.error("Failed to fetch public career openings.", error?.message);
+      return [];
     }
 
     return (data as CareerOpening[]).map((row) => ({
@@ -434,6 +414,6 @@ export async function getPublicCareerOpenings(): Promise<PublicCareerOpening[]> 
     }));
   } catch (error) {
     console.error("Failed to load career openings.", error);
-    return fallback();
+    return [];
   }
 }

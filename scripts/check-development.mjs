@@ -44,7 +44,7 @@ for (const origin of remote ? [local, new URL(remote).origin] : [local]) {
   assert.match(await page("/contact"), /Patient Follow-up Desk[\s\S]+Get Directions/);
   const slug = "/announcements/dr-nikhat-fatma-fertivision-2026-award";
   const updates = await page("/announcements");
-  assert.match(updates, /Announcements &amp; Updates/);
+  assert.match(updates, /Announcements, Updates &amp; Events/);
   for (const html of [home, about, ivf, updates, doctors]) assert(html.includes(slug), "Missing award link");
   const award = await page(slug);
   assert.match(award, /FERTIVISION 2026/);
