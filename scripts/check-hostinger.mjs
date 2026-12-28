@@ -53,13 +53,60 @@ for (const preset of ["today", "7d", "month", "custom"]) {
   const range = reports.resolveIstRange(preset, "2026-01-01", "2026-01-03");
   assert.ok(range.startIso && range.endIso && range.startIso < range.endIso);
 }
+const today = reports.getIstYmd();
 const report = {
-  filters: { dataset: "all", preset: "today" }, dailyBreakdown: [], allowedDatasets: ["bookings", "labs", "enquiries"],
-  summary: new Proxy({}, { get: () => 0 }), departments: [], bookings: [], labs: [], enquiries: [], items: [],
+  filters: { dataset: "all", preset: "today", from: today, to: today, status: "", departmentId: "", search: "" },
+  dailyBreakdown: [{ dateIst: today, total: 3, bookings: 1, enquiries: 1, labs: 1 }],
+  allowedDatasets: ["bookings", "labs", "enquiries"],
+  summary: {
+    totalFootfall: 3,
+    bookingsTotal: 1,
+    bookingsPending: 1,
+    bookingsConfirmed: 0,
+    bookingsCompleted: 0,
+    bookingsWebsiteCount: 1,
+    enquiriesTotal: 1,
+    enquiriesNew: 1,
+    enquiriesResolved: 0,
+    labsTotal: 1,
+    labsDelivered: 0,
+  },
+  departments: [],
+  bookings: [{
+    reference: "SYN-BOOKING-001", submittedIst: `${today} 09:00 AM`, patientName: "Synthetic Test Patient",
+    phone: "0000000000", email: "fixture@example.invalid", department: "Synthetic Department",
+    doctor: "Synthetic Doctor", preferredDate: today, preferredSlot: "Morning", confirmedDate: "",
+    confirmedSlot: "", source: "Website", status: "pending", assignedStaff: "Synthetic Staff",
+    patientNotes: "Synthetic fixture only", staffRemarks: "",
+  }],
+  enquiries: [{
+    reference: "SYN-ENQUIRY-001", submittedIst: `${today} 10:00 AM`, type: "General Enquiry",
+    senderName: "Synthetic Enquirer", phone: "0000000001", email: "enquiry@example.invalid",
+    callbackTime: "", department: "Synthetic Department", status: "new", assignedStaff: "Synthetic Staff",
+    message: "Synthetic enquiry fixture", internalNotes: "", resolvedAtIst: "",
+  }],
+  labs: [{
+    reference: "SYN-LAB-001", submittedIst: `${today} 11:00 AM`, patientName: "Synthetic Lab Patient",
+    phone: "0000000002", testDate: today, testService: "Synthetic Test", patientReference: "SYN-PATIENT-001",
+    status: "pending", assignedStaff: "Synthetic Staff", verifiedBy: "", verifiedAtIst: "",
+    deliveredAtIst: "", staffRemarks: "",
+  }],
+  items: [],
+  totalCount: 3,
+  page: 1,
+  pageSize: 5000,
+  truncated: false,
 };
 const bytes = await reports.generateFootfallXlsx(report, "Fixture");
 const { default: Excel } = await import("exceljs");
 const workbook = await new Excel.Workbook().xlsx.load(bytes);
 assert.equal(workbook.worksheets[0].name, "Footfall Summary");
-assert.equal(Buffer.from(reports.generateFootfallPdf(report, "Fixture")).subarray(0, 4).toString(), "%PDF");
-console.log("IST ranges, XLSX round trip and PDF header passed");
+assert.deepEqual(
+  workbook.worksheets.map(sheet => sheet.name),
+  ["Footfall Summary", "Patient Bookings", "Enquiry Messages", "Lab Report Requests"],
+);
+assert.equal(workbook.getWorksheet("Patient Bookings").getCell(2, 3).value, "Synthetic Test Patient");
+const pdf = Buffer.from(reports.generateFootfallPdf(report, "Fixture"));
+assert.equal(pdf.subarray(0, 4).toString(), "%PDF");
+assert.ok(pdf.includes(Buffer.from("Synthetic Test Patient")));
+console.log("IST ranges and synthetic XLSX/PDF generation passed");
