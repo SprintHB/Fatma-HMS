@@ -3,7 +3,14 @@ import { Pool } from "pg";
 export function createPool() {
   const connectionString = process.env.SUPABASE_DB_URL;
   if (!connectionString) throw new Error("Set SUPABASE_DB_URL in .env.local.");
-  const url = new URL(connectionString);
+  let url;
+  try {
+    url = new URL(connectionString);
+    if (!["postgres:", "postgresql:"].includes(url.protocol)) throw new Error();
+  } catch {
+    // URL parser errors may include the connection string.
+    throw new Error("Invalid PostgreSQL configuration.");
+  }
   if (process.env.HMS_APPROVED_DEV_PROJECT) {
     const project = new URL(process.env.HMS_APPROVED_DEV_PROJECT).hostname.split(".")[0];
     const matches = url.hostname === "db." + project + ".supabase.co" ||

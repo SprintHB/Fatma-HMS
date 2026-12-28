@@ -37,7 +37,7 @@ export function mapDbDoctorToPublic(row: DbDoctor): Content["DOCTORS"][number] {
 /**
  * Loads active hospital doctors from Supabase for public pages.
  * Returns null when Supabase service-role credentials are unconfigured or on transient error
- * so callers gracefully fall back to bundled hospitalData.ts.
+ * so the production catalog can reject unavailable data.
  */
 export async function getDynamicPublicDoctors(): Promise<Content["DOCTORS"] | null> {
   noStore();
@@ -51,7 +51,7 @@ export async function getDynamicPublicDoctors(): Promise<Content["DOCTORS"] | nu
     const { data, error } = await supabaseAdmin
       .from("doctors")
       .select(
-        "id, slug, department_id, full_name, qualifications, specialty_label, role_badge, opd_schedule, portrait_url, online_booking_enabled, is_active, display_order, team_group, highlight, created_at, updated_at",
+        "id, department_id, full_name, qualifications, specialty_label, role_badge, opd_schedule, portrait_url, online_booking_enabled, is_active, team_group, highlight",
       )
       .eq("is_active", true)
       .order("display_order", { ascending: true })

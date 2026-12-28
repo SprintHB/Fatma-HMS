@@ -13,6 +13,54 @@ export async function checkAnnouncements(origin, fixture) {
   const previous = fixture.permissions;
   const cookie = await fixture.login();
   const api = origin + "/api/admin/announcements";
+  const page = async () => (await fetch(origin + "/announcements")).text();
+  async function save(data, status) {
+    const response = await fetch(api, {
+      method: data.id ? "PATCH" : "POST",
+      headers: { origin, cookie, "content-type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    const result = await response.json();
+    assert.equal(response.status, status, result.error);
+    return result.item;
+  }
+  try {
+    assert.equal((await fetch(api)).status, 401);
+    fixture.permissions = [];
+    assert.equal((await fetch(api, { headers: { cookie } })).status, 403);
+    fixture.permissions = ["events.manage"];
+    const item = { title: "Fixture notice", summary: "Test only", status: "draft" };
+    await save({ ...item, attachment_url: "javascript:alert(1)" }, 400);
+    const { id } = await save(item, 201);
+    assert.doesNotMatch(await page(), /Fixture notice|dr-nikhat-fatma-fertivision-2026-award/);
+    await save({ id, status: "published" }, 403);
+    fixture.permissions.push("events.publish");
+    await save({ id, status: "scheduled" }, 400);
+    await save({ ...item, title: "Later notice", status: "scheduled", starts_at: "2099-01-01T00:00:00Z" }, 201);
+    await save({ id, status: "published" }, 200);
+    const event = { id: crypto.randomUUID(), slug: "fixture-event", title: "Fixture event", event_type: "events",
+      status: "published", starts_at: "2025-01-01T00:00:00Z", ends_at: "2099-01-01T00:00:00Z" };
+    fixture.events = [event, { ...event, id: crypto.randomUUID(), slug: "expired", title: "Expired fixture", ends_at: "2025-02-01T00:00:00Z" }];
+    const live = await page();
+    assert.match(live, /Fixture event/);
+    assert.doesNotMatch(live, /Expired fixture/);
+    assert.match(live, /Fixture notice/);
+    assert.doesNotMatch(live, /Later notice/);
+    await save({ id, status: "archived" }, 200);
+    assert.doesNotMatch(await page(), /Fixture notice/);
+    console.log("JSON announcement permissions, publication, scheduling and archive passed");
+  } finally {
+    delete fixture.events;
+    fixture.permissions = previous;
+  }
+}
+
+// Historical multipart CMS contract retained for the legacy adapter.
+export async function checkLegacyAnnouncements(origin, fixture) {
+  assert.equal(new URL(origin).hostname, "127.0.0.1");
+  const previous = fixture.permissions;
+  const cookie = await fixture.login();
+  const api = origin + "/api/admin/announcements";
   const page = async (path = "/announcements") =>
     (await fetch(origin + path)).text();
   assert.equal((await fetch(api)).status, 401);

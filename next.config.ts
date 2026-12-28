@@ -4,7 +4,7 @@ import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from "next/constants
 
 const nextConfig: NextConfig = {
   async headers() {
-    return [
+    const privateRoutes = [
       "/admin",
       "/admin/:path*",
       "/admin/preview/:path*",
@@ -24,6 +24,17 @@ const nextConfig: NextConfig = {
         { key: "Cache-Control", value: "private, no-store" },
       ],
     }));
+    return [
+      ...privateRoutes,
+      // The historical public URL is stored in the CMS. Its bytes are JPEG.
+      {
+        source: "/images/assets/doctor/dr_rajeev_kumar.png",
+        headers: [
+          { key: "Content-Type", value: "image/jpeg" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+        ],
+      },
+    ];
   },
   async redirects() {
     return [
@@ -33,6 +44,7 @@ const nextConfig: NextConfig = {
       { source: "/staff/dashboard", destination: "/admin", permanent: false },
     ];
   },
+  serverExternalPackages: ["exceljs"],
   reactStrictMode: true,
   outputFileTracingExcludes: { "/*": ["./.hms/portraits/**/*", "./.verification-screenshots/**/*", "./*-comparison.zip", "./*-verification.zip"] },
   outputFileTracingRoot: process.cwd(),

@@ -1,23 +1,38 @@
 import "server-only";
 
-import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
+import { constants } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { link, mkdir, open, realpath, stat, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { SupabaseClient } from "@supabase/supabase-js";
+
 import sharp from "sharp";
 
 const managedName = /^managed-[a-f0-9-]{36}\.webp$/;
 const legacyBucket = process.env.HMS_PORTRAIT_BUCKET;
 
-
 export const MAX_DOCTOR_IMAGE_BYTES = 5 * 1024 * 1024;
 export const DOCTOR_IMAGE_API_PREFIX = "/api/doctor-images/";
 const DOCTOR_STATIC_ASSET_PREFIX = "/images/assets/doctor/";
 const SAFE_FILENAME_RE = /^[a-zA-Z0-9._-]+\.(webp|png|jpg|jpeg)$/i;
-const ALLOWED_INPUT_FORMATS = new Set(["png", "jpeg", "jpg", "webp", "avif", "tiff"]);
+const bundled = path.resolve("public/images/assets/doctor");
+const production = process.env.NODE_ENV === "production";
 
 export function getDoctorImagesDir(): string {
   const configured = process.env.DOCTOR_IMAGES_DIR?.trim();
-  return path.resolve(configured || path.join(process.cwd(), "public", "images", "assets", "doctor"));
+  if (!configured && !production) return path.resolve(".hms/doctor-images");
+  if (!configured || !path.isAbsolute(configured)) throw new Error("Portrait storage unavailable.");
+  return path.resolve(configured);
+}
+
+async function storageDirectory() {
+  const dir = getDoctorImagesDir();
+  if (!production && !process.env.DOCTOR_IMAGES_DIR) await mkdir(dir, { recursive: true, mode: 0o700 });
+  const actual = await realpath(dir);
+  const root = await realpath(process.cwd());
+  if (actual !== dir || actual === "/" || (production && (actual === root || actual.startsWith(root + path.sep))))
+    throw new Error("Invalid portrait storage directory.");
+  if (production && ((await stat(dir)).mode & 0o077)) throw new Error("Unsafe portrait storage permissions.");
+  return dir;
 }
 
 function sanitizeDoctorSlug(doctorSlug: string): string {
@@ -27,14 +42,6 @@ function sanitizeDoctorSlug(doctorSlug: string): string {
     .replace(/-+/g, "-")
     .replace(/^-|-$/g, "");
   return cleaned || "doctor";
-}
-
-export function resolveDoctorImagePath(filename: string): string | null {
-  if (!filename || filename.includes("..") || !SAFE_FILENAME_RE.test(filename)) return null;
-  const dir = getDoctorImagesDir();
-  const resolved = path.resolve(dir, filename);
-  if (!resolved.startsWith(dir + path.sep)) return null;
-  return resolved;
 }
 
 export function extractDoctorPortraitFilename(portraitUrl: string | null | undefined): string | null {
@@ -52,10 +59,19 @@ export function extractDoctorPortraitFilename(portraitUrl: string | null | undef
 }
 
 export async function readDoctorPortraitFile(filename: string): Promise<{ buffer: Buffer; contentType: string } | null> {
-  const resolved = resolveDoctorImagePath(filename);
-  if (resolved) {
+  if (!SAFE_FILENAME_RE.test(filename) || filename.includes("..")) return null;
+  const dirs = production && !process.env.DOCTOR_IMAGES_DIR ? [] : [await storageDirectory()];
+  for (const dir of [...dirs, bundled]) {
     try {
-      const buffer = await readFile(resolved);
+      const handle = await open(path.join(dir, filename), constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+      let buffer: Buffer;
+      try {
+        const stat = await handle.stat();
+        if (!stat.isFile() || stat.size > 20 * 1024 * 1024) return null;
+        buffer = await handle.readFile();
+      } finally {
+        await handle.close();
+      }
       const ext = path.extname(filename).toLowerCase();
       const contentType =
         ext === ".png" ? "image/png" : ext === ".jpg" || ext === ".jpeg" ? "image/jpeg" : "image/webp";
@@ -87,67 +103,39 @@ export async function saveDoctorPortraitWebp(file: File, doctorSlug: string): Pr
   }
 
   const inputBuffer = Buffer.from(await file.arrayBuffer());
-  let meta: Awaited<ReturnType<ReturnType<typeof sharp>["metadata"]>>;
+  const mime = file.type.toLowerCase();
+  const format = inputBuffer.subarray(0, 3).equals(Buffer.from([255,216,255])) ? "jpeg"
+    : inputBuffer.subarray(0, 8).equals(Buffer.from("89504e470d0a1a0a","hex")) ? "png"
+    : inputBuffer.toString("latin1",0,4) === "RIFF" && inputBuffer.toString("latin1",8,12) === "WEBP" ? "webp"
+    : ["ftypavif","ftypavis"].includes(inputBuffer.toString("latin1",4,12)) ? "avif" : null;
+  if (!format || mime !== "image/" + format) throw new Error("Invalid portrait image type.");
+  let webp: Buffer;
   try {
-    meta = await sharp(inputBuffer).metadata();
+    const image = sharp(inputBuffer, { limitInputPixels: 24000000, failOn: "warning" });
+    const meta = await image.metadata();
+    if (meta.format !== (format === "avif" ? "heif" : format) || (meta.pages ?? 1) !== 1 ||
+        !meta.width || !meta.height || Math.max(meta.width, meta.height) > 8192)
+      throw new Error();
+    webp = await image.rotate().resize(800, 800, { fit: "inside", withoutEnlargement: true })
+      .webp({ quality: 90, effort: 4 }).toBuffer();
   } catch {
-    throw new Error("Uploaded file is not a supported PNG, JPG, JPEG, WebP, or AVIF image.");
-  }
-
-  if (!meta.format || !ALLOWED_INPUT_FORMATS.has(meta.format) || !meta.width || !meta.height) {
-    throw new Error("Unsupported portrait format. Use PNG, JPG, JPEG, WebP, or AVIF.");
-  }
-
-  const webpBuffer = await sharp(inputBuffer)
-    .rotate()
-    .resize(800, 800, { fit: "cover", position: "top" })
-    .webp({ quality: 84, effort: 4 })
-    .toBuffer();
-
-  const dir = getDoctorImagesDir();
-  await mkdir(dir, { recursive: true });
-
-  const safeSlug = sanitizeDoctorSlug(doctorSlug);
-  const filename = `${safeSlug}-${Date.now()}.webp`;
-  const targetPath = resolveDoctorImagePath(filename);
-  if (!targetPath) {
-    throw new Error("Could not generate a safe filename for the portrait.");
-  }
-
-  await writeFile(targetPath, webpBuffer);
-  return `${DOCTOR_IMAGE_API_PREFIX}${filename}`;
-}
-
-export async function deleteDoctorPortraitFile(
-  portraitUrl: string | null | undefined,
-  supabaseAdmin: SupabaseClient,
-): Promise<void> {
-  const filename = extractDoctorPortraitFilename(portraitUrl);
-  // Skip unconfigured legacy Supabase Storage bucket objects cleanly without throwing.
-  if (!filename || managedName.test(filename)) return;
-
-  const targetPath = resolveDoctorImagePath(filename);
-  if (!targetPath) return;
-
-  const apiUrl = `${DOCTOR_IMAGE_API_PREFIX}${filename}`;
-  const staticUrl = `${DOCTOR_STATIC_ASSET_PREFIX}${filename}`;
-  const { count, error } = await supabaseAdmin
-    .from("doctors")
-    .select("id", { count: "exact", head: true })
-    .or(`portrait_url.eq.${apiUrl},portrait_url.eq.${staticUrl}`);
-
-  if (error) {
-    throw new Error(`Could not verify portrait references before delete: ${error.message}`);
-  }
-  if ((count ?? 0) > 0) {
-    return;
+    throw new Error("Use a valid single portrait up to 24 megapixels and 8192 pixels per side.");
   }
 
   try {
-    await unlink(targetPath);
-  } catch (unlinkError) {
-    if ((unlinkError as NodeJS.ErrnoException)?.code !== "ENOENT") {
-      throw unlinkError;
+    const dir = await storageDirectory();
+    const filename = sanitizeDoctorSlug(doctorSlug).slice(0, 80) + "-" + randomUUID() + ".webp";
+    const temp = path.join(dir, "." + randomUUID() + ".tmp");
+    await writeFile(temp, webp, { flag: "wx", mode: 0o600 });
+    try {
+      // Publish complete bytes atomically. link fails if the destination exists.
+      await link(temp, path.join(dir, filename));
+    } finally {
+      await unlink(temp);
     }
+    // Revisions and backups can still reference replaced files. Retire manually.
+    return DOCTOR_IMAGE_API_PREFIX + filename;
+  } catch {
+    throw new Error("Portrait storage unavailable.");
   }
 }

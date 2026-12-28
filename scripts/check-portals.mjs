@@ -3,7 +3,7 @@ import {checkRequests} from "./check-requests.mjs";
 import assert from "node:assert/strict";
 import {spawn,execFileSync} from "node:child_process";
 import {portalFixture} from "./portal-fixture.mjs";
-import {cpSync, mkdirSync, symlinkSync, writeFileSync, mkdtempSync,rmSync} from "node:fs";
+import {cpSync, mkdirSync, symlinkSync, writeFileSync, mkdtempSync,rmSync,readFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {createRequire} from "node:module";
@@ -68,6 +68,15 @@ async function page(path,cookie=""){
  for(let i=0;i<80;i++){
   try{await fetch(origin+"/admin");break}catch{await new Promise(r=>setTimeout(r,200))}
  }
+ const legacyPortrait="/images/assets/doctor/dr_rajeev_kumar.png";
+ const portraitResponse=await fetch(origin+legacyPortrait);
+ assert.equal(portraitResponse.status,200);
+ assert.equal(portraitResponse.headers.get("content-type"),"image/jpeg");
+ assert.equal(portraitResponse.headers.get("x-content-type-options"),"nosniff");
+ const legacyBytes=readFileSync("public"+legacyPortrait);
+ assert.equal(legacyBytes.subarray(0,3).toString("hex"),"ffd8ff");
+ assert.ok(Buffer.from(await portraitResponse.arrayBuffer()).equals(legacyBytes));
+ console.log("Legacy portrait JPEG MIME and byte preservation passed");
  db=new DatabaseSync(join(env.HMS_DIR,"hospital.sqlite"));
  if(process.env.FH_EMERGENCY) {
   const {checkEmergencyPortal}=await import("./check-emergency.mjs");
@@ -124,8 +133,68 @@ async function page(path,cookie=""){
  fixture.failInsert=true;
  await submit(appointment,503);
  fixture.failInsert=false;
+ // Verify the submitted synthetic rows through the authenticated report endpoints.
+ {
+  const previous=fixture.permissions;
+  const cookie=await fixture.login();
+  const report=path=>fetch(origin+"/api/admin/reports/"+path,{headers:{cookie}});
+  fixture.permissions=[];
+  assert.equal((await report("footfall")).status,403);
+  assert.equal((await report("export?format=xlsx")).status,403);
+  fixture.permissions=["bookings.view","labs.view"];
+  for(const preset of ["today","7d","month","custom&from=2000-01-01&to=2000-01-02"]){
+   const response=await report("footfall?preset="+preset);
+   assert.equal(response.status,200);
+   assert.match(response.headers.get("cache-control"),/no-store/);
+   const data=await response.json();
+   const expected=fixture.requests.filter(row=>{
+    const day=new Date(Date.parse(row.created_at)+19800000).toISOString().slice(0,10);
+    return day>=data.filters.from && day<=data.filters.to;
+   });
+   assert.equal(data.summary.totalFootfall,expected.length);
+   assert.equal(data.summary.labsTotal,expected.filter(r=>r.path.endsWith("lab_report_requests")).length);
+   assert.equal(data.dailyBreakdown.reduce((n,row)=>n+row.total,0),expected.length);
+  }
+  fixture.permissions=["labs.view"];
+  const scoped=await (await report("footfall?preset=all")).json();
+  assert.deepEqual(scoped.allowedDatasets,["labs"]);
+  assert.equal(scoped.summary.bookingsTotal,0);
+  assert.equal(scoped.summary.labsTotal,1);
+  for(const format of ["xlsx","pdf"]){
+   const response=await report("export?preset=all&format="+format);
+   assert.equal(response.status,200);
+   assert.match(response.headers.get("cache-control"),/no-store/);
+   const bytes=Buffer.from(await response.arrayBuffer());
+   if(format==="xlsx"){
+    const book=await new (require("exceljs").Workbook)().xlsx.load(bytes);
+    assert.equal(book.worksheets[0].getCell("B9").value,1);
+   }else assert.equal(bytes.subarray(0,4).toString(),"%PDF");
+  }
+  assert.deepEqual(fixture.exportFormats,["xlsx","pdf"]);
+  fixture.permissions=previous;
+  console.log("Authenticated footfall periods, scoped totals and audited XLSX/PDF exports passed");
+ }
  await checkRequests(origin,fixture);
  await checkAnnouncements(origin,fixture);
+ const application={source:"CareerApplication",name:"Test applicant",phone:"9000000000",resume:"https://example.invalid/cv"};
+ await submit({...application,opening:"closed"},409);
+ assert.match((await submit({...application,opening:"fixture-open"},201)).id,/^FH-HR-/);
+ assert.equal(fixture.writes.at(-1).body.resume_url,application.resume);
+ assert.match((await submit({...application,source:"TalentPool"},201)).id,/^FH-TP-/);
+ const partner=consent=>fetch(origin+"/api/partner-enquiry",{
+   method:"POST",headers:{origin,"content-type":"application/json"},
+   body:JSON.stringify({institute_name:"Fixture College",contact_person_name:"Test Contact",
+     contact_designation:"Principal",official_phone:"9000000000",official_email:"test@example.invalid",
+     institute_address:"Fixture address",placement_cell_phone:"9000000000",tpo_name:"Test Officer",dpdp_consent:consent})
+ });
+ assert.equal((await partner(false)).status,400);
+ const accepted=await partner(true);
+ assert.equal(accepted.status,201);
+ assert.match((await accepted.json()).reference_code,/^FH-PTR-/);
+ assert.equal(fixture.writes.at(-1).pathname,"/rest/v1/partner_enquiries");
+ assert.equal((await fetch(origin+"/api/doctor-images/private.pdf")).status,404);
+ assert.equal((await fetch(origin+"/api/doctor-images/unlisted.webp")).status,404);
+ console.log("Partner consent, careers and portrait denial passed");
  await submit({...lab,phone:"9000000009",department:"other",other:"परीक्षण",submission:crypto.randomUUID()},201);
  assert.equal(fixture.writes.at(-1).body.other_test,"परीक्षण");
  const serviceRequest={...context,doctor:"",phone:"9000000003"};

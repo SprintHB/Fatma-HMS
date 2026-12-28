@@ -3,7 +3,7 @@ import { reviewRoster, saveReviewItem } from "@/lib/reviewContent";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { getCurrentStaffActor } from "@/lib/adminAuth";
-import { deleteDoctorPortraitFile, saveDoctorPortraitWebp } from "@/lib/doctorImageStorage";
+import { saveDoctorPortraitWebp } from "@/lib/doctorImageStorage";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import type { Doctor, DoctorTeamGroup } from "@/types/adminSchema";
 
@@ -266,9 +266,6 @@ export async function POST(request: Request) {
       .single();
 
     if (insertError) {
-      if (savedPortraitUrl) {
-        if (!legacyReview) await deleteDoctorPortraitFile(savedPortraitUrl, supabaseAdmin).catch(() => {});
-      }
       return NextResponse.json({ error: `Could not create doctor: ${insertError.message}` }, { status: 500 });
     }
 
@@ -283,9 +280,6 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ doctor: inserted as Doctor }, { status: 201 });
   } catch (error) {
-    if (savedPortraitUrl) {
-      if (!legacyReview) await deleteDoctorPortraitFile(savedPortraitUrl, supabaseAdmin).catch(() => {});
-    }
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Could not add doctor." },
       { status: 500 },
@@ -485,20 +479,7 @@ export async function PATCH(request: Request) {
       .single();
 
     if (updateError) {
-      if (newPortraitUrl) {
-        if (!legacyReview) await deleteDoctorPortraitFile(newPortraitUrl, supabaseAdmin).catch(() => {});
-      }
       return NextResponse.json({ error: `Could not update doctor: ${updateError.message}` }, { status: 500 });
-    }
-
-    const shouldDeleteOldPortrait =
-      Boolean(existing.portrait_url) &&
-      ((newPortraitUrl !== null && existing.portrait_url !== newPortraitUrl) ||
-        (removePortrait && nextPortraitUrl === null));
-    if (shouldDeleteOldPortrait) {
-      if (!legacyReview) await deleteDoctorPortraitFile(existing.portrait_url, supabaseAdmin).catch((err) => {
-        console.error("Failed to remove replaced doctor portrait:", err);
-      });
     }
 
     await logDoctorActivity(auth.actor.staffUser.id, "doctor.updated", existing.id, {
@@ -513,9 +494,6 @@ export async function PATCH(request: Request) {
 
     return NextResponse.json({ doctor: updated as Doctor });
   } catch (error) {
-    if (newPortraitUrl) {
-      if (!legacyReview) await deleteDoctorPortraitFile(newPortraitUrl, supabaseAdmin).catch(() => {});
-    }
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Could not update doctor." },
       { status: 500 },
@@ -584,10 +562,6 @@ export async function DELETE(request: Request) {
     if (deleteError) {
       return NextResponse.json({ error: `Could not delete doctor: ${deleteError.message}` }, { status: 500 });
     }
-
-    if (!legacyReview) await deleteDoctorPortraitFile(doctor.portrait_url as string | null, supabaseAdmin).catch((err) => {
-      console.error("Failed to remove deleted doctor portrait file:", err);
-    });
 
     await logDoctorActivity(auth.actor.staffUser.id, "doctor.deleted", id, {
       full_name: doctor.full_name,

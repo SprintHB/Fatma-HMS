@@ -6,6 +6,7 @@ import { createServerClient } from "@supabase/ssr";
 import assert from "node:assert/strict";
 
 export async function portalFixture() {
+  const announcements = [];
   const history=[];
   const writes = [];
   const secret = randomBytes(24).toString("hex");
@@ -81,12 +82,38 @@ export async function portalFixture() {
       if(req.method==="PATCH")items.forEach(r=>Object.assign(r,body));
       return reply(items);
     }
-    if (pathname === "/rest/v1/activity_logs") return reply([]);
+    if (pathname === "/rest/v1/career_openings" && query.has("id"))
+      return reply(query.get("id") === "eq.fixture-open" && query.get("status") === "eq.open" ? [{ id: "fixture-open" }] : []);
+    if (pathname === "/rest/v1/events" && fixture.events) return reply(fixture.events);
+    if (pathname === "/rest/v1/announcements") {
+      if (req.method === "POST") {
+        const row = { ...body, id: crypto.randomUUID(), created_at: new Date().toISOString() };
+        announcements.push(row);
+        return reply(row, 201);
+      }
+      const rows = announcements.filter(row => [...query].every(([key, value]) => {
+        if (value.startsWith("eq.")) return row[key] === value.slice(3);
+        if (value.startsWith("in.(")) return value.slice(4, -1).split(",").includes(row[key]);
+        return true;
+      }));
+      if (req.method === "PATCH") return reply(Object.assign(rows[0], body));
+      return reply(rows);
+    }
+    if (pathname === "/rest/v1/activity_logs") {
+      if (req.method === "POST" && body.action === "report.exported")
+        (fixture.exportFormats ??= []).push(body.metadata.format);
+      return reply([]);
+    }
     if (
       ["/rest/v1/lab_report_requests", "/rest/v1/patient_bookings"].includes(pathname) &&
       req.method !== "POST"
     ) {
       let rows = requests.filter((r) => r.path === pathname);
+      for (const bound of query.getAll("created_at")) {
+        const cutoff = Date.parse(bound.slice(4));
+        if (bound.startsWith("gte.")) rows = rows.filter(row => Date.parse(row.created_at) >= cutoff);
+        if (bound.startsWith("lte.")) rows = rows.filter(row => Date.parse(row.created_at) <= cutoff);
+      }
       for (const [k, v] of query) {
         if (v.startsWith("eq.")) rows = rows.filter((r) => String(r[k]) === v.slice(3));
         if(v.startsWith("in.("))rows=rows.filter(r=>v.slice(4,-1).split(",").includes(r[k]));
@@ -127,6 +154,7 @@ export async function portalFixture() {
       return reply(available ? [{ id: "nephrology" }] : []);
     }
     if (pathname === "/rest/v1/doctors") {
+      if (query.has("portrait_url")) return reply([]);
       // This fixture has only booking IDs. Model the legacy schema explicitly so
       // the production portal suite exercises its SQLite CMS roster revisions.
       if (query.get("select")?.includes("team_group")) return reply({message:"Legacy schema lacks team_group"},400);
@@ -146,7 +174,7 @@ export async function portalFixture() {
     }
     if (
       req.method === "POST" &&
-      ["/rest/v1/lab_report_requests", "/rest/v1/patient_bookings", "/rest/v1/enquiry_messages"].includes(pathname)
+      ["/rest/v1/lab_report_requests", "/rest/v1/patient_bookings", "/rest/v1/enquiry_messages", "/rest/v1/career_applications", "/rest/v1/partner_enquiries"].includes(pathname)
     ) {
       if (fixture.failInsert) return reply({ message: "Simulated storage failure" }, 503);
       if (body.submission_id) {
@@ -162,7 +190,8 @@ export async function portalFixture() {
         });
       }
       writes.push({ pathname, body });
-      const field = !pathname.endsWith("enquiry_messages") ? "booking_ref" : "reference_code";
+      const field = pathname.endsWith("career_applications") ? "application_ref"
+        : pathname.endsWith("enquiries") || pathname.endsWith("enquiry_messages") ? "reference_code" : "booking_ref";
       return reply({ [field]: body[field] }, 201);
     }
     reply({}, 404);

@@ -1,0 +1,132 @@
+{
+  "management": [
+    {
+      "id": "mr-abhinaba-chanda",
+      "name": "Mr. Abhinaba Chanda",
+      "photo": "",
+      "imageAlt": "Portrait of Mr. Abhinaba Chanda",
+      "designation": "Administrator",
+      "department": "",
+      "qualifications": "",
+      "biography": "",
+      "displayOrder": 1,
+      "archived": false,
+      "approved": false,
+      "published": false
+    },
+    {
+      "id": "ajay-prasad-rai",
+      "name": "Mr. Ajay Prasad Rai",
+      "photo": "",
+      "imageAlt": "Portrait of Mr. Ajay Prasad Rai",
+      "designation": "Hospital Operations & Patient Care, Sr. Consultant – Fatma Hospital",
+      "department": "",
+      "qualifications": "",
+      "biography": "",
+      "displayOrder": 2,
+      "archived": false,
+      "approved": false,
+      "published": false
+    },
+    {
+      "id": "gopal-kumar-mishra",
+      "name": "Gopal Kumar Mishra",
+      "photo": "",
+      "imageAlt": "Portrait of Gopal Kumar Mishra",
+      "designation": "Senior Accountant Manager",
+      "department": "",
+      "qualifications": "",
+      "biography": "",
+      "displayOrder": 3,
+      "archived": false,
+      "approved": false,
+      "published": false
+    },
+    {
+      "id": "raman-kumar-jha",
+      "name": "Raman Kumar Jha",
+      "photo": "",
+      "imageAlt": "Portrait of Raman Kumar Jha",
+      "designation": "TPA Coordinator cum Billing Executive",
+      "department": "",
+      "qualifications": "",
+      "biography": "",
+      "displayOrder": 4,
+      "archived": false,
+      "approved": false,
+      "published": false
+    },
+    {
+      "id": "umesh-kumar",
+      "name": "Umesh Kumar",
+      "photo": "",
+      "imageAlt": "Portrait of Umesh Kumar",
+      "designation": "Marketing Manager",
+      "department": "",
+      "qualifications": "",
+      "biography": "",
+      "displayOrder": 5,
+      "archived": false,
+      "approved": false,
+      "published": false
+    },
+    {
+      "id": "shobha-topno",
+      "name": "Shobha Topno",
+      "photo": "",
+      "imageAlt": "Portrait of Shobha Topno",
+      "designation": "Head of Nursing",
+      "department": "",
+      "qualifications": "",
+      "biography": "",
+      "displayOrder": 6,
+      "archived": false,
+      "approved": false,
+      "published": false
+    },
+    {
+      "id": "md-anwarul",
+      "name": "Md. Anwarul",
+      "photo": "",
+      "imageAlt": "Portrait of Md. Anwarul",
+      "designation": "Billing Executive",
+      "department": "",
+      "qualifications": "",
+      "biography": "",
+      "displayOrder": 7,
+      "archived": false,
+      "approved": false,
+      "published": false
+    },
+    {
+      "id": "priti-mehta",
+      "name": "Priti Mehta",
+      "photo": "",
+      "imageAlt": "Portrait of Priti Mehta",
+      "designation": "OPD Assistant",
+      "department": "",
+      "qualifications": "",
+      "biography": "",
+      "displayOrder": 8,
+      "archived": false,
+      "approved": false,
+      "published": false
+    }
+  ],
+  "clinicalStaff": [
+    {
+      "id": "md-talha-salim",
+      "name": "Md. Talha Salim",
+      "photo": "",
+      "imageAlt": "Portrait of Md. Talha Salim",
+      "designation": "",
+      "department": "",
+      "qualifications": "DMLT, DMRT, BEMS",
+      "biography": "",
+      "displayOrder": 1,
+      "archived": false,
+      "approved": false,
+      "published": false
+    }
+  ]
+}

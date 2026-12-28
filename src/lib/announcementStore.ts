@@ -12,6 +12,7 @@ import {
   type Announcement,
 } from "./announcements";
 import { getPublicAnnouncementsFeed } from "./publicAnnouncements";
+import { localReview } from "./localReview";
 import { fertivisionDraft } from "./fertivisionDraft";
 
 export async function latestAnnouncements(): Promise<Announcement[]> {
@@ -70,6 +71,7 @@ export const publicAnnouncements = cache(async (samples = false) => {
       );
   }
   try {
+    if (!localReview) return await latestAnnouncements();
     const feed = await getPublicAnnouncementsFeed();
     const mapped = await latestAnnouncements();
     const hasFertivision = feed.some((item) => item.slug === fertivisionDraft.award.slug);
