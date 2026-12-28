@@ -47,7 +47,7 @@ The adapter in `src/lib/requests.ts` uses the published CMS output. GET intersec
 
 ### Public
 
-GET /api/enquiry returns services, tests, eligible doctors and the published emergency phone. POST /api/enquiry accepts same-origin form data up to 20,000 declared bytes. Responses are private and non-cacheable under next.config.ts.
+GET /api/enquiry returns services, tests, eligible doctors and the published emergency phone. POST /api/enquiry accepts same-origin form data up to 20,000 declared bytes. Responses are private and non-cacheable under next.config.mjs.
 
 - Shared fields include `source` (Appointment or LabReport), `name` (1–120), `phone` (Indian mobile normalized to ten digits), `language` (en or hi), `consent=on`, `submission` (UUID v4 retained for retries), `department` (catalog option ID), and an empty `website` honeypot.
 - Appointment requires `problem` (1–1000 after trimming, maximum 1000 raw), `context` (general or selected), optional `page` and `section` attribution and a matching `doctor` ID where applicable. General requests require `date` today or later in Asia/Kolkata and an exact `time` option from the shared slots. A doctor is required when the department has eligible doctors. Selected context omits the date and slot. Staff can assign a doctor to a service request later.

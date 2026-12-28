@@ -18,7 +18,7 @@ const env={...process.env,WHATSAPP_PROVIDER:"click-to-chat",ENABLE_LOCAL_OTP_DEM
 let server,db;
 try {
  // Next inlines public URLs at build time. Build outside the checkout with loopback settings.
- for(const file of ["src","next.config.ts","tsconfig.json","global.d.ts","package.json","postcss.config.js","tailwind.config.ts"])
+ for(const file of ["src","next.config.mjs","tsconfig.json","global.d.ts","package.json","postcss.config.js","tailwind.config.ts"])
   cpSync(file,join(root,file),{recursive:true});
  for(const dir of ["node_modules","public"])symlinkSync(join(process.cwd(),dir),join(root,dir),process.platform==="win32"?"junction":"dir");
  // Exercise the existing SQLite CMS form separately from the Supabase /admin workspace.

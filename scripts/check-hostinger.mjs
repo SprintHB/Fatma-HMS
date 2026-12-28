@@ -5,7 +5,36 @@ import { registerHooks } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import sharp from "sharp";
+import nextConfig from "../next.config.mjs";
 
+assert.ok(nextConfig && typeof nextConfig === "object" && !Array.isArray(nextConfig));
+assert.ok(nextConfig.serverExternalPackages?.includes("exceljs"));
+assert.equal(nextConfig.output, undefined);
+assert.equal(nextConfig.reactStrictMode, true);
+assert.equal(nextConfig.outputFileTracingRoot, process.cwd());
+assert.deepEqual(nextConfig.experimental.optimizePackageImports, ["lucide-react"]);
+const configuredHeaders = await nextConfig.headers();
+const privateHeaders = configuredHeaders.filter(({ source }) => source !== "/images/assets/doctor/dr_rajeev_kumar.png");
+assert.equal(privateHeaders.length, 12);
+for (const rule of privateHeaders) {
+  assert.deepEqual(rule.headers, [
+    { key: "X-Robots-Tag", value: "noindex, nofollow" },
+    { key: "Cache-Control", value: "private, no-store" },
+  ]);
+}
+assert.deepEqual(
+  configuredHeaders.find(({ source }) => source === "/images/assets/doctor/dr_rajeev_kumar.png")?.headers,
+  [
+    { key: "Content-Type", value: "image/jpeg" },
+    { key: "X-Content-Type-Options", value: "nosniff" },
+  ],
+);
+assert.deepEqual(await nextConfig.redirects(), [
+  { source: "/portal/admin", destination: "/admin", permanent: false },
+  { source: "/portal/patient", destination: "/patient", permanent: false },
+  { source: "/staff/login", destination: "/admin/login", permanent: false },
+  { source: "/staff/dashboard", destination: "/admin", permanent: false },
+]);
 registerHooks({
   resolve(name, context, next) {
     if (name.startsWith("@/lib/")) return next("../src/" + name.slice(2) + ".ts", { ...context, parentURL: import.meta.url });
