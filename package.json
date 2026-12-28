@@ -7,6 +7,8 @@
     "db:import": "node scripts/supabase.mjs --dry-run",
     "setup:admin": "node scripts/setup-admin.mjs",
     "seed:supabase": "node scripts/seed-supabase.mjs",
+    "webhook:tunnel": "cloudflared tunnel --url http://127.0.0.1:3001",
+    "webhook:dev": "node scripts/webhook-dev.mjs",
     "share": "node scripts/share.mjs",
     "dev": "node scripts/dev.mjs",
     "check:dev": "node scripts/check-development.mjs",

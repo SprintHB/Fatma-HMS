@@ -11,7 +11,8 @@ if (!review?.ok || !review.headers.get("x-robots-tag")?.includes("noindex")) {
   throw new Error("Start npm run dev from the main workspace on port 3000 before sharing.");
 }
 const pages = new Set(["/", "/announcements", "/about", "/about/leadership", "/ivf", "/ayushman-bharat",
-  "/doctors", "/specialities", "/contact", "/blogs", "/gallery", "/careers", "/privacy", "/terms"]);
+  "/doctors", "/specialities", "/contact", "/blogs", "/gallery", "/careers", "/privacy", "/terms",
+  "/privacy-policy", "/terms-and-conditions", "/data-deletion"]);
 const assets = new Set(["main-app", "app-pages-internals", "webpack", "polyfills",
   "_app-pages-browser_src_components_modals_RequestForm_tsx",
   "_app-pages-browser_src_components_modals_ModalForms_tsx"].map(name => "/_next/static/chunks/"+name+".js"));

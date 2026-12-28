@@ -36,14 +36,18 @@ export async function POST(req: Request) {
     if (!test && localReview && (req.headers.has("x-team-preview") || !developmentWritesEnabled))
       return reply({ simulated: true });
     const { supabaseAdmin } = await import("@/lib/supabase/admin");
-    if (test || (!localReview && process.env.WHATSAPP_AUTO_SEND === "true")) {
+    const formTest = !test && localReview && process.env.WHATSAPP_EMERGENCY_TEST_AUTO_SEND === "true";
+    if (formTest || test || (!localReview && process.env.WHATSAPP_AUTO_SEND === "true")) {
       try {
-        const { alertConfig, dispatchAlerts } = await import("@/lib/emergencyAlerts");
+        const { alertConfig, dispatchAlerts, dummyEnabled } = await import("@/lib/emergencyAlerts");
         const cfg = alertConfig();
-        if (cfg && cfg.mode === (test ? "test" : "production")) {
-          const { data: saved, error } = await supabaseAdmin.rpc("emergency_submit_alert", {
-            k: body.key, ...data, alert_kind: cfg.mode, verified: cfg.verified, template: cfg.template,
-          });
+        if (cfg && (formTest ? dummyEnabled(req) : cfg.mode === (test ? "test" : "production"))) {
+          const params = { k: body.key, ...data, verified: cfg.verified };
+          const { data: saved, error } = formTest
+            ? await supabaseAdmin.rpc("emergency_submit_form_test", params)
+            : await supabaseAdmin.rpc("emergency_submit_alert", {
+                ...params, alert_kind: cfg.mode, template: cfg.template,
+              });
           if (!error && /^EMG-[A-F0-9]{32}$/.test(saved?.reference)) {
             after(async () => {
               try { await dispatchAlerts(saved.source, cfg); }

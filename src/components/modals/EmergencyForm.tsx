@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useHindi } from "@/lib/useHindi";
 import { CircleCheck, Phone, Siren } from "lucide-react";
 import { emergencyDummy, emergencyFields, emergencyService } from "@/lib/emergency";
 import { useSite } from "@/lib/site-context";
@@ -14,30 +15,6 @@ const compactRed = emergencyStyle +
   " inline-flex min-h-11 gap-1.5 rounded-xl px-2 py-2 text-xs min-[1440px]:px-3 min-[1440px]:text-base";
 const circleRed = emergencyStyle +
   " emergency-glow group relative flex shrink-0 rounded-full";
-function useHindi() {
-  const [hi, set] = useState(false);
-  useEffect(() => {
-    const read = () => {
-      try {
-        set(localStorage.getItem("fh-language") === "hi");
-      } catch {}
-    };
-    read();
-    window.addEventListener("fh-language", read);
-    return () => window.removeEventListener("fh-language", read);
-  }, []);
-  return [
-    hi,
-    (value: boolean) => {
-      set(value);
-      try {
-        localStorage.setItem("fh-language", value ? "hi" : "en");
-        window.dispatchEvent(new Event("fh-language"));
-      } catch {}
-    },
-  ] as const;
-}
-
 export function EmergencyButton({
   className = "",
   compact = false,

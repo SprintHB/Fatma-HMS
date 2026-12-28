@@ -68,7 +68,30 @@ async function handle(
     }
     const api = currentProvider();
     if (req.method === "GET") {
-      if (action === "status") return reply(api.state);
+      if (action === "status") {
+        const env = process.env;
+        const configured = !!(
+          env.META_APP_SECRET && env.META_WEBHOOK_VERIFY_TOKEN &&
+          (env.WHATSAPP_PHONE_NUMBER_ID || env.META_PHONE_NUMBER_ID) &&
+          (env.WHATSAPP_BUSINESS_ACCOUNT_ID || env.META_WABA_ID)
+        );
+        const { supabaseAdmin } = await import("@/lib/supabase/admin");
+        const [events, jobs] = await Promise.all([
+          supabaseAdmin.from("whatsapp_webhook_events").select("received_at,kind")
+            .order("received_at", { ascending: false }).limit(1),
+          supabaseAdmin.from("whatsapp_outbox").select("status")
+            .in("event_type", ["emergency.alert", "emergency.test"])
+            .order("updated_at", { ascending: false }).limit(1),
+        ]);
+        return reply({
+          ...api.state,
+          webhook: !configured ? "Missing credentials or sender IDs"
+            : events.error ? "Credentials present. Check webhook migrations."
+            : "Configured locally",
+          lastWebhook: events.error ? "History unavailable" : events.data?.[0] ?? null,
+          delivery: jobs.error ? "Unavailable" : jobs.data?.[0]?.status ?? "No alerts",
+        });
+      }
       if (action === "history") return reply(api.history);
       return reply({}, 405);
     }

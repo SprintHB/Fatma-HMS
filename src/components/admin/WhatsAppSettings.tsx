@@ -77,6 +77,13 @@ export default function WhatsAppSettings() {
           <dl className="grid gap-3 sm:grid-cols-2">
             {Object.entries({
               Connection: state.connection,
+              "Webhook configuration": state.webhook,
+              "Last webhook received": typeof state.lastWebhook === "string"
+                ? state.lastWebhook
+                : state.lastWebhook
+                  ? new Date(state.lastWebhook.received_at).toLocaleString() + " (" + state.lastWebhook.kind + ")"
+                  : "No events yet",
+              "Last updated emergency alert": state.delivery,
               "Access token": state.token,
               "Sender number": state.sender,
               "Phone Number ID": state.phone,

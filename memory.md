@@ -1,5 +1,28 @@
 # Fatma Hospital Project Memory
 
+## Public bilingual website notices - 28 December 2026
+
+- Added /privacy-policy, /terms-and-conditions and /data-deletion with shared navigation, public hospital contact settings, footer links and the existing language preference. Older legal routes keep CMS text when present. Drafts are public without login and marked noindex pending hospital approval. See docs/public-notices.md. No Hostinger release, messaging configuration, auth or schema changes.
+- Lint, typecheck, production build and diff check passed. Fresh Edge passed all three routes in English and Hindi locally (320, 768, 1440 px) and through the restricted loopback preview. Both temporary Cloudflare preview hosts failed DNS lookup. Closed both review tunnels. Public HTTPS verification pending. Emergency form and isolated dispatch regression passed.
+- check:dev stopped on the pre-existing leadership page content assertion. Portal request checks passed before the existing announcement save JSON error in check-announcements.mjs:32. Remaining checks unverified.
+
+## Normal emergency form developer alerts - 28 December 2026
+
+- User confirmed both receipt migrations, Meta verification and messages subscription complete. No webhook setup changes. Normal localhost form now requests one hello_world per new booking through the existing developer emergency flag and verified, enabled, consenting contact. Custom text remains restricted to admin dummy bookings. Production messaging remains off.
+- Apply only supabase/20261231_emergency_form_test.sql for the new intake and claim functions. No SQL admin connection available. Read-only contact eligibility passed. Meta sender lookup returned HTTP 401 code 190. Refresh the developer access token before live testing. No actual emergency created or WhatsApp sent. Live delivery pending.
+- Fresh Edge exercised the local form with submissions intercepted into isolated PGlite and mock Meta. Template-only payload, duplicate prevention, signed delivery update, consent, retry, revocation and admin text checks passed. Typecheck and lint passed. check:dev stopped at leadership content. Portal request checks passed then announcement save JSON parsing failed at check-announcements.mjs:32. Team preview simulation tested in fixture only. No CMS changes.
+
+## Local WhatsApp webhook and admin settings - 28 December 2026
+
+- Both server secrets, sender IDs, token and version present. Test mode on, general auto-send off. Existing development server uses Supabase. Added atomic event deduplication and emergency outbox updates, inbound receipt metadata only, local authorized settings and npm run webhook:tunnel. Apply 20261229_whatsapp_receipts.sql then 20261230_whatsapp_events.sql. Supabase zero-row check found the new table missing (PGRST205). No direct SQL connection configured. No remote writes, live messages, production approval, OTP or deployment changes.
+- Passed typecheck, lint, production build, isolated emergency dispatch and PGlite signed callbacks including duplicate inbound and all four statuses. Local proxy challenge, invalid requests, signed empty batch and modified body passed. Existing Cloudflare callback rejected unauthenticated GET and returned 404 for admin, patient and portal. Fresh Edge loaded local admin and rendered settings with mocks. Authenticated live UI, Meta subscription, live delivery and team preview unverified. Team preview excludes admin.
+- check:dev failed leadership page content assertion. Portal request checks passed then announcement save failed JSON parsing in check-announcements.mjs:32. Remaining checks unverified. CMS visibility and approvals unchanged.
+
+## WhatsApp callback testing ? 28 December 2026
+
+- Added /api/webhooks/whatsapp alongside /api/whatsapp/webhook and a loopback-only proxy on 3001. See docs/emergency.md. Existing dev script uses Supabase. No live database changes, tunnel, outbound messages or approval changes. META_APP_SECRET missing locally. Receipt migration 20261229_whatsapp_receipts.sql pending on Supabase. Live Meta and production approval remain pending.
+- Typecheck, targeted ESLint, local challenge through proxy, route rejection and isolated PGlite emergency alerts including signed sent/delivered/read/failed passed. check:dev stopped at missing homepage IVF marker (publication gated). Portal request checks passed, suite later failed on JSON parsing (No number after minus sign at position 1). Remaining regressions unverified. No UI changes or team preview tests.
+
 ## Live WhatsApp activation blocked · 26 December 2026
 
 - The user confirmed only a developer sender is available. Read-only Meta checks found one sender matching the developer number. No production emergency template or webhook credentials are configured here. The current localhost server uses real Supabase intake but runs in development. No deployment, credential changes, live messages or new patient entries.

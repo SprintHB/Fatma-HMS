@@ -30,6 +30,9 @@ export type Attempt = {
   error?: string;
 };
 export type Snapshot = {
+  webhook?: string;
+  lastWebhook?: string | { received_at: string; kind: string } | null;
+  delivery?: string;
   issue: string;
   token: string;
   connection: string;

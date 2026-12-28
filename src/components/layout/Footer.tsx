@@ -1,5 +1,6 @@
 "use client";
 import { useWhatsApp } from "@/lib/useWhatsApp";
+import { useHindi } from "@/lib/useHindi";
 
 import { useState, type ReactNode } from "react";
 import Image from "next/image";
@@ -91,6 +92,7 @@ export default function Footer({ showIvf, showCampaign, showPackages }: { showIv
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(HOSPITAL_CONFIG.address)}`;
   const { openModal, openPartnerEnquiry } = useHmsModals();
   const whatsappUrl = useWhatsApp();
+  const [hi] = useHindi();
 
   return (
     <>
@@ -240,6 +242,12 @@ export default function Footer({ showIvf, showCampaign, showPackages }: { showIv
         </div>
 
         <div className="relative z-20 bg-[#0B3B3C] text-white">
+          <nav lang={hi ? "hi" : "en"} aria-label={hi ? "वेबसाइट की नीतियाँ" : "Website policies"}
+            className="section-wrap flex flex-wrap justify-center gap-x-6 border-b border-white/20 text-sm font-medium [&_a]:py-3 hover:[&_a]:underline">
+            <Link prefetch={false} href="/privacy-policy">{hi ? "गोपनीयता नीति" : "Privacy Policy"}</Link>
+            <Link prefetch={false} href="/terms-and-conditions">{hi ? "नियम और शर्तें" : "Terms and Conditions"}</Link>
+            <Link prefetch={false} href="/data-deletion">{hi ? "डेटा हटाने का अनुरोध" : "Data Deletion"}</Link>
+          </nav>
           <div className="section-wrap flex flex-col items-center justify-between gap-3 py-3.5 text-xs sm:flex-row">
             <p>© 2026 Fatma Hospital. All Rights Reserved.</p>
             <p className="font-medium italic tracking-wide text-white/95">Compassion&nbsp; | &nbsp;Care&nbsp; | &nbsp;Excellence</p>
