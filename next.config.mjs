@@ -49,6 +49,7 @@ const nextConfig = {
   outputFileTracingExcludes: {
     "/*": [
       "./.hms/portraits/**/*",
+      "./.hms/media-preparation/**/*",
       "./.verification-screenshots/**/*",
       "./*-comparison.zip",
       "./*-verification.zip",
@@ -56,6 +57,9 @@ const nextConfig = {
   },
   outputFileTracingRoot: process.cwd(),
   images: {
+    // API media must pass the live visibility gate, including on warm requests.
+    localPatterns: [{ pathname: "/images/**" }, { pathname: "/_next/static/media/**" }],
+    maximumDiskCacheSize: 128 * 1024 * 1024,
     qualities: [55, 75],
     // Match the capped card, column and full-width photo slots.
     imageSizes: [32, 48, 64, 96, 128, 160, 256, 320, 384, 420, 560],
@@ -65,6 +69,12 @@ const nextConfig = {
         protocol: "https",
         hostname: "images.unsplash.com",
         pathname: "/**",
+      },
+      {
+        protocol: "https",
+        search: "",
+        hostname: "whzibkbpqdzjtxnykpeq.supabase.co",
+        pathname: "/storage/v1/object/public/fatma-public-media/portraits/**",
       },
     ],
   },

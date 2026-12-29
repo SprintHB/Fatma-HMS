@@ -17,12 +17,13 @@ function DoctorMonogram({ name }: { name: string }) {
 }
 
 function DoctorCard({ doctor }: { doctor: Catalog["DOCTORS"][number] }) {
+  const [failed, setFailed] = useState("");
   const { openModal } = useHmsModals();
   return (
     <article aria-labelledby={doctor.id} className="clinical-card group flex min-w-0 snap-start flex-col overflow-hidden">
       <div className="relative mx-auto aspect-square w-full max-w-64 shrink-0 overflow-hidden rounded-t-2xl bg-slate-100">
-        {doctor.image ? (
-          <Image
+        {doctor.image && failed !== doctor.image ? (
+          <Image onError={() => setFailed(doctor.image || "")}
             unoptimized={doctor.image.startsWith("/api/")} src={doctor.image}
             alt={`Portrait of ${doctor.name}`}
             fill

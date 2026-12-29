@@ -193,6 +193,8 @@ export async function POST(request: Request) {
   const auth = await authorizeDoctors(true);
   if (auth.response || !auth.actor) return auth.response;
 
+  if (Number(request.headers.get("content-length")) > 6000000)
+    return NextResponse.json({ error: "Maximum portrait size is 5 MiB." }, { status: 413 });
   let form: FormData;
   try {
     form = await request.formData();
@@ -316,10 +318,13 @@ export async function PATCH(request: Request) {
   let displayOrderInput = 0;
   let onlineBookingInput = false;
   let isActiveInput = true;
+  let libraryPortrait = "";
   let removePortrait = false;
   let portraitFile: File | null = null;
 
   if (contentType.includes("multipart/form-data")) {
+    if (Number(request.headers.get("content-length")) > 6000000)
+      return NextResponse.json({ error: "Maximum portrait size is 5 MiB." }, { status: 413 });
     let form: FormData;
     try {
       form = await request.formData();
@@ -350,6 +355,7 @@ export async function PATCH(request: Request) {
     displayOrderInput = intValue(form.get("display_order"), 0);
     onlineBookingInput = boolValue(form.get("online_booking_enabled"), false);
     isActiveInput = boolValue(form.get("is_active"), true);
+    libraryPortrait = String(form.get("library_portrait") || "");
     removePortrait = boolValue(form.get("remove_portrait"), false);
 
     const entry = form.get("portrait");
@@ -443,9 +449,15 @@ export async function PATCH(request: Request) {
     }
 
     let nextPortraitUrl = existing.portrait_url;
-    if (portraitFile) {
+    if (libraryPortrait) {
+      const { portraitForProfile } = await import("@/lib/sharedMedia");
+      if (portraitFile || removePortrait || !auth.actor.permissions.includes("cms.media") ||
+          !await portraitForProfile(existing.id, libraryPortrait))
+        return NextResponse.json({ error: "Choose a saved portrait for this doctor." }, {status:403});
+      nextPortraitUrl = newPortraitUrl = libraryPortrait;
+    } else if (portraitFile) {
       try {
-        newPortraitUrl = await saveDoctorPortraitWebp(portraitFile, existing.slug || existing.id);
+        newPortraitUrl = await saveDoctorPortraitWebp(portraitFile, existing.id);
         nextPortraitUrl = newPortraitUrl;
       } catch (uploadError) {
         return NextResponse.json(

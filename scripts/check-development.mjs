@@ -22,7 +22,7 @@ for (const origin of remote ? [local, new URL(remote).origin] : [local]) {
   const home = await page("/");
   assert.equal(home.match(/aria-label="Show slide \d+:/g)?.length, 5);
   assert.equal(home.match(/role="tab"/g)?.length, 17);
-  for (const marker of ['id="ayushman"', 'id="ivf"', 'id="milestones"', "Corona Warrior Award",
+  for (const marker of ['id="ayushman"', 'id="ivf"', 'id="milestones"',
     'href="/announcements"', 'aria-controls="footer-quick"', "YouTube", "Facebook", "Instagram", "LinkedIn"]) {
     assert(home.includes(marker), "Missing homepage content: " + marker);
   }
@@ -30,8 +30,23 @@ for (const origin of remote ? [local, new URL(remote).origin] : [local]) {
   assert.equal(doctors.match(/<article id=/g)?.length, 23);
   const about = await page("/about");
   assert.match(about, /id="hospital-video"[\s\S]+Welcome to Fatma Hospital, Purnea/);
-  assert.match(about, /Corona Warrior Award/);
-  assert.match(await page("/about/leadership"), /Leadership &amp; Management Team[\s\S]*Clinical Support Team/);
+  const leadership = await page("/about/leadership");
+  assert.match(leadership, /Leadership &amp; Management Team/);
+  assert.match(leadership, /Clinical Support Team/);
+  assert.doesNotMatch(leadership, /\/api\/(?:media|portraits)\//);
+  const teamCards = [...leadership.matchAll(/<section aria-label="[^"]*Team"[^>]*>([\s\S]*?)<\/section>/g)]
+    .flatMap(match => match[1].match(/<article\b[^>]*>[\s\S]*?<\/article>/g) ?? []);
+  const teamIds = ["mr-abhinaba-chanda", "ajay-prasad-rai", "gopal-kumar-mishra", "raman-kumar-jha",
+    "umesh-kumar", "shobha-topno", "md-anwarul", "priti-mehta", "md-talha-salim"];
+  assert.equal(teamCards.length, teamIds.length);
+  assert.match(teamCards[6], /Md\. Anwarul[\s\S]*Billing Executive/);
+  assert.match(teamCards[7], /Priti Mehta[\s\S]*OPD Assistant/);
+  teamIds.forEach((id,index)=>{
+    const card=teamCards[index];
+    assert.ok(card.includes(encodeURIComponent("https://whzibkbpqdzjtxnykpeq.supabase.co/storage/v1/object/public/fatma-public-media/portraits/"+id+"/")),id);
+    assert.match(card,/loading="lazy"/);
+  });
+  assert.match(teamCards.at(-1),/DMLT, DMRT, BEMS/);
   const ivf = await page("/ivf");
   assert.match(ivf, /IVF &amp; Fertility Care[\s\S]+Book a Consultation[\s\S]+How We Support You/);
   assert.equal(ivf.split('id="education"')[0].match(/<article\b/g)?.length, 3);
@@ -42,19 +57,8 @@ for (const origin of remote ? [local, new URL(remote).origin] : [local]) {
   assert.match(ivf, /Take the First Step Towards Your Fertility Journey[\s\S]+Book a Consultation/);
   assert.match(await page("/ayushman-bharat"), /Check eligibility/);
   assert.match(await page("/contact"), /Patient Follow-up Desk[\s\S]+Get Directions/);
-  const slug = "/announcements/dr-nikhat-fatma-fertivision-2026-award";
   const updates = await page("/announcements");
   assert.match(updates, /Announcements, Updates &amp; Events/);
-  for (const html of [home, about, ivf, updates, doctors]) assert(html.includes(slug), "Missing award link");
-  const award = await page(slug);
-  assert.match(award, /FERTIVISION 2026/);
-  assert.match(award, /featured-award.webp/);
-  assert(new Set(award.replace(/%2F/gi, "/").match(/fertivision-2026\/[a-z-]+\.webp/g)).size >= 5, "Missing event photographs");
-  if (origin === local) {
-    const team = await fetch(local + slug, { headers: { "x-team-preview": "1" } });
-    assert.equal(team.status, 200, "Team preview header suppressed the review award");
-    assert.match(await team.text(), /FERTIVISION 2026/);
-  }
   const version = await fetch(origin + "/api/review-version");
   assert.equal(version.status, 200);
   assert.match(await version.text(), /^[a-f0-9]{64}$/);

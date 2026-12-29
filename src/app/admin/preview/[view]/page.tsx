@@ -1,6 +1,8 @@
+import ApprovedPortraits from "@/components/admin/ApprovedPortraits";
 import Campaign from "@/components/Campaign";
 import { campaign } from "@/lib/campaignStore";
-import { site } from "@/lib/store";
+import TeamPortraitEditor from "@/components/admin/TeamPortraitEditor";
+import { site, rows } from "@/lib/store";
 import IvfEducation from "@/components/about/IvfEducation";
 import { latestIvf, reviewEducation } from "@/lib/ivfDraft";
 import { ivfCopy, ivfIssue } from "@/lib/ivf";
@@ -68,10 +70,34 @@ export default async function Preview({ params, searchParams }: {searchParams:Pr
     <Link prefetch={false} href="/admin?tab=cms&section=DOCTORS">CMS</Link>
   </nav>;
   if (view === "about") {
-    const management = defaults.management;
-    const clinical = defaults.clinicalStaff;
+    if (actor.mustChangePassword) notFound();
+    const editable = process.env.HMS_MEDIA_STORAGE === "supabase" &&
+      actor.role.slug === "super_admin" && actor.permissions.includes("cms.media");
+    const latest = editable ? await rows<{section:string;id:string;content:string;live:number|null}>(
+      "SELECT DISTINCT ON (section) section,id,content,live FROM hms.revisions WHERE section IN ('management','clinicalStaff') ORDER BY section,id DESC"
+    ) : [];
+    const team = (section: "management" | "clinicalStaff") => {
+      const row = latest.find(item=>item.section===section);
+      const profiles: TeamProfile[] = row ? JSON.parse(row.content) : defaults[section];
+      return { profiles, editor: row && <TeamPortraitEditor key={section+row.id} section={section}
+        pilotEnabled={process.env.NODE_ENV==="development" && !!actor?.permissions.includes("cms.publish")}
+        live={row.live!==null && row.live<=Date.now()} revision={String(row.id)} profiles={ordered(profiles).map(({id,name,photo})=>({id,name,photo}))} /> };
+    };
+    const { profiles: management, editor: managers } = team("management");
+    const { profiles: clinical, editor: support } = team("clinicalStaff");
     return <>{banner}<main>
+      {editable && process.env.NODE_ENV==="development" && actor.permissions.includes("cms.publish") &&
+        management.some(p=>p.id==="mr-abhinaba-chanda" && p.published && p.approved) &&
+        <ApprovedPortraits versions={Object.fromEntries(latest.map(r=>[r.section,String(r.id)]))}
+          photos={[...management,...clinical].filter(p=>["ajay-prasad-rai","gopal-kumar-mishra","raman-kumar-jha",
+            "umesh-kumar","shobha-topno","md-talha-salim"].includes(p.id)).map(({name,photo})=>({name,photo}))} />}
+      {editable && process.env.NODE_ENV==="development" && actor.permissions.includes("cms.publish") &&
+        latest.some(r=>r.section==="management" && String(r.id)==="19") &&
+        <ApprovedPortraits pair versions={{management:"19"}}
+          photos={management.filter(p=>["md-anwarul","priti-mehta"].includes(p.id)).map(({name,photo})=>({name,photo}))} />}
+      {managers}
       <TeamSection title="Leadership &amp; Management Team" profiles={ordered(management)} />
+      {support}
       <TeamSection title="Clinical Support Team" profiles={ordered(clinical)} horizontal />
     </main></>;
   }

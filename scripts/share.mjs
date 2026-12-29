@@ -23,7 +23,7 @@ for (const file of ["layout", "specialities/layout", "doctors/loading"]) {
   assets.add("/_next/static/chunks/app/"+file+".js");
 }
 assets.add("/_next/static/css/app/layout.css");
-const image = path => /^\/api\/doctor-images\/[\w-]+\.webp$/.test(path) || /^\/images\/(?:[\w &()-]+\/)*[\w &().-]+\.(webp|png|jpe?g|gif|avif|svg)$/i.test(path);
+const image = path => /^\/api\/media\/[a-f0-9]{64}$/.test(path) || /^\/api\/doctor-images\/[\w-]+\.webp$/.test(path) || /^\/images\/(?:[\w &()-]+\/)*[\w &().-]+\.(webp|png|jpe?g|gif|avif|svg)$/i.test(path);
 let revision = randomUUID();
 let timer;
 for (const dir of ["src", "public/images"]) watch(dir, { recursive: true }, () => {
@@ -54,6 +54,11 @@ const proxy = createServer(async (req, res) => {
       if (req.headers.rsc === "1") headers.rsc = "1";
     } else if (path === "/_next/image") {
       const src = url.searchParams.get("url");
+      if (src && /^https:\/\/whzibkbpqdzjtxnykpeq\.supabase\.co\/storage\/v1\/object\/public\/fatma-public-media\/portraits\/[a-z0-9-]+\/[a-f0-9]{64}\.webp$/.test(src)) {
+        // Only immutable public portraits. Never forward browser credentials.
+        res.writeHead(302, { Location: src });
+        return res.end();
+      }
       if (!src || !image(decodeURIComponent(src)) || /[?#%]/.test(decodeURIComponent(src))) return deny();
       // Serve the public original directly. Never relay an optimizer URL.
       url.pathname = decodeURIComponent(src);

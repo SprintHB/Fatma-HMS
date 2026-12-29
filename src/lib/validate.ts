@@ -67,6 +67,7 @@ function shape(value: unknown, example: unknown, key = "", depth = 0) {
         check(/^(\/(?![\/\\])|#|https:\/\/|tel:|mailto:)/.test(value), error);
       if (/^(hero|signature|photos)$/i.test(key) && value)
         check(/^\/(images|api\/media)\/[a-zA-Z0-9_&./ -]+$/.test(value) && !value.includes(".."), error);
+      if (key === "photo" && /^https:\/\/whzibkbpqdzjtxnykpeq\.supabase\.co\/storage\/v1\/object\/public\/fatma-public-media\/portraits\/[a-z0-9-]+\/[a-zA-Z0-9_-]+\.webp$/.test(value)) return;
       if (key === "photo" && /^\/api\/portraits\/[a-z0-9-]+$/.test(value)) return;
       if (/^(image|logo|coverImage|photo|gallery)$/i.test(key) && value)
         check(
@@ -164,7 +165,10 @@ export function validate(section: Section, value: unknown, data: Content, publis
       check(name && !names.has(name), "Check missing or duplicate team names.");
       names.add(name);
       check(Number.isSafeInteger(person.displayOrder) && person.displayOrder > 0, "Use a positive whole number for display order.");
-      if (person.photo && person.photo !== "/api/portraits/" + person.id) check(/^\/(images|api\/media)\/[a-zA-Z0-9_&./ -]+$/.test(person.photo) && !person.photo.includes(".."), "Choose a local portrait.");
+      if (person.photo && person.photo !== "/api/portraits/" + person.id) check(
+        /^\/(images|api\/media)\/[a-zA-Z0-9_&./ -]+$/.test(person.photo) ||
+        /^https:\/\/whzibkbpqdzjtxnykpeq\.supabase\.co\/storage\/v1\/object\/public\/fatma-public-media\/portraits\/[a-zA-Z0-9._/-]+\.webp$/.test(person.photo),
+        "Choose an approved public portrait.");
       if (publishing && person.published && !person.archived && next[section].includes(person))
         check(canDisplay(section, person),
           "Complete the team profile and confirm client approval for the details and portrait.");

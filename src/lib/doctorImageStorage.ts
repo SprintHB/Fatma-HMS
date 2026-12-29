@@ -109,6 +109,13 @@ export async function saveDoctorPortraitWebp(file: File, doctorSlug: string): Pr
     : inputBuffer.toString("latin1",0,4) === "RIFF" && inputBuffer.toString("latin1",8,12) === "WEBP" ? "webp"
     : ["ftypavif","ftypavis"].includes(inputBuffer.toString("latin1",4,12)) ? "avif" : null;
   if (!format || mime !== "image/" + format) throw new Error("Invalid portrait image type.");
+  if (process.env.HMS_MEDIA_STORAGE === "supabase") {
+    const { doctorKey, optimizeMedia, uploadVerified } = await import("./sharedMedia");
+    const filename = "shared-" + sanitizeDoctorSlug(doctorSlug).slice(0, 80) + "-" + randomUUID() + ".webp";
+    const output = await optimizeMedia(inputBuffer, mime, true);
+    await uploadVerified(doctorKey(filename)!, output);
+    return DOCTOR_IMAGE_API_PREFIX + filename;
+  }
   let webp: Buffer;
   try {
     const image = sharp(inputBuffer, { limitInputPixels: 24000000, failOn: "warning" });

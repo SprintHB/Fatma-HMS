@@ -200,7 +200,7 @@ export function getCareerWindowState(
 export interface PublicFeedItem {
   id: string;
   slug: string;
-  source: "announcement" | "event" | "career" | "award_fallback";
+  source: "announcement" | "event" | "career";
   sectionGroup: PublicFeedSection;
   categorySlug: string;
   categoryLabel: string;

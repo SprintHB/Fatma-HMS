@@ -15,7 +15,11 @@ export async function GET(
   const { data, error } = await supabaseAdmin.from("doctors").select("id")
     .eq("portrait_url", url).eq("is_active", true)
     .neq("id", "dr-sumit-kumar").limit(1);
-  if (error || !data?.length) {
+  const { doctorKey, readShared, imagePolicy } = await import("@/lib/sharedMedia");
+  const key = doctorKey(filename);
+  const visible = !error && !!data?.length;
+  if (!visible) {
+    if (key) readShared.evict(key);
     const { getCurrentStaffActor } = await import("@/lib/adminAuth");
     const actor = await getCurrentStaffActor();
     if (!actor || actor.mustChangePassword ||
@@ -25,7 +29,7 @@ export async function GET(
 
   let asset;
   try {
-    asset = await readDoctorPortraitFile(filename);
+    asset = key ? { buffer: await readShared(key, visible), contentType: "image/webp" } : await readDoctorPortraitFile(filename);
   } catch {
     return new NextResponse(null, { status: 503, headers: { "Cache-Control": "private, no-store" } });
   }
@@ -38,7 +42,7 @@ export async function GET(
     status: 200,
     headers: {
       "Content-Type": asset.contentType,
-      "Cache-Control": "private, no-store",
+      "Cache-Control": imagePolicy(!!key && visible),
       "X-Content-Type-Options": "nosniff",
     },
   });

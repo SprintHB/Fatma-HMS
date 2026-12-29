@@ -124,7 +124,7 @@ export default async function HomePage({searchParams}: {searchParams: Promise<{s
               {gallery.map((src) => (
                 <Image
                   key={src}
-                  src={src}
+                  unoptimized={src.startsWith("/api/")} src={src}
                   sizes="(max-width: 767px) 100vw, 33vw"
                   width={600}
                   height={400}

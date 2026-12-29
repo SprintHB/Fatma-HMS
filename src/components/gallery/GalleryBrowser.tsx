@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   GALLERY_IMAGES,
   type GalleryCategory,
+  type GalleryImage,
 } from "@/data/hospitalData";
 import GalleryImageCard from "@/components/gallery/GalleryImageCard";
 import GalleryLightbox from "@/components/gallery/GalleryLightbox";
@@ -15,13 +16,18 @@ const categories: GalleryCategory[] = [
   "Reception & Campus",
 ];
 
-export default function GalleryBrowser() {
+export default function GalleryBrowser({ photos = [] }: { photos?: string[] }) {
+  const images: GalleryImage[] = [...GALLERY_IMAGES, ...photos.map((src, index) => ({
+    id: "cms-" + index, src, title: "Hospital photograph " + (index + 1),
+    caption: "", category: "Hospital updates" as const,
+  }))];
+  const tabs: GalleryCategory[] = photos.length ? [...categories, "Hospital updates"] : categories;
   const [activeCategory, setActiveCategory] = useState<GalleryCategory>("All");
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const visibleImages =
     activeCategory === "All"
-      ? GALLERY_IMAGES
-      : GALLERY_IMAGES.filter((image) => image.category === activeCategory);
+      ? images
+      : images.filter((image) => image.category === activeCategory);
 
   return (
     <>
@@ -32,11 +38,11 @@ export default function GalleryBrowser() {
             aria-label="Filter hospital gallery by category"
             className="mb-7 flex flex-wrap gap-2"
           >
-            {categories.map((category) => {
+            {tabs.map((category) => {
               const count =
                 category === "All"
-                  ? GALLERY_IMAGES.length
-                  : GALLERY_IMAGES.filter((image) => image.category === category).length;
+                  ? images.length
+                  : images.filter((image) => image.category === category).length;
               const isActive = category === activeCategory;
               return (
                 <button

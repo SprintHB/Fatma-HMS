@@ -445,6 +445,7 @@ export const departments: Department[] = [...centreDepartments, ...SPECIALITIES]
 export const centreListings = [...CENTRES_OF_EXCELLENCE, ...SPECIALITIES];
 
 export type GalleryCategory =
+  | "Hospital updates"
   | "All"
   | "Critical Care & Wards"
   | "Diagnostics & Imaging"

@@ -1,0 +1,76 @@
+name: Fatma-HMS CI
+
+on:
+  push:
+    branches:
+      - main
+      - development
+      - develop
+  pull_request:
+    branches:
+      - main
+      - development
+      - develop
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fatma-hms-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate isolated release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      NODE_ENV: production
+      SITE_URL: https://www.fatmahospitalpurnea.com
+      HMS_DATABASE: supabase
+      HMS_MEDIA_STORAGE: supabase
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:1
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
+      SUPABASE_SERVICE_ROLE_KEY: ci-placeholder
+      SUPABASE_DB_URL: postgresql://fh_runtime:ci-placeholder@db.fixture.supabase.co:5432/postgres
+      DOCTOR_IMAGES_DIR: /tmp/fatma-ci-doctor-images
+      WHATSAPP_PROVIDER: click-to-chat
+      WHATSAPP_ENABLED: "false"
+      WHATSAPP_TEST_MODE: "false"
+      WHATSAPP_AUTO_SEND: "false"
+      WHATSAPP_EMERGENCY_TEST_AUTO_SEND: "false"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: TypeScript
+        run: npm run typecheck
+
+      - name: Production build
+        run: npm run build
+
+      - name: Hostinger offline fixture
+        run: node --conditions=react-server scripts/check-hostinger.mjs
+
+      - name: Shared media offline regression
+        run: node --conditions=react-server scripts/check-shared-media.mjs
+
+      - name: Portrait release offline regression
+        run: node --conditions=react-server scripts/check-portrait-release.mjs
+
+      - name: Portal and CMS fixture suite
+        run: FH_SEO=1 FH_EMERGENCY=1 node scripts/check-portals.mjs

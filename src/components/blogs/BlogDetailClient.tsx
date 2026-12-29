@@ -76,7 +76,7 @@ export default function BlogDetailClient({
 
         <div className="relative mt-7 aspect-[16/8] overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 sm:mt-9">
           <Image
-            src={post.coverImage}
+            unoptimized={post.coverImage.startsWith("/api/")} src={post.coverImage}
             alt="Fatma Hospital patient care"
             fill
             priority

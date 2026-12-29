@@ -2,13 +2,139 @@
 
 **Hold deployment.** Keep Netlify and existing DNS in service. Connecting a repository can trigger a build and deployment. Obtain approval before connecting, pushing, changing hosted settings, running remote SQL, moving data or changing DNS. This document was absent from the checkout on 28 December 2026.
 
+## Management pair published and verified · 30 December 2026 IST
+
+This entry supersedes earlier holds for these two profiles. Management draft 19 matches live 16 except for the two private portrait references. Both anonymous draft requests returned 404 with private, no-store. The signed-in Team action requires the reviewed revision, private WebP checks and publication permission. Use the existing private files without re-encoding. Never repeat a submission until checking the live revision and Storage inventory.
+
+| Order | Permanent ID | Approved profile | WebP SHA-256 |
+| --- | --- | --- | --- |
+| 7 | md-anwarul | Md. Anwarul — Billing Executive | c6703d9e291ffe2090e12f58c32782fe82734a007221f82214a887c80d60775c |
+| 8 | priti-mehta | Priti Mehta — OPD Assistant | 3090adac62925c3944be7f2993895d9f57cb3a651535d9c8d0239a2013d7a185 |
+
+**Live** The signed-in reviewer confirmed both private previews matched and submitted once. Supabase management revision 20 publishes eight profiles. Clinical support remains at 17 with Md. Talha Salim. Drafts 18 and 19 remain private. The prior seven public portraits match their prepared hashes. Doctor fingerprint unchanged with 23 active, 12 bookable and 13 working images. The one-time release is closed by the revision guard.
+
+**Storage** Both new 800×800 WebPs match the private checksums above. The public bucket fatma-public-media uses portraits/{permanent-id}/{SHA-256}.webp. Anwarul adds 39,276 bytes and Priti adds 60,488 bytes, totaling 99,764 new bytes. Nine public and nine retained private portraits each total 383,638 bytes per bucket, or 767,276 combined. All nine private application URLs returned anonymous 404 with private, no-store. Public GETs returned public, max-age=86400. Local 384px quality 75 variants showed two misses and seven hits on first pass, then nine hits.
+
+**Checks** Anonymous localhost /about/leadership showed all nine lazy images. Fresh Chrome at 1440, 820 and 390px showed four, two and one management columns respectively with uniform 276×384px cards, 20px gaps and no overflow. TypeScript, ESLint, isolated production build, portal, media, stale release, reconciliation and check:dev passed. Restricted team preview and hosted rendering/cache remain unverified.
+
+**Rollback** With authorization, compare the current roster against revision 16. Restore just these two entries from 16 through a new reviewed CMS revision, preserving intervening edits and retaining drafts 18 and 19. Verify anonymous visibility again. Unpublishing leaves public object URLs and cached copies accessible. Handle withdrawal separately with reference review and cache expiry. No deployment or DNS changes.
+
+## Historical · Approved team publication verified · 30 December 2026 IST
+
+**Status.** Connected Supabase publication is complete. No app deployment, DNS change or new bucket configuration occurred. This record supersedes the earlier preparation and approval holds for these seven people only. Do not repeat the migration. The original management and clinical support drafts are revisions 10 and 11. Abhinaba’s private pilot was revision 12, followed by publication 13. The next six private previews were reviewed in the signed-in session. Revisions 14 and 15 are the retained drafts and 16 and 17 are the respective live management and clinicalStaff sections. Store and display the Ajay designation exactly as saved, including its hyphen. Talha has only the qualifications DMLT, DMRT, BEMS with no designation or department.
+
+**Latest versus live.** Further management drafts 18 and 19 were observed after publication. These change only the photo references for Md. Anwarul and Priti Mehta respectively. They are outside this release. Both remain unapproved and unpublished. Their live entries in revision 16 match revision 10 exactly. Leave the newer private drafts intact and never publish the latest array blindly. Attribution of those separate changes was not verified.
+
+### Verified immutable public objects
+
+The links are the CMS photo values. Object names are portraits/{stable-id}/{SHA-256}.webp under fatma-public-media. Historical private references remain in hms.media and their draft revisions. Do not substitute private URLs into public pages.
+
+| Profile and public WebP | Bytes | SHA-256 |
+| --- | ---: | --- |
+| [mr-abhinaba-chanda](https://whzibkbpqdzjtxnykpeq.supabase.co/storage/v1/object/public/fatma-public-media/portraits/mr-abhinaba-chanda/fc9528eb8edcf69e9dd4b8505c71e46cdf8ccd5a665ad934fa77dba4147bcad4.webp) | 54,286 | `fc9528eb8edcf69e9dd4b8505c71e46cdf8ccd5a665ad934fa77dba4147bcad4` |
+| [ajay-prasad-rai](https://whzibkbpqdzjtxnykpeq.supabase.co/storage/v1/object/public/fatma-public-media/portraits/ajay-prasad-rai/b41e544053013d64348206ec9f1954a6324ac1b2db79fa3b80c58a4f8c22e494.webp) | 55,318 | `b41e544053013d64348206ec9f1954a6324ac1b2db79fa3b80c58a4f8c22e494` |
+| [gopal-kumar-mishra](https://whzibkbpqdzjtxnykpeq.supabase.co/storage/v1/object/public/fatma-public-media/portraits/gopal-kumar-mishra/1c966a620a1ef7748b5b585e4a7c2cfdbf3268da02cd13b25d83812e619d5991.webp) | 37,344 | `1c966a620a1ef7748b5b585e4a7c2cfdbf3268da02cd13b25d83812e619d5991` |
+| [raman-kumar-jha](https://whzibkbpqdzjtxnykpeq.supabase.co/storage/v1/object/public/fatma-public-media/portraits/raman-kumar-jha/d85320479391c055e2f4118304fd288a27c390966ec46b2236e27baf088c51f0.webp) | 34,880 | `d85320479391c055e2f4118304fd288a27c390966ec46b2236e27baf088c51f0` |
+| [umesh-kumar](https://whzibkbpqdzjtxnykpeq.supabase.co/storage/v1/object/public/fatma-public-media/portraits/umesh-kumar/cc4af6e084c147e1fb93e914f943bef7a23a8d01fa3c6c617d27480f18d1dff8.webp) | 41,736 | `cc4af6e084c147e1fb93e914f943bef7a23a8d01fa3c6c617d27480f18d1dff8` |
+| [shobha-topno](https://whzibkbpqdzjtxnykpeq.supabase.co/storage/v1/object/public/fatma-public-media/portraits/shobha-topno/e25fa2fc1699347546579b6f6a051e5f4d9efd69b8cfbcda8886d6b52b0ccee1.webp) | 29,162 | `e25fa2fc1699347546579b6f6a051e5f4d9efd69b8cfbcda8886d6b52b0ccee1` |
+| [md-talha-salim](https://whzibkbpqdzjtxnykpeq.supabase.co/storage/v1/object/public/fatma-public-media/portraits/md-talha-salim/dd613f585e10afcee87d1730dbf0b5411e27adf0e3e8691874bfa0c53ea4313a.webp) | 31,148 | `dd613f585e10afcee87d1730dbf0b5411e27adf0e3e8691874bfa0c53ea4313a` |
+
+**Storage.** Seven public objects total 283,874 bytes. The seven private source versions retained for historical drafts add 283,874 bytes. The release therefore accounts for 567,748 stored bytes. Private inventory also includes two separate draft objects totaling 99,764 bytes. Both buckets together measured 667,512 bytes, excluding database storage and other buckets. These are stored payload sizes, not network billing totals. All seven optimized images are single 800×800 WebPs. The six management originals matched the CSV hashes. No Talha row existed in that CSV. His source was matched by the stable ID, filename mapping, reproducible conversion and manual preview review. No original was deleted.
+
+**Observed behavior.** All seven anonymous GETs returned byte-identical WebPs with public max-age 86400. A HEAD request to the pilot differed from the actual GET cache policy. At 384 pixels and quality 75, the local Next optimizer reported seven MISS responses and seven HIT responses on repeat, indicating seven cold and zero warm origin fetches for those variants. This was inferred from cache states, not provider request logs. Local dev optimized responses use max-age 0 and revalidation. Verify production browser cache lifetimes, CDN accounting, shared workers and restart persistence separately on Hostinger. No deployed team comparison has been performed. Chrome at 390 and 1440 pixels showed all seven images decoded, lazy-loaded, contained and without horizontal overflow. Anonymous requests to the nine retained private application URLs returned 404 and private, no-store.
+
+**Rollback.** For a problem with the last six, use management 13 as the last pilot-only reference and clinicalStaff 11 as the unpublished baseline. For a full withdrawal use 10 and 11 as reference data. Preserve drafts 18 and 19 independently. Under explicit approval reconcile by ID against the live versions, then use the authorized CMS publisher to append corrected revisions removing only the affected public references and flags. Do not rerun migration actions, edit history or delete sources. Verify public rendering and revalidation after rollback. Withdrawing CMS entries cannot revoke public Storage URLs, optimizer copies or downloaded browser files. Escalate any required public object removal and cache invalidation separately.
+
+## Connected pilot completed · Controlled portrait integration
+
+**Supabase project whzibkbpqdzjtxnykpeq.** Both manually created buckets exist. The owner confirmed cms.media was assigned exclusively to super_admin and HMS_MEDIA_STORAGE=supabase is enabled locally. Do not recreate buckets, reapply the permission migration or rerun team initialization. The earlier Storage metadata check verified a 5 MiB limit and WebP, PNG and JPEG for each bucket. Keep fatma-private-media private. The server checks its private flag before uploads. Keep fatma-public-media reserved for separately authorized public portraits. No extra Storage policies are required for authorized server-only access.
+
+**Connected gallery pilot.** The owner uploaded sprint-logo.jpg and confirmed authenticated preview and anonymous denial. Read-only listings and metadata matched two distinct private gallery WebPs, 8e1b469c… and 93c7c749…, each 28,192 bytes (27.53 KiB, 56,384 bytes combined). Both CMS pointers record the same SHA-256 digest. Neither ID occurs in retained revisions, doctors, blogs, events or announcements. Both returned HTTP 404 with private, no-store to fresh unauthenticated localhost requests. No private portrait objects were listed. No uploads or deletions were made during this verification.
+
+**Cleanup completed.** The authenticated test retirement removed both gallery WebPs and both pointers. Storage and application URLs returned 404, two distinct audit keys were retained and the temporary cleanup page and action were removed. No further pilot cleanup is due.
+
+### Portrait workflow
+
+- **Doctors.** Open an existing doctor in Admin → Doctors. With doctors.manage and cms.media, choose a saved portrait or upload a replacement. The profile ID comes from the doctor record. The new image is private until associated with an active record. Save Changes on an active doctor can immediately change public content. Obtain publication approval first. Remove photo detaches the reference when saved. Existing direct uploads remain available for new doctors and authorized doctor managers without library access.
+- **Teams.** Open Admin → Upload website media → Manage team portraits. This uses the latest saved management and clinical support revisions. The staff draft action requires the system role slug super_admin, users.manage and cms.media. Select by name, review the private preview and choose Save portrait draft. The server checks the profile, media pointer and revision number, preserves other members, resets approval and publication on the changed draft member and appends a revision with null live time. It cannot publish. On a stale revision reload and review. The separate legacy CMS editor uses its existing section and media grants. No manual URL or ID entry is needed in these portrait controls.
+- **Approved website portraits.** Approval covers Md. Anwarul, Priti Mehta, Mr. Abhinaba Chanda, Mr. Ajay Prasad Rai, Gopal Kumar Mishra, Raman Kumar Jha, Umesh Kumar, Shobha Topno and Md. Talha Salim. Keep Talha’s qualifications exactly as saved without adding a designation or department. Never replace the latest roster with the historical JSON template. The saved Ajay designation differs from that template.
+- **Pilot.** The local Team editor adds a scoped release action requiring the existing Team checks and cms.publish. A normal draft save never publishes. Verify the private preview and anonymous denial before the explicit publish action. The approved WebP is retained under its private revision key and served publicly from a separate immutable SHA-256 key in fatma-public-media. This preserves historical draft access. If public read-back or the database commit fails, inspect both the object and latest revision before retrying. Never overwrite a key.
+- **Reversal.** Freeze team edits. Identify the last good complete roster and all later edits by profile ID. Through an authorized CMS publisher append a reviewed replacement revision that withdraws only the affected profile or restores its prior approved URL. Preserve other members, drafts, public history and original files. Verify anonymous rendering after revalidation. Public bucket URLs may continue to serve independently of CMS status. Handle urgent removal through separate owner-approved Storage and cache procedures. Previously downloaded copies cannot be revoked centrally.
+
+- **Cache verification.** Local synthetic handler checks cover distinct replacement URLs, anonymous denial, no-store private reads, shared hits after simulated publication, withdrawal and retained references. All 13 non-null Supabase doctor references matched the rendered localhost directory and all 13 images were lazy. Repeat this comparison on the authorized hosted build before cutover. Confirm the same approved URLs and no private cache hits on each worker. The connected editor has since been exercised. Hosted behavior remains unverified.
+
+### Local environment already enabled
+
+```dotenv
+NEXT_PUBLIC_SUPABASE_URL=https://whzibkbpqdzjtxnykpeq.supabase.co
+HMS_DATABASE=supabase
+SITE_URL=http://localhost:3000
+HMS_MEDIA_STORAGE=supabase
+```
+
+Keep the existing NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_DB_URL and SUPABASE_DB_CA. Never expose server secrets. For Hostinger use the approved HTTPS application origin. No bucket environment variables are needed. The switch affects doctor and CMS writes. Freeze edits before changing it.
+
+## Shared website media rollout · 29 December 2026
+
+**Historical preparation baseline.** For current team publication and rollback, use the verified release record above. Leave production, DNS, messaging and publishing unchanged. The connected project contains 23 distinct active doctor IDs, 12 bookable, 13 with non-null portraits. Nine static paths and four doctor API paths resolve to local files. Check every referenced file against the release inventory, including the 13 ignored doctor WebPs. There are eight management profiles in revision 10 and one clinical support profile in revision 11. Both live times are null. **Do not run the initialization or persistence SQL.** The live gallery pilot inventory above supersedes the original empty-library baseline. Verify owner visibility and the project again before any change.
+
+### Storage and access review
+
+1. In Dashboard → Storage, use the private bucket **fatma-private-media** for app writes. Public off, limit 5 MiB (5,242,880 bytes), allowed MIME types image/webp, image/jpeg and image/png. The app writes WebP only. Uploads are validated and converted on the server. Keys are portraits/{profile-id}/{version}.webp or gallery/{version}.webp. Keep mutable publication state in PostgreSQL. Never expose draft links, signed tokens or service-role credentials to the browser.
+2. **fatma-public-media** exists. Its use requires separate, explicit permanent public distribution approval. Use Public on, limit 5 MiB, allowed MIME types image/jpeg, image/png and image/webp per supabase/20261229_public_portrait_storage_preparation.sql. Only publish approved WebP portraits under portraits/{profile-id}/{unique-version}.webp. Set object cacheControl to 86400 seconds on upload, upsert false. Confirm returned headers. The only allowed Supabase image host is whzibkbpqdzjtxnykpeq.supabase.co under /storage/v1/object/public/fatma-public-media/portraits/ with no query. Use an immutable URL only after approval. No automatic promotion, copying gallery content into this prefix or changing an existing bucket to public. The prepared SQL includes a conflict update that can expose old objects. Do not run the old preparation SQL or recreate either bucket. If prompt withdrawal is required, use private-origin API delivery throughout.
+3. Check RLS and existing grants as owner with the read-only statements below. Keep RLS enabled. No new policies are needed. Stop for review if any policy or public role permits listing, private reads, INSERT, UPDATE or DELETE for either bucket, including broad policies unrelated by name. Verify anonymous and ordinary authenticated denial using synthetic staging objects. Public direct GET bypasses SELECT policies. Prefix enforcement relies on trusted uploaders, scoped configuration and review. Never update storage.objects directly.
+
+```sql
+select id, public, file_size_limit, allowed_mime_types from storage.buckets
+where id in ('fatma-private-media','fatma-public-media');
+select relname, relrowsecurity from pg_class
+where oid in ('storage.objects'::regclass,'storage.buckets'::regclass);
+select tablename, policyname, roles, cmd, qual, with_check from pg_policies
+where schemaname='storage' and tablename in ('objects','buckets');
+select bucket_id,count(*),sum((metadata->>'size')::bigint) as bytes
+from storage.objects where bucket_id in ('fatma-private-media','fatma-public-media')
+group by bucket_id;
+```
+
+4. Configure Node 24.x, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, SITE_URL, HMS_DATABASE=supabase and server secrets SUPABASE_SERVICE_ROLE_KEY, SUPABASE_DB_URL and SUPABASE_DB_CA. Retain DOCTOR_IMAGES_DIR and HMS_PORTRAIT_BUCKET for legacy reads where applicable. Preserve the development launcher and safeguards. Local shared writes are enabled. Hosted activation still requires approval. Confirm private schema permissions, TLS, a 6,000,000-byte multipart request cap including chunked bodies and proxy origin handling. No storage failure falls back to SQLite. With the flag off, existing local doctor and bytea CMS writers remain in effect.
+5. Staff uploads require cms.media and a valid unchanged staff session. The permission migration is complete. Do not repeat it. Existing legacy CMS permissions remain separate. Doctor writes still require doctors.manage. No patient reports, PDFs, clinical documents, authentication responses or staff previews enter either image cache.
+
+### Controlled migration and reversal
+
+1. Freeze edits for reconciliation. Back up media, keys, current and historical references, CMS drafts, booking flags, permissions and audit. Rehearse recovery on a separate synthetic project. Compare IDs, hashes and image consent. Retain the logo, five hero images, illustrations, static assets, Anwarul and Priti and all former doctor paths. Confirm ignored doctor files ship or migrate them under separate approval before cutover.
+2. Private local inputs are in .hms/media-preparation, outside public and Git. Use the **original-** files as upload inputs to avoid recompressing prepared previews. Match mr-abhinaba-chanda, ajay-prasad-rai (original filename ends in -no-logo), gopal-kumar-mishra, raman-kumar-jha, umesh-kumar, shobha-topno and md-talha-salim against the latest draft IDs. Check identity, facial proportions, consent and designation. Never bundle .hms. After approval select the matching name in the portrait editor. The separate website media form uploads general gallery images. Events and announcements use their existing banner and image URL fields. Doctors use their own upload action. Active doctor edits can immediately change the public page and require prior approval.
+3. Verify Storage read-back and preview before saving references. The app checks bytes before committing a pointer, retains old objects, and uses existing CMS publish, scheduling and withdrawal actions. Publish only under separate approval. Preserve full arrays and historical revisions. To replace, upload a new version. To withdraw, unpublish the referencing content or remove the active picture, then check anonymous denial on all workers. Existing browser downloads can persist. A public bucket URL remains accessible independently of CMS status and can survive CDN removal. Never use that route for revocable media.
+4. DELETE /api/admin/media?id={64-hex-id} with same-origin staff authorization retires an unused shared library entry and audits its key. It refuses retained references. Keep edits frozen during retirement. Physical cleanup is manual. Reconcile failed or ambiguous uploads, retired keys and rollbacks against all retained revisions, active and inactive records, scheduled content, library pointers, historical URLs, external consumers and backups. Stop on any reference or uncertainty. After retention and owner approval, delete only individually verified unused keys through Storage, then audit and recheck. No bulk purge or automatic deletion on a failed DB commit.
+5. To roll back, stop writes, unset the flag, restore prior URLs as new approved revisions and verify anonymous and staff visibility. Keep the compatible reader running while pointers exist. Before rolling code back further, restore legacy bytes or references for every affected record from the verified backup. Preserve newer records and object versions. Recheck booking counts and revisions. Never restore an entire patient database for a media rollback.
+
+### Local regression record
+
+TypeScript, lint, production build (17/17), Hostinger offline checks, npm run check:dev and the fresh Chrome homepage passed locally on Node 26.12.1. Use node --conditions=react-server scripts/check-shared-media.mjs for mock storage and route checks. Use CHROME_BIN pointing at Chrome with node --conditions=react-server scripts/check-media-browser.mjs for the isolated cache exercise. The final clean portal fixture passed including request permissions, patient isolation, CMS and SEO. An intermediate parallel build run returned a transient 401 in the booking status test. Investigate if repeated. No public team or hosted preview, real Storage writes, Node 24 target run or live rollback performed.
+
+### Cache validation and quota planning
+
+Next 15.5.29 supports images.maximumDiskCacheSize. The configured limit is 128 MiB for static and allowed remote variants. The local optimizer excludes API URLs. Revocable WebPs use a 32 MiB per-worker in-memory LRU with concurrent miss sharing after a fresh visibility check. Browser max-age is 86,400 seconds, shared HTTP caches must revalidate, and private responses use no-store. The private Storage object uses cacheControl 0. Worker restart loses RAM. Hostinger disk persistence across restart, replacement, rollback and redeploy is unverified. Check headers, disk usage, per-worker request counts, Storage reads and DB egress before and after each operation. No paid transforms or Smart CDN assumptions.
+
+**Measured locally.** Seven existing square WebPs totaled 430,822 bytes. Prepared versions totaled 283,874 bytes, averaging 40,553 bytes. A synthetic Chrome fixture with seven 1,222-byte images rendered twice per fresh visitor measured seven browser requests and 10,654 transfer bytes per visitor, seven first-visitor upstream reads and zero second-visitor reads. Twelve concurrent same-key reads coalesced into one. The dynamic fixture writes zero image cache files. Existing development optimizer cache occupied about 15 MiB. These figures exclude real hosted traffic and other project data.
+
+**Illustrative projections in decimal GB.** Assume all seven prepared portraits per view and no browser reuse. At a 1% source miss rate the other 99% come from Hostinger. Cold means every request misses. These are image payloads only.
+
+| Monthly views | Browser payload or fully cold Storage | Storage at 1% misses |
+| --- | ---: | ---: |
+| 1,000 | 0.284 | 0.00284 |
+| 5,000 | 1.419 | 0.01419 |
+| 10,000 | 2.839 | 0.02839 |
+| 50,000 | 14.194 | 0.14194 |
+
+A Supabase CDN hit still consumes cached egress. Budget private-origin reads conservatively as uncached until measured. Add upload verification, previews, API and database responses and all other project use. Compare application request and cache counters with Dashboard usage for each quota separately. At 50%, 70% and 85% review 2.5, 3.5 and 4.25 GB independently for each 5 GB egress allowance and 0.50, 0.70 and 0.85 GB for 1 GB storage. Investigate trends, then reduce redundant transfers, then hold nonessential imports and review capacity. Reconfirm plan limits and actual usage after a small approved hosted test. No guarantee of remaining within quota.
+
 ## Architecture and data ownership
 
 | Surface | Active source and release checks |
 | --- | --- |
 | Next.js 15 App Router, React 19 | Dynamic SSR, route handlers, middleware for staff sessions, redirects, cookies, image optimization, sitemap and static assets. Requires full Node support. No static export. Netlify TOML skips documentation builds. Netlify flags control review exclusions and pool size. No Netlify Functions API required. |
 | Homepage, centres, About, Ayushman, contact details, policies, leadership, support team, testimonials, IVF and awards | Bundled hospital catalog and approved private hms.revisions selected by live time. Public static images and video references ship with code. Check leadership photo approvals and git-ignored local files. Review overlays stay in development. Missing production DB blocks catalog rendering. |
-| Doctors, departments, blogs, careers, announcements and events | Supabase Data API tables with active, open, publication and date filters. Doctor API files use the external directory, then bundled files, then optional private legacy bucket for managed names. Blog covers, announcement images, event banners and attachments are URL fields. Audit external hosts and expiry. FERTIVISION fallback is review-only. Require an approved live row for production. |
+| Doctors, departments, blogs, careers, announcements and events | Supabase Data API tables with active, open, publication and date filters. Doctor API files use the external directory, then bundled files, then optional private legacy bucket for managed names. Blog covers, announcement images, event banners and attachments are URL fields. Audit external hosts and expiry. The earlier FERTIVISION fallback has been removed. Require an approved live row for production. |
 | CMS uploads | hms.media bytea via /api/media with visibility checks. Management and clinical photos use approved static or CMS references. .hms/portraits and /api/portraits are review-only. Never publish this folder. |
 | Contact, admission, OPD, patient bookings, lab requests, partner leads and career applications | Public-schema PostgreSQL via server Supabase clients. Career resumes are links, so check access control at their origin. No general local upload migration for these fields. |
 | Staff and patient sessions | Supabase Auth, middleware and staff_users with active role permissions for the admin workspace. The patient and legacy portal use application password hashes and sessions in private hms.users and hms.sessions. They do not sign in via Supabase Auth. Any identity conversion needs a separate mapping, recovery and approval plan. Preserve accounts. |
@@ -17,6 +143,27 @@
 | Local data | Normal runtime selects PostgreSQL. SQLite is limited to explicitly isolated loopback fixtures and historical reconciliation. Keep .hms, WAL and prior backups intact. The development launcher already forces Supabase and may persist submissions. |
 
 ## Owner procedure after approval
+
+### GitHub CI and release branch
+
+- Development uses `development` (or `develop`) and production uses `main`.
+- Feature branches merge to `development` first. Merge to `main` only after
+  owner review, passing CI and a successful staging acceptance.
+- `.github/workflows/ci.yml` runs lint, TypeScript, production build and isolated
+  Hostinger, portal, CMS and media fixtures on pushes and pull requests to the
+  release branches. It uses no secrets and no production Supabase or patient data.
+- Configure branch protection or rulesets for `main` to require the
+  `Validate isolated release` CI check, owner review and no direct pushes.
+- The repository API currently requires authenticated admin access to report
+  existing branch protection. The owner must verify Settings → Rules/Rulesets
+  (or Branches) and the account plan. If required rules are unavailable, keep
+  Hostinger auto-deploy disabled and deploy only the reviewed commit manually.
+- Connect Hostinger after approval using the GitHub repository, the reviewed
+  commit/branch and Node 24.x. Disable automatic production updates. Apply
+  secrets through Hostinger before the build. Do not copy `.env` or the local
+  `.hms` directory. Preserve `DOCTOR_IMAGES_DIR` outside the release directory.
+- Production deployment remains separate from CI. A successful CI run never
+  publishes CMS content, changes Supabase, sends messages or changes DNS.
 
 **Order of operations.** Account verification is pending by owner choice. Before any repository connection, use the account checklist and role approval procedure below. Steps 9 and 12 affecting production are deferred to a separate cutover. Staging uses only a private, access-controlled temporary hostname and independent synthetic data. Do not attach the live project even temporarily.
 
@@ -53,6 +200,7 @@
    STAGING_FORBIDDEN_SUPABASE_URL=https://<production-ref>.supabase.co
    HMS_DATABASE=supabase
    HMS_REQUEST_MODE=supabase
+   HMS_MEDIA_STORAGE=supabase
    NEXT_PUBLIC_SUPABASE_URL=
    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
    SUPABASE_SERVICE_ROLE_KEY=

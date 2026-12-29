@@ -12,8 +12,6 @@ import {
   type Announcement,
 } from "./announcements";
 import { getPublicAnnouncementsFeed } from "./publicAnnouncements";
-import { localReview } from "./localReview";
-import { fertivisionDraft } from "./fertivisionDraft";
 
 export async function latestAnnouncements(): Promise<Announcement[]> {
   const feed = await getPublicAnnouncementsFeed();
@@ -71,14 +69,7 @@ export const publicAnnouncements = cache(async (samples = false) => {
       );
   }
   try {
-    if (!localReview) return await latestAnnouncements();
-    const feed = await getPublicAnnouncementsFeed();
-    const mapped = await latestAnnouncements();
-    const hasFertivision = feed.some((item) => item.slug === fertivisionDraft.award.slug);
-    if (hasFertivision && !mapped.some((item) => item.award?.slug === fertivisionDraft.award.slug)) {
-      mapped.push(fertivisionDraft);
-    }
-    return mapped;
+    return await latestAnnouncements();
   } catch {
     console.error("Announcements unavailable.");
     return [];
@@ -90,27 +81,6 @@ export const achievements = cache(async () => {
   const awardItems = feed.filter(
     (item) => item.categorySlug === "awards_recognition" || item.award,
   );
-  if (awardItems.some((item) => item.source === "award_fallback")) {
-    const others = awardItems
-      .filter((item) => item.source !== "award_fallback")
-      .map((item) => ({
-        ...blank,
-        id: item.id,
-        title: item.title,
-        summary: item.summary,
-        description: item.body,
-        category: awardCategory,
-        status: "published" as const,
-        start: item.startsAt ? new Date(item.startsAt).toISOString().slice(0, 16) : fertivisionDraft.start,
-        expiry: "",
-        award: {
-          ...awardDefaults,
-          slug: item.slug,
-          approved: true,
-        },
-      }));
-    return [fertivisionDraft, ...others];
-  }
   return awardItems.map((item) => ({
     ...blank,
     id: item.id,

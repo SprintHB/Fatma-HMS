@@ -8,6 +8,7 @@ export const PERMISSION_MODULE_ORDER = [
   "Lab Report Requests",
   "Announcements",
   "Blogs",
+  "CMS",
   "Access Management",
 ] as const;
 
@@ -140,6 +141,10 @@ export const PERMISSION_LABELS: Record<string, PermissionDisplay> = {
   "users.manage": {
     title: "Manage Staff Accounts",
     description: "Invite staff, edit profiles, reset passwords, and activate/deactivate users",
+  },
+  "cms.media": {
+    title: "Manage website images",
+    description: "Upload, preview and retire unused images. Publishing requires separate permission.",
   },
   "roles.manage": {
     title: "Manage Roles & Permissions",

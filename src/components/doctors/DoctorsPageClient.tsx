@@ -31,6 +31,7 @@ function DoctorMonogram({ name }: { name: string }) {
 export default function DoctorsPageClient({awards=[]}:{awards?:DoctorAward[]}) {
   const { DOCTORS: profiles } = useSite();
   const DOCTORS = useMemo(() => profiles.filter(d => d.showInDirectory), [profiles]);
+  const [failed, setFailed] = useState<string[]>([]);
   const { openModal } = useHmsModals();
   const [activeSpecialty, setActiveSpecialty] = useState("All Specialties");
   const [search, setSearch] = useState("");
@@ -142,8 +143,8 @@ export default function DoctorsPageClient({awards=[]}:{awards?:DoctorAward[]}) {
                       <Reveal key={doctor.id} delay={(index % 4) as 0 | 75 | 150 | 225} className="h-full">
                         <article id={doctor.id} className="scroll-mt-28 clinical-card group flex h-full flex-col overflow-hidden">
                           <div className="relative aspect-square overflow-hidden bg-slate-100 ring-1 ring-inset ring-slate-900/5">
-                            {doctor.image ? (
-                              <Image
+                            {doctor.image && !failed.includes(doctor.image) ? (
+                              <Image onError={() => setFailed(list => [...list, doctor.image || ""])}
                                 unoptimized={doctor.image.startsWith("/api/")} src={doctor.image}
                                 alt={`Portrait of ${doctor.name}`}
                                 fill
