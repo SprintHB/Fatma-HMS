@@ -2,6 +2,7 @@ import { emergencyFields, uuidPattern } from "@/lib/emergency";
 import { emergencyBody, failure, reply } from "@/lib/emergencyApi";
 import { developmentWritesEnabled, localReview } from "@/lib/localReview";
 import { after } from "next/server";
+import { findOrCreatePatient } from "@/lib/patientRegistry";
 
 const attempts = new Map<string, { until: number; count: number }>();
 export async function POST(req: Request) {
@@ -23,7 +24,10 @@ export async function POST(req: Request) {
     }
     const body = await emergencyBody(req);
     const { invalid, data } = emergencyFields(body);
-    if (invalid || typeof body.key !== "string" || !uuidPattern.test(body.key)) throw 400;
+    const idempotencyKey =
+      typeof body.idempotency_key === "string" ? body.idempotency_key : body.key;
+    if (invalid || typeof idempotencyKey !== "string" || !uuidPattern.test(idempotencyKey)) throw 400;
+    body.key = idempotencyKey;
     const test = body.alertTest !== undefined;
     if (test) {
       const { dummyEnabled, isDummy } = await import("@/lib/emergencyAlerts");
@@ -36,24 +40,39 @@ export async function POST(req: Request) {
     if (!test && localReview && (req.headers.has("x-team-preview") || !developmentWritesEnabled))
       return reply({ simulated: true });
     const { supabaseAdmin } = await import("@/lib/supabase/admin");
+    const patient = await findOrCreatePatient({ fullName: data.n, phone: data.m, age: data.a });
+    const savedRecord = async (referenceNumber: string) => {
+      const { data: record, error } = await supabaseAdmin
+        .from("emergency_requests")
+        .select("reference_number,is_possible_duplicate")
+        .eq("idempotency_key", idempotencyKey)
+        .maybeSingle();
+      if (error || !record || record.reference_number !== referenceNumber) throw error || new Error("Emergency request unavailable.");
+      return record;
+    };
     const formTest = !test && localReview && process.env.WHATSAPP_EMERGENCY_TEST_AUTO_SEND === "true";
     if (formTest || test || (!localReview && process.env.WHATSAPP_AUTO_SEND === "true")) {
       try {
         const { alertConfig, dispatchAlerts, dummyEnabled } = await import("@/lib/emergencyAlerts");
         const cfg = alertConfig();
         if (cfg && (formTest ? dummyEnabled(req) : cfg.mode === (test ? "test" : "production"))) {
-          const params = { k: body.key, ...data, verified: cfg.verified };
+          const params = { k: body.key, ...data, p_patient_id: patient.id, verified: cfg.verified };
           const { data: saved, error } = formTest
             ? await supabaseAdmin.rpc("emergency_submit_form_test", params)
             : await supabaseAdmin.rpc("emergency_submit_alert", {
                 ...params, alert_kind: cfg.mode, template: cfg.template,
               });
           if (!error && /^EMG-[A-F0-9]{32}$/.test(saved?.reference)) {
+            const record = await savedRecord(saved.reference);
             after(async () => {
               try { await dispatchAlerts(saved.source, cfg); }
               catch { console.warn("Emergency alert dispatch unavailable"); }
             });
-            return reply({ success: true, referenceNumber: saved.reference }, 201);
+            return reply({
+              success: true,
+              referenceNumber: saved.reference,
+              possibleDuplicate: record.is_possible_duplicate,
+            }, 201);
           }
           if (error?.code?.startsWith("PT")) throw error;
         }
@@ -65,10 +84,16 @@ export async function POST(req: Request) {
     const { data: referenceNumber, error } = await supabaseAdmin.rpc("emergency_submit", {
       k: body.key,
       ...data,
+      p_patient_id: patient.id,
     });
     if (error || typeof referenceNumber !== "string" || !/^EMG-[A-F0-9]{32}$/.test(referenceNumber))
       throw error;
-    return reply({ success: true, referenceNumber }, 201);
+    const record = await savedRecord(referenceNumber);
+    return reply({
+      success: true,
+      referenceNumber,
+      possibleDuplicate: record.is_possible_duplicate,
+    }, 201);
   } catch (e) {
     return failure(e);
   }

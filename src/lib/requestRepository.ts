@@ -5,6 +5,13 @@ import { getCurrentStaffActor } from "./adminAuth";
 import { supabaseAdmin as db } from "./supabase/admin";
 import { permissionFor, statuses, today, transitions, validDate } from "./requests";
 import { eligible, currentCatalog, hiddenTests } from "./requestIntake";
+import {
+  patientRequestHistory,
+  patientRequestSummaries,
+  patientRequestViewIds,
+  type PatientRequest,
+} from "./patientRegistry";
+import type { PatientRequestHistory } from "@/types/adminSchema";
 
 type Body = Record<string, unknown>;
 export async function manageRequests(b: Body) {
@@ -84,6 +91,16 @@ export async function manageRequests(b: Body) {
   if (b.action === "list") {
     const page = Math.max(1, Math.min(100000, Math.floor(Number(b.page) || 1)));
     let q = filter(query(), read("status"));
+    const view = read("view");
+    if (!lab && ["unique", "duplicates", "returning"].includes(view)) {
+      const ids = await patientRequestViewIds(
+        "patient_bookings",
+        view as "unique" | "duplicates" | "returning",
+        actor.permissions,
+        user,
+      );
+      q = q.in("id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
+    }
     if (!lab && read("doctor")) q = q.eq("doctor_id", read("doctor"));
     if (read("service")) q = q.eq("service_id", read("service"));
     if (read("date")) q = q.eq(lab ? "test_date" : "preferred_date", read("date"));
@@ -111,6 +128,11 @@ export async function manageRequests(b: Body) {
       .order("id")
       .range((page - 1) * 15, page * 15 - 1);
     if (r.error) throw 503;
+    const summaries = await patientRequestSummaries(
+      r.data as PatientRequest[],
+      actor.permissions,
+      user,
+    );
     const staffQuery = db.from("staff_users").select("id,full_name").eq("is_active", true);
     const ids = r.data.map((row) => row.assigned_to_staff_id).filter(Boolean);
     const staff = can("assign")
@@ -121,7 +143,10 @@ export async function manageRequests(b: Body) {
     if (staff.error) throw 503;
     return {
       hidden: lab && can("catalog") ? await hiddenTests() : [],
-      items: r.data,
+      items: r.data.map((item) => ({
+        ...item,
+        repeat_count: summaries.get(item.id)?.repeat_count ?? 1,
+      })),
       total: r.count,
       staff: staff.data,
       options: lab ? catalog.tests : catalog.services,
@@ -134,6 +159,18 @@ export async function manageRequests(b: Body) {
   const row = result.data;
   if (!row) throw 404;
   if (messaging) return communicate(b, user, row, !lab && can("confirm"));
+  if (b.action === "patientHistory") {
+    if (!row.patient_id) {
+      const empty: PatientRequestHistory = { uhid: "", bookings: [], emergencies: [], enquiries: [], labs: [] };
+      return empty;
+    }
+    return patientRequestHistory(
+      row.patient_id,
+      actor.permissions,
+      user,
+      { table, id: row.id },
+    );
+  }
   if (b.action === "history") {
     const h = await db
       .from("activity_logs")

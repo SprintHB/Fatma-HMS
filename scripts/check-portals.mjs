@@ -86,14 +86,15 @@ async function page(path,cookie=""){
  const tomorrow=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(Date.now()+86400000);
  const slot={date:tomorrow,time:"Morning · 9 am – 12 pm"};
  const appointment={source:"Appointment",name:"Test enquiry",phone:"+91 9000000000",language:"hi",problem:"परीक्षण",submission:crypto.randomUUID(),department:"nephrology",doctor:"dr-manoj-gupta",consent:"on",...slot};
- async function submit(fields,expected,requestOrigin=origin){
+ async function submit(fields,expected,requestOrigin=origin,expectedWrites=Number(expected===201)){
   const body=new FormData();
   for(const [key,value] of Object.entries(fields))body.set(key,value);
+  if(!body.has("idempotency_key"))body.set("idempotency_key",fields.submission||crypto.randomUUID());
   const before=fixture.writes.length;
   const res=await fetch(origin+"/api/enquiry",{method:"POST",headers:{origin:requestOrigin},body});
   const result=await res.json();
   assert.equal(res.status,expected,result.error);
-  assert.equal(fixture.writes.length,before+Number(expected===201));
+  assert.equal(fixture.writes.length,before+expectedWrites);
   if(expected!==201)assert.ok(result.error&&!result.id);
   return result;
  }
@@ -106,7 +107,10 @@ async function page(path,cookie=""){
  await submit(appointment,403,"https://example.invalid");
  const booking=await submit(appointment,201);
  const saved=fixture.writes.at(-1);
- await submit(appointment,409);
+ const writesBeforeRetry=fixture.writes.length;
+ const repeated=await submit(appointment,201,origin,0);
+ assert.equal(repeated.id,booking.id);
+ assert.equal(fixture.writes.length,writesBeforeRetry);
  assert.equal(saved.pathname,"/rest/v1/patient_bookings");
  assert.match(booking.id,/^FH-OPD-[A-F0-9]{8}$/);
  assert.equal(saved.body.booking_ref,booking.id);
@@ -116,7 +120,13 @@ async function page(path,cookie=""){
  assert.equal(saved.body.preferred_slot,slot.time);
  assert.equal(saved.body.status,"pending");
  assert.equal(saved.body.booking_source,"website");
+ assert.equal(saved.body.idempotency_key,appointment.submission);
+ assert.ok(saved.body.patient_id);
+ assert.equal(saved.body.phone_normalized,"9000000000");
  assert.ok(saved.body.dpdp_consent&&saved.body.consent_at);
+ const activeConflictKey=crypto.randomUUID();
+ const activeConflict=await submit({...appointment,submission:activeConflictKey,idempotency_key:activeConflictKey},409,origin,0);
+ assert.equal(activeConflict.error,"An active booking request already exists for this doctor and date.");
  for(const patch of [{problem:" "},{problem:"x".repeat(1001)},{date:"2000-01-01"},{time:"bad"},{doctor:"fake"}])await submit({...appointment,...patch},400);
  const context={...appointment,context:"selected",date:"",time:"",submission:crypto.randomUUID()};
  await submit(context,201);
@@ -131,7 +141,9 @@ async function page(path,cookie=""){
  assert.equal(fixture.writes.at(-1).pathname,"/rest/v1/lab_report_requests");
  assert.equal(fixture.writes.at(-1).body.patient_phone,"9000000000");
  fixture.failInsert=true;
- await submit(appointment,503);
+ const unavailable={...appointment,submission:crypto.randomUUID()};
+ unavailable.idempotency_key=unavailable.submission;
+ await submit(unavailable,503,origin,0);
  fixture.failInsert=false;
  // Verify the submitted synthetic rows through the authenticated report endpoints.
  {
@@ -176,6 +188,10 @@ async function page(path,cookie=""){
  }
  await checkRequests(origin,fixture);
  await checkAnnouncements(origin,fixture);
+ const labDuplicateKey=crypto.randomUUID();
+ await submit({...lab,submission:labDuplicateKey,idempotency_key:labDuplicateKey},201);
+ assert.equal(fixture.writes.at(-1).body.is_possible_duplicate,true);
+ assert.ok(fixture.writes.at(-1).body.duplicate_of_id);
  const application={source:"CareerApplication",name:"Test applicant",phone:"9000000000",resume:"https://example.invalid/cv"};
  await submit({...application,opening:"closed"},409);
  assert.match((await submit({...application,opening:"fixture-open"},201)).id,/^FH-HR-/);
@@ -207,7 +223,7 @@ async function page(path,cookie=""){
   assert.equal(code,0,"SEO checks failed");
  }
  for(const [source,type] of [["Admission","admission"],["Callback","callback"]]){
-  const fields={source,name:"Test enquiry",phone:"0000000000"};
+  const fields={source,name:"Test enquiry",phone:"9000000000"};
   if(source==="Callback")fields.department="nephrology";
   const {id}=await submit(fields,201);
   const record=fixture.writes.at(-1);
@@ -327,7 +343,7 @@ async function page(path,cookie=""){
   assert.equal(res.status,status,data.error);
   return data;
  };
- const enquiry={source:"IVFConsultation",name:"Test",phone:"0000000000",consent:"on"};
+ const enquiry={source:"IVFConsultation",name:"Test",phone:"9000000000",consent:"on"};
  await submit(enquiry,400);
  assert.equal((await fetch(ivfApi)).status,401);
  assert.equal((await fetch(ivfApi,{headers})).status,403);

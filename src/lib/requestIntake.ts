@@ -3,6 +3,7 @@ import { supabaseAdmin as db } from "./supabase/admin";
 import { published, site } from "./store";
 import { developmentWritesEnabled, localReview } from "./localReview";
 import { mobile, requestCatalog, slots, today, validDate } from "./requests";
+import { findOrCreatePatient, normalizeIndianPhone } from "./patientRegistry";
 export async function currentCatalog() {
   return requestCatalog(localReview ? await site() : await published());
 }
@@ -75,9 +76,15 @@ export async function eligible(dept: string, doctor: string) {
   return !!r.data;
 }
 export async function intake(form: FormData, lab: boolean, request: Request) {
-  const fail = (status = 400) =>
+  const fail = (status = 400, message?: string) =>
     Response.json(
-      { error: status === 400 ? "Invalid details or service not available" : "Request unavailable" },
+      {
+        error:
+          message ||
+          (status === 400
+            ? "Invalid details or service not available"
+            : "Request unavailable"),
+      },
       { status },
     );
   const read = (k: string) => {
@@ -91,7 +98,7 @@ export async function intake(form: FormData, lab: boolean, request: Request) {
     doctor = read("doctor"),
     problem = read("problem"),
     language = read("language"),
-    key = read("submission");
+    key = read("idempotency_key") || read("submission");
   if (
     !allowed(
       "ip:" +
@@ -143,14 +150,39 @@ export async function intake(form: FormData, lab: boolean, request: Request) {
   if (dept && !(await eligible(dept, doctor))) return fail();
   if (dept && !doctor && doctors.length && !(await publicOptions()).services.some((s) => s.id === dept))
     return fail();
+  const table = lab ? "lab_report_requests" : "patient_bookings";
+  const existing = await db.from(table).select("booking_ref").eq("idempotency_key", key).maybeSingle();
+  if (existing.error) return fail(503);
+  if (existing.data?.booking_ref) return Response.json({ id: existing.data.booking_ref }, { status: 201 });
   if (!allowed("phone:" + phone, 6)) return fail(429);
+  const patient = await findOrCreatePatient({ fullName: name, phone });
+  let duplicateOf: string | null = null;
+  if (lab) {
+    const recent = await db
+      .from("lab_report_requests")
+      .select("id,patient_name,service_id,test_date,patient_reference")
+      .eq("phone_normalized", normalizeIndianPhone(phone))
+      .gte("created_at", new Date(Date.now() - 5 * 60 * 1000).toISOString());
+    if (recent.error) return fail(503);
+    const match = recent.data.find(
+      (row) =>
+        row.patient_name.trim().toLowerCase() === name.toLowerCase() &&
+        row.service_id === service.id &&
+        row.test_date === date &&
+        (row.patient_reference || "") === read("reference"),
+    );
+    duplicateOf = match?.id ?? null;
+  }
   const suffix = crypto.randomUUID().slice(0, 8).toUpperCase();
   const ref = lab ? "FH-LAB-" + today().replaceAll("-", "") + "-" + suffix : "FH-OPD-" + suffix;
   const common = {
     submission_id: key,
+    idempotency_key: key,
     booking_ref: ref,
     patient_name: name,
     patient_phone: phone,
+    phone_normalized: normalizeIndianPhone(phone),
+    patient_id: patient.id,
     preferred_language: language,
     consent_at: new Date().toISOString(),
     service_id: service.id,
@@ -164,6 +196,8 @@ export async function intake(form: FormData, lab: boolean, request: Request) {
         other_test: service.id === "other" ? read("other") : null,
         patient_reference: read("reference"),
         status: "new",
+        is_possible_duplicate: duplicateOf !== null,
+        duplicate_of_id: duplicateOf,
       }
     : {
         ...common,
@@ -193,12 +227,24 @@ export async function intake(form: FormData, lab: boolean, request: Request) {
             : "general",
       };
   const result = await db
-    .from(lab ? "lab_report_requests" : "patient_bookings")
+    .from(table)
     .insert(payload)
     .select("booking_ref")
     .single();
   if (result.error?.code === "P0429") return fail(429);
-  if (result.error?.code === "23505") return fail(409);
+  if (result.error?.code === "23505") {
+    const detail = [result.error.message, result.error.details, result.error.hint].join(" ");
+    if (detail.includes("uq_active_patient_doctor_date")) {
+      return fail(409, "An active booking request already exists for this doctor and date.");
+    }
+    if (detail.includes("uq_" + table + "_idempotency_key")) {
+      const duplicate = await db.from(table).select("booking_ref").eq("idempotency_key", key).maybeSingle();
+      if (duplicate.error) return fail(503);
+      if (duplicate.data?.booking_ref)
+        return Response.json({ id: duplicate.data.booking_ref }, { status: 201 });
+    }
+    return fail(409);
+  }
   if (result.error || !result.data?.booking_ref) return fail(503);
   return Response.json({ id: result.data.booking_ref }, { status: 201 });
 }

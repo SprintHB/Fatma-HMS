@@ -8,6 +8,7 @@ import { ivfLabel } from "@/lib/ivf";
 import { localReview } from "@/lib/localReview";
 import { site } from "@/lib/store";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { findOrCreatePatient, normalizeIndianPhone } from "@/lib/patientRegistry";
 
 const allowedTypes = new Set([
   "Admission",
@@ -23,6 +24,7 @@ const allowedTypes = new Set([
 
 const text = (form: FormData, key: string, max = 500) =>
   String(form.get(key) ?? "").trim().slice(0, max);
+const idempotencyPattern = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 
 export async function GET(request: Request){
   if (request.headers.has("x-team-preview") && !localReview) return new Response(null, { status: 403 });
@@ -96,6 +98,7 @@ export async function POST(request: Request) {
     !allowedTypes.has(source) ||
     !name ||
     !/^\+?[0-9 ()-]{7,20}$/.test(phone) ||
+    !normalizeIndianPhone(phone) ||
     (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
   ) {
     return NextResponse.json({ error: "Please check the submitted contact details." }, { status: 400 });
@@ -130,17 +133,24 @@ export async function POST(request: Request) {
       });
       return NextResponse.json({ id }, { status: 201 });
     }
-
+    const idempotencyKey = text(form, "idempotency_key", 36);
+    if (!idempotencyPattern.test(idempotencyKey)) {
+      return NextResponse.json({ error: "Please retry your enquiry." }, { status: 400 });
+    }
     const departmentId = contact ? "" : text(form, "department", 120);
     if (source === "AyushmanBharat") {
       if (form.get("consent") !== "on" || !/^[6-9]\d{9}$/.test(phone) || !(await publicCampaign())) {
         return NextResponse.json({ error: "Request unavailable." }, { status: 400 });
       }
       const tags = attribution(form).toString();
+      const patient = await findOrCreatePatient({ fullName: name, phone });
       const reference_code = await createPublicEnquiry({
         enquiry_type: "callback",
         sender_name: name,
         sender_phone: phone,
+        phone_normalized: normalizeIndianPhone(phone),
+        patient_id: patient.id,
+        idempotency_key: idempotencyKey,
         sender_email: "",
         preferred_callback_time: "",
         department_id: null,
@@ -186,10 +196,18 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Please enter a short message." }, { status: 400 });
     }
 
+    const patient = await findOrCreatePatient({
+      fullName: name,
+      phone,
+      email: fertility ? "" : email,
+    });
     const reference_code = await createPublicEnquiry({
       enquiry_type: enquiryType,
       sender_name: name,
       sender_phone: phone,
+      phone_normalized: normalizeIndianPhone(phone),
+      patient_id: patient.id,
+      idempotency_key: idempotencyKey,
       sender_email: contact && fertility ? "" : email,
       preferred_callback_time: callbackTime,
       department_id: department?.data?.id ?? null,

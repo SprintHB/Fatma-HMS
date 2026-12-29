@@ -171,6 +171,7 @@ export default function RequestForm({
     [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(0),
+    [errorMessage, setErrorMessage] = useState(""),
     [ref, setRef] = useState("");
   const [invalid, setInvalid] = useState("");
   const hint = (field: string, en: string, hindi: string) =>
@@ -181,7 +182,9 @@ export default function RequestForm({
     );
   const [custom, setCustom] = useState("");
   const [preference, setPreference] = useState("");
-  const key = useRef("");
+  const key = useRef<string | null>(null);
+  const lastSubmission = useRef("");
+  if (key.current === null) key.current = submissionId();
   const t = (en: string, hindi: string) => (hi ? hindi : en);
   useEffect(() => {
     try {
@@ -248,12 +251,6 @@ export default function RequestForm({
     }
     if (lab && service === "other") data.set("other", custom.trim());
     if (!lab && !context) setPreference(data.get("date") + " · " + data.get("time"));
-    try {
-      key.current ||= submissionId();
-    } catch {
-      setError(503);
-      return;
-    }
     for (const [k, v] of Object.entries({
       source: lab ? "LabReport" : "Appointment",
       department: service,
@@ -262,17 +259,29 @@ export default function RequestForm({
       context: context ? "selected" : "general",
       page: location.pathname,
       section: sourceSection,
-      submission: key.current,
     }))
       data.set(k, v);
+    const fingerprint = JSON.stringify(
+      Array.from(data.entries(), ([k, v]) => [k, typeof v === "string" ? v : v.name]),
+    );
+    if (lastSubmission.current && lastSubmission.current !== fingerprint) key.current = submissionId();
+    lastSubmission.current = fingerprint;
+    const submissionKey = key.current ?? submissionId();
+    key.current = submissionKey;
+    data.set("submission", submissionKey);
+    data.set("idempotency_key", submissionKey);
     setInvalid("");
     setBusy(true);
     setError(0);
+    setErrorMessage("");
     try {
       const response = await fetch("/api/enquiry", { method: "POST", body: data });
       const result = await response.json();
       if (response.status === 201 && typeof result.id === "string" && result.id.startsWith(lab ? "FH-LAB-" : "FH-OPD-")) setRef(result.id);
-      else setError(response.status);
+      else {
+        setError(response.status);
+        if (typeof result.error === "string") setErrorMessage(result.error);
+      }
     } catch {
       setError(503);
     } finally {
@@ -540,7 +549,7 @@ export default function RequestForm({
           {hint("consent", "Consent is required", "सहमति आवश्यक है")}
           {!!error && (
             <p role="alert" className="text-sm text-red-800">
-              {error === 429
+              {errorMessage || (error === 429
                 ? t(
                     "Too many attempts. Please wait a minute and try again.",
                     "बहुत अधिक प्रयास हुए। एक मिनट बाद फिर प्रयास करें।",
@@ -552,13 +561,13 @@ export default function RequestForm({
                     )
                   : error === 409
                     ? t(
-                        "Duplicate submission. Contact the hospital to check your request.",
-                        "अनुरोध दोबारा मिला। पुष्टि के लिए अस्पताल से संपर्क करें।",
+                        "An active booking request already exists for this doctor and date.",
+                        "इस डॉक्टर और तारीख के लिए एक सक्रिय अनुरोध पहले से मौजूद है।",
                       )
                     : t(
                         "Could not submit. Please try again later.",
                         "अनुरोध जमा नहीं हुआ। कृपया बाद में पुनः प्रयास करें।",
-                      )}
+                      ))}
             </p>
           )}
           <button disabled={busy || (context && !chosen)} className="btn-primary w-full">

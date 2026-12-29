@@ -9,6 +9,8 @@ import {
   updateStaffUser, upsertBlog, upsertCareerOpening, upsertEvent, upsertRole, createStaffUser,
 } from "@/lib/adminRepository";
 import type { EnquiryMessage, HospitalEvent, PatientBooking } from "@/types/adminSchema";
+import { patientRequestHistory } from "@/lib/patientRegistry";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 
 type Body = Record<string, unknown>;
 const text = (body: Body, key: string) => String(body[key] ?? "").trim();
@@ -20,6 +22,8 @@ function requiredGetPermission(moduleName: string) {
   if (moduleName === "doctors" || moduleName === "bookings") return "bookings.view";
   if (moduleName === "departments") return ["bookings.view", "enquiries.view"];
   if (moduleName === "enquiries") return "enquiries.view";
+  if (moduleName === "patient_history")
+    return ["bookings.view", "bookings.assigned", "emergency.view", "enquiries.view", "labs.view", "labs.assigned"];
   if (moduleName === "roles" || moduleName === "permissions") return "roles.manage";
   if (moduleName === "staff_roles") return ["users.manage", "roles.manage"];
   if (moduleName === "assignees") return "enquiries.manage";
@@ -77,11 +81,63 @@ export async function GET(request: Request) {
     doctor: url.searchParams.get("doctor") || undefined,
     source: url.searchParams.get("source") || undefined,
     category: url.searchParams.get("category") || undefined,
+    view: url.searchParams.get("view") || undefined,
     search: url.searchParams.get("search") || undefined,
     page: Number(url.searchParams.get("page") || 1),
     pageSize: Number(url.searchParams.get("pageSize") || 20),
   };
   try {
+    if (moduleName === "patient_history") {
+      const patientId = url.searchParams.get("patient_id") || "";
+      const currentId = url.searchParams.get("current_id") || "";
+      const currentTable = url.searchParams.get("current_table") || "";
+      const tables = ["patient_bookings", "emergency_requests", "enquiry_messages", "lab_report_requests"];
+      if (
+        !/^[0-9a-f-]{36}$/i.test(patientId) ||
+        !/^[0-9a-f-]{36}$/i.test(currentId) ||
+        !tables.includes(currentTable)
+      ) {
+        return NextResponse.json({ error: "Invalid patient history request." }, { status: 400 });
+      }
+      const permissions = access.actor!.permissions;
+      const tablePermission: Record<string, string> = {
+        patient_bookings: "bookings.view",
+        emergency_requests: "emergency.view",
+        enquiry_messages: "enquiries.view",
+        lab_report_requests: "labs.view",
+      };
+      const assignedPermission: Record<string, string> = {
+        patient_bookings: "bookings.assigned",
+        lab_report_requests: "labs.assigned",
+      };
+      const hasView = permissions.includes(tablePermission[currentTable]);
+      if (!hasView && !permissions.includes(assignedPermission[currentTable] || "")) {
+        return NextResponse.json({ error: "You do not have permission to view this request." }, { status: 403 });
+      }
+      let linked =
+        currentTable === "patient_bookings"
+          ? supabaseAdmin.from("patient_bookings").select("id").eq("id", currentId).eq("patient_id", patientId)
+          : currentTable === "emergency_requests"
+            ? supabaseAdmin.from("emergency_requests").select("id").eq("id", currentId).eq("patient_id", patientId)
+            : currentTable === "enquiry_messages"
+              ? supabaseAdmin.from("enquiry_messages").select("id").eq("id", currentId).eq("patient_id", patientId)
+              : supabaseAdmin.from("lab_report_requests").select("id").eq("id", currentId).eq("patient_id", patientId);
+      if (!hasView && (currentTable === "patient_bookings" || currentTable === "lab_report_requests")) {
+        linked = linked.eq("assigned_to_staff_id", access.actor!.staffUser.id);
+      }
+      const current = await linked.maybeSingle();
+      if (current.error) throw current.error;
+      if (!current.data) return NextResponse.json({ error: "Request not found." }, { status: 404 });
+      return NextResponse.json(
+        await patientRequestHistory(
+          patientId,
+          permissions,
+          access.actor!.staffUser.id,
+          { table: currentTable as "patient_bookings" | "emergency_requests" | "enquiry_messages" | "lab_report_requests", id: currentId },
+        ),
+        { headers: { "Cache-Control": "private, no-store" } },
+      );
+    }
     if (moduleName === "dashboard") return NextResponse.json(await getDashboardStats());
     if (moduleName === "departments") return NextResponse.json(await listDepartments());
     if (moduleName === "doctors") return NextResponse.json(await listDoctors());

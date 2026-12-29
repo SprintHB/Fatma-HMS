@@ -236,6 +236,7 @@ export default function AdminWorkspace({
   const [enquiryPage, setEnquiryPage] = useState(1);
   const [enquiryTypeFilter, setEnquiryTypeFilter] = useState("all");
   const [enquiryStatusFilter, setEnquiryStatusFilter] = useState("all");
+  const [enquiryViewFilter, setEnquiryViewFilter] = useState("all");
   const [enquiryLoading, setEnquiryLoading] = useState(false);
   const [assignees, setAssignees] = useState<{ id: string; full_name: string }[]>([]);
   const [staff, setStaff] = useState<StaffWithRole[]>([]);
@@ -337,6 +338,7 @@ export default function AdminWorkspace({
           if (search.trim()) params.set("search", search.trim());
           if (enquiryTypeFilter !== "all") params.set("type", enquiryTypeFilter);
           if (enquiryStatusFilter !== "all") params.set("status", enquiryStatusFilter);
+          if (enquiryViewFilter !== "all") params.set("view", enquiryViewFilter);
           const enquiryRequest = fetch(`/api/admin?${params.toString()}`);
           const departmentRequest = fetch("/api/admin?module=departments");
           const responses = permissions.includes("enquiries.manage")
@@ -418,7 +420,7 @@ export default function AdminWorkspace({
       }
     };
     void loadTable();
-  }, [tab, sub, search, enquiryPage, enquiryTypeFilter, enquiryStatusFilter, auditScope, refreshVersion, permissions]);
+  }, [tab, sub, search, enquiryPage, enquiryTypeFilter, enquiryStatusFilter, enquiryViewFilter, auditScope, refreshVersion, permissions]);
 
   const navigate = (next: Tab, options?: { sub?: Sub; preserveSearch?: boolean }) => {
     if (!canSeeTab(next, permissions)) {
@@ -1030,6 +1032,7 @@ export default function AdminWorkspace({
               search={search}
               typeFilter={enquiryTypeFilter}
               statusFilter={enquiryStatusFilter}
+              viewFilter={enquiryViewFilter}
               loading={enquiryLoading}
               departments={departments}
               assignees={assignees}
@@ -1044,6 +1047,10 @@ export default function AdminWorkspace({
               }}
               onStatusFilterChange={(value) => {
                 setEnquiryStatusFilter(value);
+                setEnquiryPage(1);
+              }}
+              onViewFilterChange={(value) => {
+                setEnquiryViewFilter(value);
                 setEnquiryPage(1);
               }}
               onPageChange={(nextPage) => setEnquiryPage(nextPage)}

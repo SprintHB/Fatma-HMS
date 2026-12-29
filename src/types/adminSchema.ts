@@ -109,6 +109,12 @@ export interface PatientBooking {
   created_at: Timestamp;
   updated_at: Timestamp;
   updated_revision?: number;
+  patient_id?: string | null;
+  phone_normalized?: string | null;
+  idempotency_key?: string | null;
+  is_possible_duplicate?: boolean;
+  duplicate_of_id?: string | null;
+  repeat_count?: number;
 }
 
 export type EnquiryType =
@@ -146,6 +152,27 @@ export interface EnquiryMessage {
   resolved_at: Timestamp | null;
   created_at: Timestamp;
   updated_at: Timestamp;
+  patient_id?: string | null;
+  phone_normalized?: string | null;
+  is_possible_duplicate?: boolean;
+  duplicate_of_id?: string | null;
+  idempotency_key?: string | null;
+  repeat_count?: number;
+}
+
+export interface PatientRequestHistoryItem {
+  reference: string;
+  type: "Booking" | "Emergency" | "Enquiry" | "Lab request";
+  status: string;
+  created_at: Timestamp;
+}
+
+export interface PatientRequestHistory {
+  uhid: string;
+  bookings: PatientRequestHistoryItem[];
+  emergencies: PatientRequestHistoryItem[];
+  enquiries: PatientRequestHistoryItem[];
+  labs: PatientRequestHistoryItem[];
 }
 
 export type PartnerEnquiryStatus =

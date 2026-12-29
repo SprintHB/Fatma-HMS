@@ -3,6 +3,7 @@ import { emergencyStatuses, uuidPattern } from "@/lib/emergency";
 import { emergencyBody, failure, reply } from "@/lib/emergencyApi";
 import { validDate } from "@/lib/requests";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { patientRequestHistory, patientRequestSummaries, type PatientRequest } from "@/lib/patientRegistry";
 
 export async function POST(req: Request) {
   try {
@@ -14,7 +15,7 @@ export async function POST(req: Request) {
     const read = (key: string) => (typeof body[key] === "string" ? body[key].trim() : "");
     const action = read("action");
     const id = read("id");
-    if (["review", "change"].includes(action) && !uuidPattern.test(id)) throw 400;
+    if (["review", "change", "patient-history"].includes(action) && !uuidPattern.test(id)) throw 400;
     if (action === "change") {
       if (!user.permissions.includes("emergency.manage")) throw 403;
       const operation = read("operation"),
@@ -39,7 +40,23 @@ export async function POST(req: Request) {
       if (error) throw error;
       return reply({ revision: data });
     }
-    if (!["summary", "list", "review", "settings"].includes(action)) throw 400;
+    if (!["summary", "list", "review", "settings", "patient-history"].includes(action)) throw 400;
+    if (action === "patient-history") {
+      const { data: linked, error } = await supabaseAdmin
+        .from("emergency_requests")
+        .select("patient_id")
+        .eq("id", id)
+        .maybeSingle();
+      if (error) throw error;
+      if (!linked) throw 404;
+      if (!linked.patient_id) return reply({ uhid: "", bookings: [], emergencies: [], enquiries: [], labs: [] });
+      return reply(
+        await patientRequestHistory(linked.patient_id, user.permissions, actor, {
+          table: "emergency_requests",
+          id,
+        }),
+      );
+    }
     if (action === "settings") {
       if (!user.permissions.includes("emergency.settings")) throw 403;
       if (
@@ -61,8 +78,22 @@ export async function POST(req: Request) {
     for (const key of ["assigned", "management", "backup", "desk"])
       if (read(key) && !uuidPattern.test(read(key))) throw 400;
     if (Object.entries(body).some(([key, v]) => key !== "page" && typeof v !== "string")) throw 400;
-    const { data, error } = await supabaseAdmin.rpc("emergency_desk", { actor, params: { ...body, action } });
+    const { data, error } = action === "list"
+      ? await supabaseAdmin.rpc("emergency_desk_list", { actor, params: { ...body, action } })
+      : await supabaseAdmin.rpc("emergency_desk", { actor, params: { ...body, action } });
     if (error) throw error;
+    if (action === "list" && data && Array.isArray(data.items)) {
+      const page = data as { items: PatientRequest[] };
+      const summaries = await patientRequestSummaries(
+        page.items,
+        user.permissions,
+        actor,
+      );
+      page.items = page.items.map((row) => ({
+        ...row,
+        repeat_count: summaries.get(row.id)?.repeat_count ?? 1,
+      }));
+    }
     return reply(data);
   } catch (e) {
     return failure(e);

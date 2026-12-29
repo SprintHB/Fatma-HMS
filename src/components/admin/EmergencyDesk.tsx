@@ -6,6 +6,8 @@ import { AlertContacts, AlertHistory } from "./EmergencyAlerts";
 import { Bell, Phone, Siren } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { emergencyDummy, emergencyStatuses, type EmergencyStatus } from "@/lib/emergency";
+import PatientHistory from "./PatientHistory";
+import type { PatientRequestHistory } from "@/types/adminSchema";
 
 type Summary = {
   fresh: number;
@@ -19,6 +21,11 @@ type Summary = {
 };
 type Row = {
   id: string;
+  patient_id: string | null;
+  phone_normalized: string | null;
+  is_possible_duplicate: boolean;
+  duplicate_of_id: string | null;
+  repeat_count: number;
   reference_number: string;
   patient_name: string;
   age: number;
@@ -308,6 +315,9 @@ function Queue({
   const [error, tell] = useState("");
   const [sync, bump] = useState(0);
   const [notice, alert] = useState("");
+  const [patientHistory, setPatientHistory] = useState<PatientRequestHistory>();
+  const [patientHistoryLoading, setPatientHistoryLoading] = useState(false);
+  const [patientHistoryError, setPatientHistoryError] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
   const staff = (id: string | null) =>
     !id ? "Unassigned" : data?.staff.find((s) => s.id === id)?.full_name || "Former staff";
@@ -341,6 +351,20 @@ function Queue({
   useEffect(() => {
     if (detail && !dialog.current?.open) dialog.current?.showModal();
   }, [detail]);
+  useEffect(() => {
+    if (!row?.patient_id) {
+      setPatientHistory(undefined);
+      setPatientHistoryLoading(false);
+      return;
+    }
+    setPatientHistory(undefined);
+    setPatientHistoryLoading(true);
+    setPatientHistoryError("");
+    request<PatientRequestHistory>("patient-history", { id: row.id })
+      .then(setPatientHistory)
+      .catch(() => setPatientHistoryError("Patient history unavailable."))
+      .finally(() => setPatientHistoryLoading(false));
+  }, [row?.id, row?.patient_id]);
   async function run(task: () => Promise<void>) {
     if (busy) return;
     wait(true);
@@ -405,6 +429,12 @@ function Queue({
             </option>
           ))}
         </select>
+        <select name="view" aria-label="View" className={control} defaultValue="all">
+          <option value="all">All Requests</option>
+          <option value="unique">Unique Patients (Latest)</option>
+          <option value="duplicates">Possible Duplicates</option>
+          <option value="returning">Returning Patients</option>
+        </select>
         <select name="assigned" aria-label="Assigned staff" className={control}>
           <option value="">All staff</option>
           {options}
@@ -451,6 +481,15 @@ function Queue({
               </div>
               <div className="min-w-0">
                 <Status value={r.status} /> · {staff(r.assigned_to)}
+                {r.is_possible_duplicate ? (
+                  <span className="ml-2 inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+                    Possible Duplicate
+                  </span>
+                ) : r.repeat_count > 1 ? (
+                  <span className="ml-2 inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+                    Repeat · {r.repeat_count}
+                  </span>
+                ) : null}
                 <p className="line-clamp-2 break-all">{r.problem_description}</p>
                 <small>
                   {time(r.created_at)} · {elapsed(r.created_at)} min ago
@@ -573,6 +612,11 @@ function Queue({
             </a>}
             <p className="whitespace-pre-wrap break-words">{row.problem_description}</p>
           </div>
+          <PatientHistory
+            history={patientHistory}
+            loading={patientHistoryLoading}
+            error={patientHistoryError}
+          />
           <p>{row.assigned_to ? "Assigned to " + staff(row.assigned_to) : "Unassigned"}</p>
           <AlertHistory key={row.id} id={row.id} manage={permissions.includes("emergency.settings")} />
           <p>

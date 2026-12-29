@@ -1,5 +1,13 @@
 # Fatma Hospital Project Memory
 
+## Patient registry and duplicate-safe intake · 29 December 2026
+
+- Added server-only patient matching and Indian phone normalization; linked appointment, lab, enquiry and emergency submissions to `public.patients` with idempotency and duplicate metadata. Retry requests return their original reference, active same-doctor/date bookings receive the calm 409 response, and urgent emergency repeats are retained and flagged. Admin queues now have patient-view filters, repeat/duplicate badges and permission-scoped history with UHID.
+- **Verification passed:** `npm run typecheck`, `npm run lint`, `npm run build`, and the isolated portal regression suite with `FH_EMERGENCY=1`. A PGlite legacy-schema regression applied the corrected migration twice, retained the three supplied patient FKs, added the `emergency_requests` FK, checked the legacy patient indexes, and verified two names may share one normalized phone. Dependency manifests were unchanged.
+- **Corrected migration not applied to live Supabase.** The prior production attempt rolled back as reported. Re-run `supabase/20261231_patient_registry.sql` after confirming its index-definition guards match the live indexes; no live records, submissions, CMS content or approvals were changed.
+- `emergency_submit_form_test` is retained only for the localhost developer-test path (`localReview` plus `WHATSAPP_EMERGENCY_TEST_AUTO_SEND`). Production sends use `emergency_submit_alert`. Remove the test RPC and its gated application branch before production release if that developer path is retired.
+- `npm run check:dev` and fresh local/team browser checks were not run; no development server was started. Admin UI visual behavior and team preview remain unverified.
+
 ## Approved bilingual public notices - 29 December 2026
 
 - Hospital approval and effective date confirmed for Privacy Policy, Terms and Conditions and Data Deletion Instructions in both languages on 29 December 2026. No notice approvals outstanding. Preserved section copy, updated status and metadata, enabled indexing and verified sitemap entries. Legacy CMS overrides unchanged.

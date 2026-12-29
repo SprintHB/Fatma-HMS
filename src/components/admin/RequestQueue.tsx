@@ -12,6 +12,11 @@ import {
 } from "@/lib/requests";
 type Row = {
   id: string;
+  patient_id: string | null;
+  phone_normalized: string | null;
+  is_possible_duplicate: boolean;
+  duplicate_of_id: string | null;
+  repeat_count: number;
   updated_revision: number;
   patient_name: string;
   patient_phone: string;
@@ -53,6 +58,8 @@ type Metrics = Record<string, number>;
 const stamp = (s: string) => (s ? new Date(s).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) : "—");
 const label = (s: string) => s.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());
 import { requestApi } from "./requestApi";
+import PatientHistory from "./PatientHistory";
+import type { PatientRequestHistory } from "@/types/adminSchema";
 export { requestApi } from "./requestApi";
 export default function RequestQueue({
   lab,
@@ -79,6 +86,7 @@ export default function RequestQueue({
   const [search, setSearch] = useState(initialSearch),
     [status, setStatus] = useState(""),
     [doctorFilter, setDoctorFilter] = useState(""),
+    [view, setView] = useState("all"),
     [service, setService] = useState(""),
     [date, setDate] = useState(""),
     [page, setPage] = useState(1);
@@ -95,7 +103,7 @@ export default function RequestQueue({
     setLoading(true);
     setError("");
     const timer = setTimeout(() => {
-      requestApi<Data>(queue, "list", { search, status, service, doctor: doctorFilter, date, page })
+      requestApi<Data>(queue, "list", { search, status, service, doctor: doctorFilter, date, page, view })
         .then(list => { if (live) setData(list); })
         .catch(e => { if (live) setError(e.message); })
         .finally(() => { if (live) setLoading(false); });
@@ -104,7 +112,7 @@ export default function RequestQueue({
       live = false;
       clearTimeout(timer);
     };
-  }, [queue, page, status, service, doctorFilter, search, date, refresh, metricKey]);
+  }, [queue, page, status, service, doctorFilter, search, date, view, refresh, metricKey]);
   const options = statuses(lab);
   function filter(v: string) {
     setPage(1);
@@ -177,6 +185,22 @@ export default function RequestQueue({
             </option>
           ))}
         </select>
+        {!lab && (
+          <select
+            className="form-control"
+            aria-label="View"
+            value={view}
+            onChange={(e) => {
+              setView(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="all">All Requests</option>
+            <option value="unique">Unique Patients (Latest)</option>
+            <option value="duplicates">Possible Duplicates</option>
+            <option value="returning">Returning Patients</option>
+          </select>
+        )}
         <select
           aria-label="Service"
           className="form-control"
@@ -234,9 +258,9 @@ export default function RequestQueue({
       ) : !data?.items.length ? (
         <div className="rounded-xl bg-white p-5">
           <p>{lab && !permissions.includes("labs.view") ? "No matching requests assigned to you." : "No matching requests."}</p>
-          {(search || status || service || doctorFilter || date || page > 1) && (
+          {(search || status || service || doctorFilter || date || view !== "all" || page > 1) && (
             <button className="mt-2 font-semibold text-teal-800" onClick={() => {
-              setSearch(""); setService(""); setDoctorFilter(""); setDate(""); filter("");
+              setSearch(""); setService(""); setDoctorFilter(""); setDate(""); setView("all"); filter("");
             }}>Clear filters and show all requests</button>
           )}
         </div>
@@ -265,6 +289,15 @@ export default function RequestQueue({
                 <tr className="border-b align-top [&>td]:min-w-32 [&>td]:p-4" key={r.id}>
                   <td>
                     <strong>{r.patient_name}</strong>
+                    {r.is_possible_duplicate ? (
+                      <span className="ml-2 inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+                        Possible Duplicate
+                      </span>
+                    ) : r.repeat_count > 1 ? (
+                      <span className="ml-2 inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+                        Repeat · {r.repeat_count}
+                      </span>
+                    ) : null}
                     <br />
                     {r.booking_ref}
                   </td>
@@ -359,14 +392,26 @@ function Review({
     can = (key: string) => permissions.includes(queue + "." + key);
   const [status, setStatus] = useState(r.status),
     [history, setHistory] = useState<string[]>([]),
+    [patientHistory, setPatientHistory] = useState<PatientRequestHistory>(),
+    [patientHistoryLoading, setPatientHistoryLoading] = useState(!!r.patient_id),
+    [patientHistoryError, setPatientHistoryError] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   useEffect(() => {
     dialog.current?.showModal();
+    setPatientHistory(undefined);
+    setPatientHistoryError("");
+    setPatientHistoryLoading(!!r.patient_id);
     requestApi<{ action: string; created_at: string; actor_id: string }[]>(queue, "history", { id: r.id })
       .then((h) => setHistory(h.map((e) => stamp(e.created_at) + " · " + e.action + " · " + e.actor_id)))
       .catch(() => setHistory(["History unavailable"]));
-  }, [r.id, queue]);
+    if (r.patient_id) {
+      requestApi<PatientRequestHistory>(queue, "patientHistory", { id: r.id })
+        .then(setPatientHistory)
+        .catch(() => setPatientHistoryError("Patient history unavailable."))
+        .finally(() => setPatientHistoryLoading(false));
+    }
+  }, [r.id, r.patient_id, queue]);
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setBusy(true);
@@ -432,6 +477,11 @@ function Review({
           {r.patient_notes && <p className="mt-2 whitespace-pre-wrap break-words">{r.patient_notes}</p>}
           <p>Consent {stamp(r.consent_at)}</p>
         </div>
+        <PatientHistory
+          history={patientHistory}
+          loading={patientHistoryLoading}
+          error={patientHistoryError}
+        />
         {phone && (
           <div className="flex flex-wrap gap-4 font-bold text-teal-800">
             <a href={"tel:+91" + phone}>Call {phone}</a>

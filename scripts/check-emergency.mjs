@@ -1,15 +1,14 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { emergencyFixture, checkEmergency } from "./emergency-fixture.mjs";
+import { emergencyFixture, checkEmergency, installPatientRegistry } from "./emergency-fixture.mjs";
 
 export async function checkEmergencyPortal(origin, fixture) {
   assert.equal(new URL(origin).hostname, "127.0.0.1");
   await checkEmergency();
   fixture.emergency = await emergencyFixture(fixture.staffId);
-  for (const file of ["20261226_whatsapp_outbox", "20261227_emergency_alert_contacts"])
-    await fixture.emergency.db.exec(readFileSync("supabase/" + file + ".sql", "utf8"));
+  await installPatientRegistry(fixture.emergency.db);
   const previous = fixture.permissions;
   const cookie = await fixture.login();
   const post = (body, admin = false, auth = cookie) =>
@@ -44,7 +43,16 @@ export async function checkEmergencyPortal(origin, fixture) {
       (await post({ action: "settings", desk: fixture.staffId, reminder_minutes: "15" }, true)).status,
       200,
     );
-    if (!process.env.FH_BROWSER) return;
+    if (!process.env.FH_BROWSER) {
+      const urgent = { ...sample, problem: "Repeated urgent fixture", key: crypto.randomUUID() };
+      const firstUrgent = await post(urgent);
+      assert.equal(firstUrgent.status, 201);
+      assert.equal((await firstUrgent.json()).possibleDuplicate, false);
+      const repeatedUrgent = await post({ ...urgent, key: crypto.randomUUID() });
+      assert.equal(repeatedUrgent.status, 201);
+      assert.equal((await repeatedUrgent.json()).possibleDuplicate, true);
+      return;
+    }
     browser = await createRequire(import.meta.url)("playwright-core").chromium.launch({
       executablePath: process.env.FH_BROWSER,
     });
@@ -416,6 +424,13 @@ export async function checkEmergencyPortal(origin, fixture) {
     await p.context().clearCookies();
     await button("Reload details", review).click();
     await p.getByText(/Emergency access ended/).waitFor();
+    const urgent = { ...sample, problem: "Repeated urgent fixture", key: crypto.randomUUID() };
+    const firstUrgent = await post(urgent);
+    assert.equal(firstUrgent.status, 201);
+    assert.equal((await firstUrgent.json()).possibleDuplicate, false);
+    const repeatedUrgent = await post({ ...urgent, key: crypto.randomUUID() });
+    assert.equal(repeatedUrgent.status, 201);
+    assert.equal((await repeatedUrgent.json()).possibleDuplicate, true);
     console.log("Emergency queue, alert, review, assignment, contact, resolution and logout passed");
   } finally {
     await browser?.close();

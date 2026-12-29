@@ -18,6 +18,8 @@ import {
 import { ENQUIRY_STATUS_LABELS, ENQUIRY_TYPE_LABELS } from "@/lib/contactEnquiries";
 import { ivfLabel } from "@/lib/ivf";
 import type { Department, EnquiryMessage, EnquiryStatus, EnquiryType } from "@/types/adminSchema";
+import PatientHistory from "./PatientHistory";
+import type { PatientRequestHistory } from "@/types/adminSchema";
 
 const PAGE_SIZE = 20;
 
@@ -78,6 +80,7 @@ export default function EnquiriesConsole({
   search,
   typeFilter,
   statusFilter,
+  viewFilter,
   loading,
   departments,
   assignees,
@@ -85,6 +88,7 @@ export default function EnquiriesConsole({
   onSearchChange,
   onTypeFilterChange,
   onStatusFilterChange,
+  onViewFilterChange,
   onPageChange,
   onRefresh,
   onRowUpdated,
@@ -96,6 +100,7 @@ export default function EnquiriesConsole({
   search: string;
   typeFilter: string;
   statusFilter: string;
+  viewFilter: string;
   loading: boolean;
   departments: Department[];
   assignees: { id: string; full_name: string }[];
@@ -103,6 +108,7 @@ export default function EnquiriesConsole({
   onSearchChange: (value: string) => void;
   onTypeFilterChange: (value: string) => void;
   onStatusFilterChange: (value: string) => void;
+  onViewFilterChange: (value: string) => void;
   onPageChange: (page: number) => void;
   onRefresh: () => void;
   onRowUpdated: (updated: EnquiryMessage) => void;
@@ -257,6 +263,17 @@ export default function EnquiriesConsole({
                 </option>
               ))}
             </select>
+            <select
+              aria-label="View"
+              value={viewFilter}
+              onChange={event => onViewFilterChange(event.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-[#0F172A] focus:border-[#0F766E] focus:outline-none sm:w-52"
+            >
+              <option value="all">All Requests</option>
+              <option value="unique">Unique Patients (Latest)</option>
+              <option value="duplicates">Possible Duplicates</option>
+              <option value="returning">Returning Patients</option>
+            </select>
           </div>
         </div>
       </section>
@@ -300,6 +317,15 @@ export default function EnquiriesConsole({
                   <tr key={entry.id} className="transition-colors hover:bg-slate-50/70">
                     <td className="px-4 py-3.5 align-top">
                       <p className="font-bold text-[#0F172A]">{entry.sender_name}</p>
+                      {entry.is_possible_duplicate ? (
+                        <span className="mt-1 inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+                          Possible Duplicate
+                        </span>
+                      ) : (entry.repeat_count ?? 1) > 1 ? (
+                        <span className="mt-1 inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+                          Repeat · {entry.repeat_count}
+                        </span>
+                      ) : null}
                       <p className="mt-0.5 font-mono text-xs text-slate-500">{entry.reference_code}</p>
                     </td>
                     <td className="px-4 py-3.5 align-top">
@@ -468,6 +494,9 @@ function EnquiryDetailModal({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [savedNotice, setSavedNotice] = useState(false);
+  const [patientHistory, setPatientHistory] = useState<PatientRequestHistory>();
+  const [patientHistoryLoading, setPatientHistoryLoading] = useState(!!entry.patient_id);
+  const [patientHistoryError, setPatientHistoryError] = useState("");
 
   useEffect(() => {
     setStatus(entry.status);
@@ -476,6 +505,32 @@ function EnquiryDetailModal({
     setSaveError("");
     setSavedNotice(false);
   }, [entry]);
+
+  useEffect(() => {
+    if (!entry.patient_id) {
+      setPatientHistory(undefined);
+      setPatientHistoryError("");
+      setPatientHistoryLoading(false);
+      return;
+    }
+    setPatientHistory(undefined);
+    setPatientHistoryError("");
+    setPatientHistoryLoading(true);
+    const params = new URLSearchParams({
+      module: "patient_history",
+      patient_id: entry.patient_id,
+      current_id: entry.id,
+      current_table: "enquiry_messages",
+    });
+    fetch(`/api/admin?${params}`)
+      .then(async response => {
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Patient history unavailable.");
+        setPatientHistory(result as PatientRequestHistory);
+      })
+      .catch(() => setPatientHistoryError("Patient history unavailable."))
+      .finally(() => setPatientHistoryLoading(false));
+  }, [entry.id, entry.patient_id]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -638,6 +693,12 @@ function EnquiryDetailModal({
               {entry.message || "No additional message text provided."}
             </div>
           </div>
+
+          <PatientHistory
+            history={patientHistory}
+            loading={patientHistoryLoading}
+            error={patientHistoryError}
+          />
 
           {canManage && (
             <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-4">

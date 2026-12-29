@@ -12,9 +12,11 @@ export async function portalFixture() {
   const secret = randomBytes(24).toString("hex");
   const user = { id: crypto.randomUUID(), email: "test@example.invalid" };
   const requests = [],
+    patients = [],
     staffId = crypto.randomUUID();
   const fixture = {
     requests,
+    patients,
     staffId,
     writes,
     bookingEnabled: true,
@@ -40,6 +42,16 @@ export async function portalFixture() {
     if (fixture.emergency && req.method === "GET" && pathname === "/rest/v1/whatsapp_outbox") {
       return reply((await fixture.emergency.db.query("select * from whatsapp_outbox where contact_id is not null")).rows);
     }
+    if (fixture.emergency && req.method === "GET" && pathname === "/rest/v1/emergency_requests") {
+      const key = query.get("idempotency_key");
+      const rows = key?.startsWith("eq.")
+        ? await fixture.emergency.db.query(
+            "select reference_number,is_possible_duplicate from emergency_requests where idempotency_key=$1",
+            [key.slice(3)],
+          )
+        : { rows: [] };
+      return reply(rows.rows);
+    }
     if (fixture.emergency && pathname.startsWith("/rest/v1/rpc/emergency_")) {
       if (fixture.failEmergency) return reply({message:"Fixture outage"},503);
       try {
@@ -47,6 +59,30 @@ export async function portalFixture() {
       } catch (error) {
         return reply({code:error.code,message:"Fixture RPC rejected"},400);
       }
+    }
+    if (pathname === "/rest/v1/rpc/patient_request_view_ids") return reply([]);
+    if (pathname === "/rest/v1/rpc/patient_request_repeat_counts") return reply([]);
+    if (pathname === "/rest/v1/patients") {
+      if (req.method === "POST") {
+        const name = String(body.full_name || "").trim();
+        const normalizedName = name.toLowerCase();
+        const existing = patients.find(
+          (row) => row.phone_normalized === body.phone_normalized && row.full_name_normalized === normalizedName,
+        );
+        if (existing) return reply({ code: "23505", message: "Duplicate patient" }, 409);
+        const row = {
+          ...body,
+          id: crypto.randomUUID(),
+          uhid: "FH-PAT-" + String(patients.length + 1).padStart(6, "0"),
+          full_name_normalized: normalizedName,
+        };
+        patients.push(row);
+        return reply(row, 201);
+      }
+      const rows = patients.filter((row) => [...query].every(([key, value]) =>
+        !value.startsWith("eq.") || String(row[key]) === value.slice(3),
+      ));
+      return reply(rows);
     }
     if (
       pathname === "/rest/v1/staff_users" &&
@@ -105,7 +141,7 @@ export async function portalFixture() {
       return reply([]);
     }
     if (
-      ["/rest/v1/lab_report_requests", "/rest/v1/patient_bookings"].includes(pathname) &&
+      ["/rest/v1/lab_report_requests", "/rest/v1/patient_bookings", "/rest/v1/enquiry_messages"].includes(pathname) &&
       req.method !== "POST"
     ) {
       let rows = requests.filter((r) => r.path === pathname);
@@ -177,9 +213,34 @@ export async function portalFixture() {
       ["/rest/v1/lab_report_requests", "/rest/v1/patient_bookings", "/rest/v1/enquiry_messages", "/rest/v1/career_applications", "/rest/v1/partner_enquiries"].includes(pathname)
     ) {
       if (fixture.failInsert) return reply({ message: "Simulated storage failure" }, 503);
-      if (body.submission_id) {
-        if (requests.some((r) => r.submission_id === body.submission_id))
-          return reply({ code: "23505", message: "Duplicate" }, 409);
+      if (body.idempotency_key) {
+        const existing = requests.find(
+          (r) => r.path === pathname && r.idempotency_key === body.idempotency_key,
+        );
+        if (existing)
+          return reply({
+            code: "23505",
+            message: `Duplicate key value violates unique constraint "uq_${pathname.split("/").pop()}_idempotency_key"`,
+          }, 409);
+      }
+      if (pathname === "/rest/v1/patient_bookings") {
+        const conflict = requests.find(
+          (r) =>
+            r.path === pathname &&
+            r.patient_id === body.patient_id &&
+            body.doctor_id &&
+            body.preferred_date &&
+            r.doctor_id === body.doctor_id &&
+            r.preferred_date === body.preferred_date &&
+            ["pending", "contacted", "confirmed", "rescheduled"].includes(r.status),
+        );
+        if (conflict)
+          return reply({
+            code: "23505",
+            message: 'Duplicate key value violates unique constraint "uq_active_patient_doctor_date"',
+          }, 409);
+      }
+      if (body.idempotency_key || body.submission_id) {
         requests.push({
           ...body,
           id: crypto.randomUUID(),

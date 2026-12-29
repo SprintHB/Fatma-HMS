@@ -10,6 +10,13 @@ import { sanitizePublicUrl, slugifyText, toIstYmd } from "./announcements";
 
 import { requireAnyStaffPermission, requireStaffPermission } from "./adminAuth";
 import { supabaseAdmin } from "./supabase/admin";
+import {
+  findOrCreatePatient,
+  normalizeIndianPhone,
+  patientRequestSummaries,
+  patientRequestViewIds,
+  type PatientRequest,
+} from "./patientRegistry";
 import type {
   BlogArticle,
   CareerApplication,
@@ -148,12 +155,21 @@ export async function listDoctors() {
 
 export async function listBookings(filters: {
   status?: string; date?: string; department?: string; doctor?: string;
-  source?: string; search?: string; page?: number; pageSize?: number;
+  source?: string; search?: string; page?: number; pageSize?: number; view?: string;
 } = {}) {
-  await requireStaffPermission("bookings.view");
+  const actor = await requireStaffPermission("bookings.view");
   const { from, to, page, pageSize } = pageArgs(filters.page, filters.pageSize);
   let query = supabaseAdmin.from("patient_bookings")
-    .select("id,booking_ref,patient_name,patient_phone,patient_email,patient_age,patient_gender,department_id,doctor_id,preferred_date,preferred_slot,confirmed_date,confirmed_slot,booking_source,status,patient_notes,staff_remarks,dpdp_consent,consent_at,created_by_staff_id,confirmed_by_staff_id,confirmed_at,created_at,updated_at,updated_revision", { count: "exact" });
+    .select("id,booking_ref,patient_name,patient_phone,patient_email,patient_age,patient_gender,department_id,doctor_id,preferred_date,preferred_slot,confirmed_date,confirmed_slot,booking_source,status,patient_notes,staff_remarks,dpdp_consent,consent_at,created_by_staff_id,confirmed_by_staff_id,confirmed_at,created_at,updated_at,updated_revision,patient_id,phone_normalized,is_possible_duplicate,duplicate_of_id", { count: "exact" });
+  if (["unique", "duplicates", "returning"].includes(filters.view || "")) {
+    const ids = await patientRequestViewIds(
+      "patient_bookings",
+      filters.view as "unique" | "duplicates" | "returning",
+      actor.permissions,
+      actor.staffUser.id,
+    );
+    query = query.in("id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
+  }
   if (filters.status && filters.status !== "all") query = query.eq("status", filters.status);
   if (filters.date) query = query.eq("preferred_date", filters.date);
   if (filters.department) query = query.eq("department_id", filters.department);
@@ -162,7 +178,17 @@ export async function listBookings(filters: {
   const search = filters.search && escapeSearch(filters.search);
   if (search) query = query.or(`booking_ref.ilike.%${search}%,patient_name.ilike.%${search}%,patient_phone.ilike.%${search}%`);
   const result = await query.order("created_at", { ascending: false }).range(from, to);
-  return { items: assertResult(result) as PatientBooking[], total: result.count ?? 0, page, pageSize };
+  const items = assertResult(result) as (PatientBooking & PatientRequest)[];
+  const summaries = await patientRequestSummaries(items, actor.permissions, actor.staffUser.id);
+  return {
+    items: items.map((item) => ({
+      ...item,
+      repeat_count: summaries.get(item.id)?.repeat_count ?? 1,
+    })) as PatientBooking[],
+    total: result.count ?? 0,
+    page,
+    pageSize,
+  };
 }
 
 export async function createBooking(input: Partial<PatientBooking>, actorId: string) {
@@ -188,8 +214,17 @@ export async function createBooking(input: Partial<PatientBooking>, actorId: str
   )
     throw new Error("Check appointment details.");
   input = { ...input, patient_phone: phone, patient_notes: notes };
+  const patient = await findOrCreatePatient({
+    fullName: input.patient_name!,
+    phone,
+    email: input.patient_email,
+    age: input.patient_age,
+    gender: input.patient_gender,
+  });
   const payload = {
     ...input,
+    patient_id: patient.id,
+    phone_normalized: normalizeIndianPhone(phone),
     booking_ref: input.booking_ref || `FH-OPD-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
     booking_source: input.booking_source || "front_desk",
     status: input.status || "pending",
@@ -231,18 +266,28 @@ function generateEnquiryReferenceCode() {
 export async function listEnquiries(filters: {
   type?: string;
   status?: string;
+  view?: string;
   search?: string;
   page?: number;
   pageSize?: number;
 } = {}) {
-  await requireStaffPermission("enquiries.view");
+  const actor = await requireStaffPermission("enquiries.view");
   const { from, to, page, pageSize } = pageArgs(filters.page, filters.pageSize);
   let query = supabaseAdmin
     .from("enquiry_messages")
     .select(
-      "id,reference_code,enquiry_type,sender_name,sender_phone,sender_email,preferred_callback_time,department_id,message,dpdp_consent,status,assigned_to_staff_id,internal_notes,resolved_at,created_at,updated_at",
+      "id,reference_code,enquiry_type,sender_name,sender_phone,sender_email,preferred_callback_time,department_id,message,dpdp_consent,status,assigned_to_staff_id,internal_notes,resolved_at,created_at,updated_at,patient_id,phone_normalized,is_possible_duplicate,duplicate_of_id",
       { count: "exact" },
     );
+  if (["unique", "duplicates", "returning"].includes(filters.view || "")) {
+    const ids = await patientRequestViewIds(
+      "enquiry_messages",
+      filters.view as "unique" | "duplicates" | "returning",
+      actor.permissions,
+      actor.staffUser.id,
+    );
+    query = query.in("id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
+  }
   if (filters.type && filters.type !== "all" && ENQUIRY_TYPES.has(filters.type as EnquiryType)) {
     query = query.eq("enquiry_type", filters.type);
   }
@@ -256,7 +301,17 @@ export async function listEnquiries(filters: {
     );
   }
   const result = await query.order("created_at", { ascending: false }).range(from, to);
-  return { items: assertResult(result) as EnquiryMessage[], total: result.count ?? 0, page, pageSize };
+  const items = assertResult(result) as (EnquiryMessage & PatientRequest)[];
+  const summaries = await patientRequestSummaries(items, actor.permissions, actor.staffUser.id);
+  return {
+    items: items.map((item) => ({
+      ...item,
+      repeat_count: summaries.get(item.id)?.repeat_count ?? 1,
+    })) as EnquiryMessage[],
+    total: result.count ?? 0,
+    page,
+    pageSize,
+  };
 }
 
 export async function updateEnquiry(
@@ -331,19 +386,51 @@ export async function deleteEnquiry(id: string, actorId: string) {
   return { ok: true, id: deleted.id };
 }
 
-export async function createPublicEnquiry(input: Partial<EnquiryMessage>) {
-  const saved = assertResult(
-    await supabaseAdmin
-      .from("enquiry_messages")
-      .insert({
-        ...input,
-        reference_code: generateEnquiryReferenceCode(),
-        status: "new",
-      })
+export async function createPublicEnquiry(
+  input: Partial<EnquiryMessage> & { idempotency_key: string; phone_normalized: string },
+) {
+  const table = supabaseAdmin.from("enquiry_messages");
+  const existing = await table
+    .select("reference_code")
+    .eq("idempotency_key", input.idempotency_key)
+    .maybeSingle();
+  if (existing.error) throw new Error("Enquiry storage unavailable.");
+  if (existing.data?.reference_code) return existing.data.reference_code;
+
+  const recent = await table
+    .select("id,sender_name")
+    .eq("phone_normalized", normalizeIndianPhone(input.phone_normalized))
+    .eq("message", input.message ?? "")
+    .gte("created_at", new Date(Date.now() - 5 * 60 * 1000).toISOString());
+  if (recent.error) throw new Error("Enquiry storage unavailable.");
+  const duplicate = recent.data.find(
+    (row) => row.sender_name.trim().toLowerCase() === input.sender_name?.trim().toLowerCase(),
+  );
+  const inserted = await supabaseAdmin
+    .from("enquiry_messages")
+    .insert({
+      ...input,
+      reference_code: generateEnquiryReferenceCode(),
+      status: "new",
+      is_possible_duplicate: !!duplicate,
+      duplicate_of_id: duplicate?.id ?? null,
+    })
+    .select("reference_code")
+    .single();
+  if (!inserted.error && inserted.data?.reference_code) return inserted.data.reference_code;
+  const error = inserted.error;
+  if (
+    error?.code === "23505" &&
+    [error.message, error.details, error.hint].join(" ").includes("uq_enquiry_messages_idempotency_key")
+  ) {
+    const retry = await table
       .select("reference_code")
-      .single(),
-  ) as { reference_code: string };
-  return saved.reference_code;
+      .eq("idempotency_key", input.idempotency_key)
+      .maybeSingle();
+    if (retry.error) throw new Error("Enquiry storage unavailable.");
+    if (retry.data?.reference_code) return retry.data.reference_code;
+  }
+  throw new Error("Enquiry storage unavailable.");
 }
 
 export async function listStaffUsers(search = "") {

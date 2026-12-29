@@ -68,8 +68,10 @@ export function EmergencyForm({ onClose, adminTest = false }: { onClose: () => v
   const t = (en: string, hindi: string) => (hi ? hindi : en);
   const [busy, setBusy] = useState(false);
   const [reference, save] = useState("");
+  const [possibleDuplicate, setPossibleDuplicate] = useState(false);
   const [error, fail] = useState("");
   const retry = useRef<{ key: string; payload: string } | null>(null);
+  const [openedKey] = useState(() => crypto.randomUUID());
   const pending = useRef(false);
   const feedback = useRef<HTMLDivElement>(null);
   const form = useRef<HTMLFormElement>(null);
@@ -113,17 +115,24 @@ export function EmergencyForm({ onClose, adminTest = false }: { onClose: () => v
     setBusy(true);
     try {
       const payload = JSON.stringify({ ...data, testing });
-      if (retry.current?.payload !== payload) retry.current = { payload, key: crypto.randomUUID() };
+      if (retry.current?.payload !== payload)
+        retry.current = { payload, key: retry.current ? crypto.randomUUID() : openedKey };
       const response = await fetch("/api/emergency", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...body, key: retry.current.key, alertTest: testing || undefined }),
+        body: JSON.stringify({
+          ...body,
+          idempotency_key: retry.current.key,
+          key: retry.current.key,
+          alertTest: testing || undefined,
+        }),
         signal: AbortSignal.timeout(12000),
       });
       const result = await response.json();
       if (result.simulated) fail("preview");
       else if (response.ok && result.success === true && /^EMG-[A-F0-9]{32}$/.test(result.referenceNumber)) {
         fail("");
+        setPossibleDuplicate(result.possibleDuplicate === true);
         save(result.referenceNumber);
       } else fail("failed");
     } catch {
@@ -162,6 +171,14 @@ export function EmergencyForm({ onClose, adminTest = false }: { onClose: () => v
           <p>{t("Your emergency request has been sent successfully.", "आपका आपातकालीन अनुरोध सफलतापूर्वक भेजा गया है।")}</p>
           <p className="break-all text-xs text-slate-600">{t("Reference", "अनुरोध संख्या")} · {reference}</p>
           <p className="font-medium">{t("For urgent help, call now. Don’t wait for an online response.", "तुरंत मदद के लिए अभी कॉल करें। ऑनलाइन जवाब का इंतज़ार न करें।")}</p>
+          {possibleDuplicate && (
+            <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 font-bold text-amber-950" role="alert">
+              {t(
+                "A similar recent request was also received. For urgent assistance, call 9297933313 immediately.",
+                "ऐसा ही एक अनुरोध हाल ही में मिला है। तत्काल सहायता के लिए 9297933313 पर तुरंत कॉल करें।",
+              )}
+            </p>
+          )}
           {callable ? (
             <>
               <p className="text-2xl font-extrabold text-red-700">{phone}</p>

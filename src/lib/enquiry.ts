@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useSite } from "./site-context";
 
 export function useEnquiry() {
   const { HOSPITAL_CONFIG } = useSite();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const idempotencyKey = useRef(crypto.randomUUID());
+  const lastSubmission = useRef("");
 
   async function enquire(source: string, data: FormData): Promise<string> {
     if (pending) return "";
@@ -20,6 +22,11 @@ export function useEnquiry() {
       return "";
     }
     data.set("source", source);
+    const fingerprint = JSON.stringify(Array.from(data.entries()));
+    if (lastSubmission.current && lastSubmission.current !== fingerprint)
+      idempotencyKey.current = crypto.randomUUID();
+    lastSubmission.current = fingerprint;
+    data.set("idempotency_key", idempotencyKey.current);
     setPending(true);
     setError("");
     try {
@@ -27,7 +34,11 @@ export function useEnquiry() {
       if (res.status === 201) {
         const data = (await res.json()) as { id?: string; reference_code?: string };
         const reference = data.reference_code || data.id;
-        if (typeof reference === "string" && reference.startsWith("FH-")) return reference;
+        if (typeof reference === "string" && reference.startsWith("FH-")) {
+          idempotencyKey.current = crypto.randomUUID();
+          lastSubmission.current = "";
+          return reference;
+        }
       }
     } catch {
       // A lost response cannot confirm whether the request was saved.
