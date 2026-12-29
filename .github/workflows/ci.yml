@@ -26,7 +26,6 @@ jobs:
     timeout-minutes: 20
 
     env:
-      NODE_ENV: production
       SITE_URL: https://www.fatmahospitalpurnea.com
       HMS_DATABASE: supabase
       HMS_MEDIA_STORAGE: supabase
@@ -52,7 +51,7 @@ jobs:
           cache: npm
 
       - name: Install locked dependencies
-        run: npm ci
+        run: npm ci --include=dev --include=optional
 
       - name: ESLint
         run: npm run lint
@@ -62,6 +61,8 @@ jobs:
 
       - name: Production build
         run: npm run build
+        env:
+          NODE_ENV: production
 
       - name: Hostinger offline fixture
         run: node --conditions=react-server scripts/check-hostinger.mjs

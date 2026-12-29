@@ -7,7 +7,6 @@
 - The `.github/workflows/ci.yml` preparation must run only on isolated fixtures or dummy configuration. It must use tracked PGlite fixtures/dependencies and never production credentials or patient data.
 - Hostinger deployment remains manually approved. Production configuration and DNS are unchanged.
 
-<<<<<<< HEAD
 ## Patient registry and duplicate-safe intake · 29 December 2026
 
 - Added server-only patient matching and Indian phone normalization; linked appointment, lab, enquiry and emergency submissions to `public.patients` with idempotency and duplicate metadata. Retry requests return their original reference, active same-doctor/date bookings receive the calm 409 response, and urgent emergency repeats are retained and flagged. Admin queues now have patient-view filters, repeat/duplicate badges and permission-scoped history with UHID.
@@ -15,7 +14,7 @@
 - **Corrected migration not applied to live Supabase.** The prior production attempt rolled back as reported. Re-run `supabase/20261231_patient_registry.sql` after confirming its index-definition guards match the live indexes; no live records, submissions, CMS content or approvals were changed.
 - `emergency_submit_form_test` is retained only for the localhost developer-test path (`localReview` plus `WHATSAPP_EMERGENCY_TEST_AUTO_SEND`). Production sends use `emergency_submit_alert`. Remove the test RPC and its gated application branch before production release if that developer path is retired.
 - `npm run check:dev` and fresh local/team browser checks were not run; no development server was started. Admin UI visual behavior and team preview remain unverified.
-=======
+
 ## Hostinger deployment preparation · 30 December 2026 IST
 
 - Release checkout has 46 modified tracked files and 18 untracked implementation/test/SQL files. Preserved existing work; no commit, push, deployment, DNS change or remote write was made. `.env`, `.env.*`, `.hms/`, build directories, SQLite files, ZIPs and verification artifacts remain ignored or excluded.
@@ -30,6 +29,12 @@
   It uses placeholders only, permits read-only contents, cancels superseded runs
   and has a 20-minute job timeout. It does not use production credentials or run
   remote SQL.
+- **GitHub Actions failure corrected:** run #2 failed with `sh: 1: eslint: not found`
+  after the merged workflow applied `NODE_ENV=production` to the entire job,
+  causing npm to omit development dependencies during `npm ci`. The workflow now
+  installs with `npm ci --include=dev --include=optional`, keeps `NODE_ENV`
+  job-wide unset, and sets `NODE_ENV=production` only for the production build.
+  ESLint, TypeScript and PGlite are therefore installed from the tracked lockfile.
 - CI verification passed locally: lint, TypeScript, dummy production build,
   Hostinger fixture, shared-media fixture, portrait-release fixture and the
   PGlite portal/CMS suite. The workflow YAML parses successfully.
