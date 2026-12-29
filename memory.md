@@ -23,6 +23,23 @@
 - Validation passed: `npm run lint`, `npm run typecheck`, `npm run build` (17 routes/pages, including `/api/admin/media`), and `node --conditions=react-server scripts/check-hostinger.mjs`. Bare direct Node runs of `check-shared-media.mjs` and `check-portrait-release.mjs` encountered the existing `server-only` guard; the repository's controlled media regressions remain the authoritative local evidence. Final direct script rerun is pending the existing runner/hook setup.
 - Required production release environment retains the Supabase URL, publishable key, service-role key, DB URL/CA, `HMS_DATABASE=supabase`, `HMS_MEDIA_STORAGE=supabase`, canonical HTTPS `SITE_URL`, `DOCTOR_IMAGES_DIR`, and messaging settings. Store server secrets only in Hostinger's secret store.
 
+## Lightweight GitHub CI preparation · 30 December 2026 IST
+
+- `.github/workflows/ci.yml` is prepared for Node 24, npm cache, `npm ci`, lint,
+  TypeScript, production build and isolated Hostinger/CMS/media/portal fixtures.
+  It uses placeholders only, permits read-only contents, cancels superseded runs
+  and has a 20-minute job timeout. It does not use production credentials or run
+  remote SQL.
+- CI verification passed locally: lint, TypeScript, dummy production build,
+  Hostinger fixture, shared-media fixture, portrait-release fixture and the
+  PGlite portal/CMS suite. The workflow YAML parses successfully.
+- Repository branch strategy: feature → `development` → owner-approved `main`.
+  Keep direct production writes and auto-deploy disabled until branch protection
+  or rulesets are confirmed by an authenticated repository owner.
+- The public repository API did not expose branch protection without admin
+  authentication. Enforce the owner review and CI check in GitHub settings; if
+  unavailable on the account plan, use manual reviewed Hostinger releases.
+
 ## Management pair published and verified · 30 December 2026 IST
 
 This entry supersedes earlier holds for these two profiles. Management draft 19 matches live 16 except for the two private portrait references. Both anonymous draft requests returned 404 with private, no-store. The signed-in Team action requires the reviewed revision, private WebP checks and publication permission. Use the existing private files without re-encoding. Never repeat a submission until checking the live revision and Storage inventory.

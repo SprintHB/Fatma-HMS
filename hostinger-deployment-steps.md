@@ -144,6 +144,27 @@ A Supabase CDN hit still consumes cached egress. Budget private-origin reads con
 
 ## Owner procedure after approval
 
+### GitHub CI and release branch
+
+- Development uses `development` (or `develop`) and production uses `main`.
+- Feature branches merge to `development` first. Merge to `main` only after
+  owner review, passing CI and a successful staging acceptance.
+- `.github/workflows/ci.yml` runs lint, TypeScript, production build and isolated
+  Hostinger, portal, CMS and media fixtures on pushes and pull requests to the
+  release branches. It uses no secrets and no production Supabase or patient data.
+- Configure branch protection or rulesets for `main` to require the
+  `Validate isolated release` CI check, owner review and no direct pushes.
+- The repository API currently requires authenticated admin access to report
+  existing branch protection. The owner must verify Settings → Rules/Rulesets
+  (or Branches) and the account plan. If required rules are unavailable, keep
+  Hostinger auto-deploy disabled and deploy only the reviewed commit manually.
+- Connect Hostinger after approval using the GitHub repository, the reviewed
+  commit/branch and Node 24.x. Disable automatic production updates. Apply
+  secrets through Hostinger before the build. Do not copy `.env` or the local
+  `.hms` directory. Preserve `DOCTOR_IMAGES_DIR` outside the release directory.
+- Production deployment remains separate from CI. A successful CI run never
+  publishes CMS content, changes Supabase, sends messages or changes DNS.
+
 **Order of operations.** Account verification is pending by owner choice. Before any repository connection, use the account checklist and role approval procedure below. Steps 9 and 12 affecting production are deferred to a separate cutover. Staging uses only a private, access-controlled temporary hostname and independent synthetic data. Do not attach the live project even temporarily.
 
 1. **Choose hosting.** [Hostinger Node deployment](https://www.hostinger.com/support/how-to-deploy-a-nodejs-website-in-hostinger/) lists Next.js and Node 24.x. Compare [plan limits](https://www.hostinger.com/support/hostinger-node-js-limits-for-web-and-cloud-plans/) with the actual account. Require SSR, API methods and cookies, outbound HTTPS and verified PostgreSQL, sufficient proxy timeouts, multipart overhead above 5 MiB, native Sharp and writable Next cache. Start testing with 4 GB RAM and two CPUs. This is a sizing estimate. Measure concurrent exports, Sharp and cold builds. Confirm a shared persistent path across deployments, workers and restores, hard links and 0700 permissions in writing and by test. Managed plan support is conditional. If restricted, use a VPS with persistent volume, patching, TLS reverse proxy, process supervisor, monitoring and backups. Do not rely on the versioned deployment directory.

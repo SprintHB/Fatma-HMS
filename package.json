@@ -32,6 +32,7 @@
     "sharp": "^0.35.6"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@eslint/eslintrc": "^3.3.7",
     "@types/node": "^22.15.30",
     "@types/pg": "^8.23.1",
