@@ -4,6 +4,7 @@ import { mkdtemp, realpath, rm, symlink } from "node:fs/promises";
 import { registerHooks } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { resolveTestModule } from "./resolve-test-module.mjs";
 import sharp from "sharp";
 import nextConfig from "../next.config.mjs";
 
@@ -37,8 +38,7 @@ assert.deepEqual(await nextConfig.redirects(), [
 ]);
 registerHooks({
   resolve(name, context, next) {
-    if (name.startsWith("@/lib/")) return next("../src/" + name.slice(2) + ".ts", { ...context, parentURL: import.meta.url });
-    return next(name, context);
+    return resolveTestModule(name, context, next);
   },
 });
 const dir = await realpath(await mkdtemp(path.join(tmpdir(), "fh-images-")));

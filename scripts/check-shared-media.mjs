@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
+import { resolveTestModule } from "./resolve-test-module.mjs";
 import { optimizeMedia, sourceCache, doctorKey, mediaBytes, mediaPointer, imagePolicy, uploadVerified } from "../src/lib/sharedMedia.ts";
 
 const objects = new Map();
@@ -34,6 +35,10 @@ registerHooks({ resolve(name, ctx, next) {
   if (name === "./supabase/admin") return {
     url:"data:text/javascript,export const supabaseAdmin={storage:globalThis.fixtureStorage}",shortCircuit:true,
   };
+  if (name === "./database") name = "@/lib/database";
+  if (name.startsWith("@/")) return resolveTestModule(name, ctx, next);
+  if (name.startsWith(".") && ctx.parentURL?.endsWith(".ts"))
+    return resolveTestModule(name, ctx, next);
   return next(name,ctx);
 }});
 const png = await sharp({create:{width:100,height:150,channels:3,background:"blue"}}).png().toBuffer();

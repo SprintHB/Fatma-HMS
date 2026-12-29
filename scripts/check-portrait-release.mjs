@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { readFileSync } from "node:fs";
+import { resolveTestModule } from "./resolve-test-module.mjs";
 
 const project = "https://whzibkbpqdzjtxnykpeq.supabase.co";
 process.env.NEXT_PUBLIC_SUPABASE_URL = project;
@@ -63,10 +64,7 @@ registerHooks({
           export const revisions=async()=>globalThis.releaseFixture.defaults||{};
         `),
       };
-    if (name.startsWith("@/")) return next(new URL("../src/" + name.slice(2) + ".ts", import.meta.url).href, ctx);
-    if (name.startsWith("./") && !name.endsWith(".ts") && ctx.parentURL?.includes("/src/"))
-      return next(name + ".ts", ctx);
-    return next(name, ctx);
+    return resolveTestModule(name, ctx, next);
   },
 });
 

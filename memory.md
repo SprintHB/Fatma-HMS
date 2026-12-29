@@ -1,5 +1,11 @@
 # Fatma Hospital Project Memory
 
+## GitHub Actions module-resolution correction · 30 December 2026 IST
+
+- GitHub Actions Linux Node 24.24.0 failed the Hostinger fixture at `scripts/check-hostinger.mjs:41` when `src/lib/doctorImageStorage.ts` imported `./sharedMedia` without an extension. The failure was in custom `registerHooks` test resolution, not in Next.js application bundling.
+- Added a test-only `scripts/resolve-test-module.mjs` resolver for aliased `@/*` imports and extensionless relative imports from TypeScript fixture modules. It is used by the Hostinger, shared-media and portrait-release runner hooks. Application import syntax and `package.json` package type are unchanged.
+- macOS verification passed at bundled Node `v24.24.0` and Node `v26.12.1`: Hostinger portrait/export fixtures passed, including synthetic XLSX/PDF generation. Linux Docker was unavailable on this macOS host, so Linux runner behavior remains to be confirmed by GitHub Actions. The exact Linux runner command remains `npm ci --include=dev --include=optional`, then the existing server-only offline fixture commands.
+
 ## Approved local media and CI release integration · 30 December 2026 IST
 
 - Preserved the approved Supabase team publication and shared-media implementation from release commit `c51eb89`. This integration must retain the remote patient registry and emergency implementation while the media/CMS code is validated together.
