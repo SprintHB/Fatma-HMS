@@ -1,6 +1,8 @@
 import { existsSync, readdirSync } from "node:fs";
+import type { NextConfig } from "next";
 
-const nextConfig = {
+const nextConfig: NextConfig = {
+  logging: { incomingRequests: { ignore: [/^\/api\/(webhooks\/whatsapp|whatsapp\/webhook)/] } },
   async headers() {
     const privateRoutes = [
       "/admin",

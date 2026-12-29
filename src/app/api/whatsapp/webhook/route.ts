@@ -6,6 +6,7 @@ export function GET(req: Request) {
   const token = process.env.META_WEBHOOK_VERIFY_TOKEN;
   if (
     !token ||
+    !q.get("hub.challenge") ||
     q.get("hub.mode") !== "subscribe" ||
     q.get("hub.verify_token") !== token
   )
@@ -19,9 +20,23 @@ export async function POST(req: Request) {
   const signature = req.headers.get("x-hub-signature-256") || "";
   if (!secret || !/^sha256=[a-f0-9]{64}$/.test(signature))
     return new Response(null, { status: 403 });
-  if (Number(req.headers.get("content-length") || Infinity) > 1048576)
+  if (Number(req.headers.get("content-length") || 0) > 1048576)
     return new Response(null, { status: 413 });
-  const raw = Buffer.from(await req.arrayBuffer());
+  const reader = req.body?.getReader();
+  if (!reader) return new Response(null, { status: 400 });
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > 1048576) {
+      await reader.cancel();
+      return new Response(null, { status: 413 });
+    }
+    chunks.push(value);
+  }
+  const raw = Buffer.concat(chunks);
   if (
     !timingSafeEqual(
       createHmac("sha256", secret).update(raw).digest(),
@@ -45,9 +60,18 @@ export async function POST(req: Request) {
           change.value?.metadata?.phone_number_id !== phone
         )
           continue;
+        const record = async (mid: unknown, kind: string, closed = false) => {
+          if (typeof mid !== "string" || !/^wamid\.\S{1,512}$/.test(mid)) return;
+          const { error } = await supabaseAdmin.rpc("whatsapp_receive", {
+            mid, event_kind: kind, window_closed: closed,
+          });
+          if (error) throw error;
+        };
+        for (const message of change.value.messages || [])
+          await record(message?.id, "incoming");
         for (const item of change.value.statuses || []) {
           if (
-            !["delivered", "read", "failed"].includes(item.status) ||
+            !["sent", "delivered", "read", "failed"].includes(item.status) ||
             typeof item.id !== "string" ||
             !item.id.startsWith("wamid.")
           )
@@ -59,21 +83,7 @@ export async function POST(req: Request) {
             item.errors.some(
               (error: { code?: number }) => Number(error?.code) === 131047,
             );
-          const { error } = await supabaseAdmin
-            .from("whatsapp_outbox")
-            .update({
-              status: failed ? "failed" : "delivered",
-              error_code: closed
-                ? "WINDOW_CLOSED"
-                : failed
-                  ? "DELIVERY_FAILED"
-                  : null,
-              updated_at: new Date().toISOString(),
-            })
-            .eq("provider_message_id", item.id)
-            .eq("status", "accepted")
-            .in("event_type", ["emergency.alert", "emergency.test"]);
-          if (error) throw error;
+          await record(item.id, item.status, closed);
         }
       }
     }

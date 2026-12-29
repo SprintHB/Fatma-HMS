@@ -131,7 +131,7 @@ export function AlertContacts() {
               {list.issues.length > 0 && <ul className="mt-2 list-disc pl-5">
                 {list.issues.map(issue => <li key={issue}>{issue}</li>)}
               </ul>}
-              {list.mode === "test" && <p className="mt-2">Only individual tests{list.automatic ? " and dummy bookings" : ""} can message the verified test number.</p>}
+              {list.mode === "test" && <p className="mt-2">Individual tests send hello_world to the verified test number.{list.automatic && " Local form submissions also send hello_world. Admin dummy bookings use custom text."}</p>}
             </div>
             {!list.receiptsConfigured && (
               <p className="mb-3 text-amber-900">Delivery receipts are not configured. Check WhatsApp on the recipient phone after Meta accepts a message.</p>

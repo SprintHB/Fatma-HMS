@@ -27,10 +27,6 @@ export default function LegalPageShell({
       />
       <main className="section-wrap max-w-4xl space-y-8 section-space">
         {children}
-        <p className="border-t border-slate-200 pt-5 text-xs leading-5 text-slate-500">
-          Placeholder content for review. This page must be replaced with
-          hospital-approved information before production use.
-        </p>
       </main>
       <Footer />
     </>

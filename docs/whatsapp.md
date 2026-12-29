@@ -75,3 +75,9 @@ The Cloud adapter is a disabled boundary. Environment variables alone cannot act
 - Patient changes include src/components/modals/RequestForm.tsx and src/app/dev/otp/{page,Demo}.tsx.
 - Tests include scripts/check-communication.mjs, check-otp-demo.mjs, check-portals.mjs, check-request-schema.cjs, check-requests.mjs and portal-fixture.mjs.
 - Documentation includes docs/whatsapp.md, docs/patient-requests.md and memory.md.
+
+## Local Meta webhook
+
+Follow the [emergency setup](emergency.md) for the outbox, both receipt migrations and temporary HTTPS tunnel. Subscribe to messages at `/api/webhooks/whatsapp`. Local authorized staff can use Communication ? WhatsApp Settings ? Refresh Status to see configuration, the latest unique event and the most recently updated emergency notification. Local configuration does not prove Meta subscription.
+
+Signed events matching the business and sender are deduplicated by hashed message ID and event kind in the same transaction as the outbox update. Inbound processing records receipt only. It discards text, attachments and sender numbers and never replies. Only matching emergency outbox IDs advance delivery state. No manual history changes. A missing event migration causes signed event storage to return 503 for retry.

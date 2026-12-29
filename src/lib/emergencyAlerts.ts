@@ -79,24 +79,27 @@ export function isDummy(body: Record<string, unknown>) {
 }
 
 async function sendJob(id: string, cfg: Config, individualTest = false) {
-  const automaticText = cfg.mode === "test" && !individualTest;
-  if (automaticText && process.env.WHATSAPP_EMERGENCY_TEST_AUTO_SEND !== "true")
+  const automaticTest = cfg.mode === "test" && !individualTest;
+  if (automaticTest && process.env.WHATSAPP_EMERGENCY_TEST_AUTO_SEND !== "true")
     return false;
-  const { data, error } = automaticText
-    ? await db.rpc("emergency_text_claim", {
-        job_id: id,
-        verified: cfg.verified,
-      })
+  const args = { job_id: id, verified: cfg.verified };
+  const claim = automaticTest
+    ? await db.rpc("emergency_developer_claim", args)
     : await db.rpc("emergency_alert_claim", {
         job_id: id,
         kind: cfg.mode,
         verified: cfg.verified,
         template: cfg.template,
       });
+  // Older development databases still support the authorized dummy text flow.
+  const { data, error } = automaticTest && claim.error?.code === "PGRST202"
+    ? await db.rpc("emergency_text_claim", args)
+    : claim;
   if (error || !data) return false;
-  const phone = automaticText ? cfg.verified : data;
+  const templateTest = automaticTest && data.template === "hello_world";
+  const phone = automaticTest ? (templateTest ? data.phone : cfg.verified) : data;
   let text: string | undefined;
-  if (automaticText) {
+  if (automaticTest && !templateTest) {
     const wording = data.wording ?? defaultEmergencyText;
     text =
       typeof wording === "string" &&
