@@ -74,7 +74,7 @@ export default function GalleryLightbox({
         </button>
         <div className="relative mt-12 h-[78dvh] min-h-0 w-full">
           <Image
-            src={image.src}
+            unoptimized={image.src.startsWith("/api/")} src={image.src}
             alt={image.title}
             fill
             sizes="92vw"

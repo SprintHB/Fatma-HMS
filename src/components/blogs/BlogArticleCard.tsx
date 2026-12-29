@@ -8,7 +8,7 @@ export default function BlogArticleCard({ post }: { post: BlogCardPost }) {
     <article className="clinical-card group flex h-full flex-col overflow-hidden">
       <Link prefetch={false} href={`/blogs/${post.slug}`} aria-label={`Read ${post.title}`} className="relative block aspect-[16/9] overflow-hidden bg-slate-100">
         <Image
-          src={post.coverImage}
+          unoptimized={post.coverImage.startsWith("/api/")} src={post.coverImage}
           alt=""
           fill
           sizes="(min-width: 1280px) 400px, (min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"

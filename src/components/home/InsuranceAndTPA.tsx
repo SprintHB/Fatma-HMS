@@ -37,7 +37,7 @@ function PartnerCard({ partner }: { partner: CashlessPartner }) {
       <div className="w-[46%] shrink-0 bg-white border-r border-slate-100 px-3.5 py-2.5 flex items-center justify-center" aria-label={`${partner.name} logo`}>
         {!logoError ? (
           <Image width={155} height={64} sizes="155px"
-            src={partner.logo}
+            unoptimized={partner.logo.startsWith("/api/")} src={partner.logo}
             alt={partner.name}
             loading="lazy"
             onError={() => setLogoError(true)}

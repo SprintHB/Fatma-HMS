@@ -6,7 +6,6 @@ import * as seed from "@/data/hospitalData";
 
 import { defaultConfig, editableConfig, publicConfig } from "./contacts";
 import { doctorOptions } from "./doctorServices";
-import { localPortrait } from "./localPortraits";
 import { clinicalStaff, management, visibleTeam } from "./teamDefaults";
 
 // Source discrepancies stay in the CMS. The 2026 consultant list governs display.
@@ -28,7 +27,6 @@ function internalFields(d: seed.Doctor) {
     employment: consultant ? (partTime ? "Part Time" : "Full Time") : "",
     priorQualification: priorQualifications[d.id] ?? "",
     ...d,
-    image: localPortrait(d.id) ?? d.image,
   };
 }
 

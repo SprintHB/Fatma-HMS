@@ -18,7 +18,7 @@ export default function GalleryImageCard({ image, onSelect, compact }: GalleryIm
     >
       <span className="relative block aspect-[4/3] w-full overflow-hidden bg-slate-100">
         <Image
-          src={image.src}
+          unoptimized={image.src.startsWith("/api/")} src={image.src}
           alt={image.title}
           fill
           loading="lazy"

@@ -1,4 +1,5 @@
 "use client";
+import PortraitPicker from "./PortraitPicker";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import {
@@ -48,12 +49,14 @@ function getDoctorInitials(name: string) {
 }
 
 export default function DoctorsConsole({
+  mediaEnabled,
   canManage,
   search,
   onSearchChange,
   refreshVersion,
   onSaved,
 }: {
+  mediaEnabled?: boolean;
   canManage: boolean;
   search: string;
   onSearchChange: (value: string) => void;
@@ -86,6 +89,8 @@ export default function DoctorsConsole({
   const [displayOrder, setDisplayOrder] = useState("0");
   const [onlineBookingEnabled, setOnlineBookingEnabled] = useState(true);
   const [isActive, setIsActive] = useState(true);
+  const [portraitBusy, setPortraitBusy] = useState(false);
+  const [selectedPhoto, selectPhoto] = useState<string>();
   const [portraitFile, setPortraitFile] = useState<File | null>(null);
   const [previewObjectUrl, setPreviewObjectUrl] = useState<string | null>(null);
   const [removePortrait, setRemovePortrait] = useState(false);
@@ -190,6 +195,7 @@ export default function DoctorsConsole({
     const maxOrder = doctors.reduce((max, d) => Math.max(max, d.display_order || 0), 0);
     if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
     setPreviewObjectUrl(null);
+    selectPhoto(undefined);
     setPortraitFile(null);
     setRemovePortrait(false);
     setEditingDoctor(null);
@@ -211,6 +217,7 @@ export default function DoctorsConsole({
   function openEditModal(doc: Doctor) {
     if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
     setPreviewObjectUrl(null);
+    selectPhoto(undefined);
     setPortraitFile(null);
     setRemovePortrait(false);
     setEditingDoctor(doc);
@@ -238,7 +245,7 @@ export default function DoctorsConsole({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canManage || saving) return;
+    if (!canManage || saving || portraitBusy) return;
 
     setFormError("");
     if (!fullName.trim() || !qualifications.trim() || !specialtyLabel.trim() || !departmentId) {
@@ -261,6 +268,8 @@ export default function DoctorsConsole({
       form.set("display_order", String(Number(displayOrder) || 0));
       form.set("online_booking_enabled", String(onlineBookingEnabled && Boolean(selectedDept?.is_bookable)));
       form.set("is_active", String(isArchivedProtected ? false : isActive));
+      if (selectedPhoto && selectedPhoto !== editingDoctor?.portrait_url)
+        form.set("library_portrait", selectedPhoto);
       if (portraitFile) form.set("portrait", portraitFile);
       if (removePortrait && !portraitFile) form.set("remove_portrait", "true");
 
@@ -328,7 +337,7 @@ export default function DoctorsConsole({
       const deletedName = deleteTarget.full_name;
       setDoctors((prev) => prev.filter((d) => d.id !== deleteTarget.id));
       setDeleteTarget(null);
-      setToast(`Deleted ${deletedName} and cleaned up any unreferenced portrait file.`);
+      setToast(`Deleted ${deletedName}. Portrait retained for review.`);
       onSaved?.();
     } catch (err) {
       setDeleteError(err instanceof Error ? err.message : "Could not delete doctor.");
@@ -713,7 +722,14 @@ export default function DoctorsConsole({
                   </p>
                 )}
 
-                {/* Portrait Upload */}
+                {editingDoctor && mediaEnabled ? (
+                  <div className="grid gap-2">
+                    <PortraitPicker key={editingDoctor.id} profile={editingDoctor.id} disabled={saving} onBusy={setPortraitBusy}
+                      value={selectedPhoto ?? editingDoctor.portrait_url ?? ""}
+                      change={url => { selectPhoto(url); setRemovePortrait(!url); }} />
+                    {isActive && <p className="text-xs text-slate-600">Saving changes updates this active doctor’s public portrait.</p>}
+                  </div>
+                ) : (
                 <div className="rounded-2xl border border-slate-200 bg-[#F8FAFC] p-4">
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                     <div className="h-24 w-24 shrink-0 overflow-hidden rounded-2xl border border-slate-200 bg-white">
@@ -733,7 +749,7 @@ export default function DoctorsConsole({
                     <div className="flex-1 space-y-2">
                       <p className="text-sm font-bold text-[#0F172A]">Doctor Portrait Photo</p>
                       <p className="text-xs text-slate-600">
-                        PNG, JPG, JPEG, or WebP — automatically converted to optimized 800×800 WebP
+                        PNG, JPEG or WebP up to 5 MiB
                       </p>
                       <div className="flex flex-wrap items-center gap-2 pt-1">
                         <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:border-[#0F766E] hover:text-[#0F766E]">
@@ -741,7 +757,7 @@ export default function DoctorsConsole({
                           {portraitFile ? "Change Photo" : editingDoctor?.portrait_url ? "Replace Photo" : "Upload Photo"}
                           <input
                             type="file"
-                            accept="image/png,image/jpeg,image/webp,image/avif"
+                            accept="image/png,image/jpeg,image/webp"
                             className="sr-only"
                             onChange={(e) => handleFileChange(e.target.files?.[0] ?? null)}
                           />
@@ -776,6 +792,7 @@ export default function DoctorsConsole({
                   </div>
                 </div>
 
+                )}
                 {/* Form Fields */}
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
@@ -968,7 +985,7 @@ export default function DoctorsConsole({
                 </button>
                 <button
                   type="submit"
-                  disabled={saving}
+                  disabled={saving || portraitBusy}
                   className="inline-flex items-center gap-2 rounded-xl bg-[#0F766E] px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#115E59] disabled:opacity-60"
                 >
                   {saving && <Loader2 size={15} className="animate-spin" />}
@@ -999,8 +1016,8 @@ export default function DoctorsConsole({
               <div>
                 <h2 className="font-display text-lg font-bold text-[#0F172A]">Delete Doctor Permanently?</h2>
                 <p className="mt-1 text-sm text-slate-600">
-                  Removing <strong>{deleteTarget.full_name}</strong> permanently deletes their Supabase record and
-                  removes their local doctor portrait file from disk (if unreferenced).
+                  Removing <strong>{deleteTarget.full_name}</strong> permanently deletes their Supabase record.
+                  Portrait files are retained for revision and backup review.
                 </p>
               </div>
             </div>

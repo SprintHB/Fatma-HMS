@@ -1,3 +1,4 @@
+import { site } from "@/lib/store";
 import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import TopUtilityBar from "@/components/layout/TopUtilityBar";
@@ -10,7 +11,8 @@ export const metadata = pageMetadata(
   "View photos of Fatma Hospital in Purnea, including reception, inpatient rooms, diagnostic facilities and intensive care units.",
 );
 
-export default function GalleryPage() {
+export default async function GalleryPage() {
+  const { homepage } = await site();
   return (
     <>
       <TopUtilityBar />
@@ -36,7 +38,7 @@ export default function GalleryPage() {
             </p>
           </div>
         </section>
-        <GalleryBrowser />
+        <GalleryBrowser photos={homepage.sections.includes("Gallery") ? homepage.gallery : []} />
       </main>
       <Footer />
     </>

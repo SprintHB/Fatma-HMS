@@ -635,6 +635,7 @@ export default async function Portal({
               section={section}
               template={JSON.stringify(defaults[section])}
               initial={section === "awards" ? JSON.stringify(awardDraft(history[0]?.content)) : history[0]?.content ? JSON.stringify(upgrade(section, JSON.parse(history[0].content))) : JSON.stringify(defaults[section])}
+              mediaEnabled={process.env.HMS_MEDIA_STORAGE === "supabase" && can(a,"cms.media")}
               publish={can(a, "cms.publish")}
             />
             <h2 className="mb-3 mt-8 font-bold">Revision history</h2>
@@ -686,7 +687,7 @@ export default async function Portal({
                 />
               </label>
               <button name="action" value="media">
-                Upload public image
+                Upload image for review
               </button>
             </form>
             {(
@@ -697,6 +698,7 @@ export default async function Portal({
               <label key={m.id} className="panel mb-3 block">
                 {m.name}
                 <input readOnly value={"/api/media/" + m.id} />
+                <a href={"/api/media/" + m.id} target="_blank" rel="noopener">Preview image</a>
               </label>
             ))}
           </>

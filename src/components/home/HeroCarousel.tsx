@@ -104,7 +104,7 @@ export default function HeroCarousel({ hero, heroAlt }: { hero: string; heroAlt:
         }}
       >
         {slides.map(([file, , , alt, position], index) => mounted.includes(index) && (
-          <Image key={file}
+          <Image key={file} unoptimized={!index && hero.startsWith("/api/")}
             src={index ? `/images/home_hero/fatma-hospital-${file}.webp` : hero}
             alt={index ? alt : heroAlt}
             aria-hidden={index !== active}

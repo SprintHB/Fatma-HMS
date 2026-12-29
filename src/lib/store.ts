@@ -1,4 +1,4 @@
-import { legacyReview, localReview } from "@/lib/localReview";
+import { legacyReview } from "@/lib/localReview";
 import "server-only";
 import { db, postgres, publicOnly, rows, transaction } from "./database";
 export { db, rows, transaction };
@@ -272,29 +272,7 @@ export async function published(now = Date.now()) {
 }
 // Keep publication failures visible. Bundled defaults may contain withdrawn content.
 export const site = cache(async () => {
-  const data = await published();
-  if (localReview) {
-    // Only overlay the prepared examples on the original local baseline.
-    // Never read private drafts or reintroduce withdrawn sections.
-    const live = publicOnly ? [] : await rows<{section:string; id:number}>(
-      "SELECT section,id FROM hms.revisions WHERE section IN ('awards','ivf') AND live<=? ORDER BY live DESC,id DESC",
-      Date.now(),
-    );
-    if (!live.some(row => row.section === "awards")) {
-      const { awardDraft } = await import("./awardDraft");
-      data.awards = awardDraft();
-    }
-    if (!live.some(row => row.section === "ivf")) {
-      const { initial } = await import("./ivfDraft");
-      const { ivfCopy } = await import("./ivf");
-      data.ivf = { ...ivfCopy(initial), published: true, education: null };
-    }
-    if (data.ivf.published && !data.ivf.education) {
-      const { educationDraft } = await import("./ivfDraft");
-      data.ivf.education = educationDraft;
-    }
-  }
-  return data;
+  return published();
 });
 
 export function unavailableService() {

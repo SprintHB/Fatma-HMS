@@ -1,11 +1,8 @@
 import "server-only";
-import { localPortrait } from "./localPortraits";
 import { teamProfile, type TeamProfile } from "./teamProfiles";
 
-// Local display permission covers these exact records only. It never sets CMS approval.
 function listing(id: string, order: number, name: string) {
-  const path = localPortrait(id);
-  return { ...teamProfile(id, order, name, path ?? "/api/portraits/" + id), published: !!path };
+  return teamProfile(id, order, name);
 }
 
 export const clinicalStaff = [
@@ -32,14 +29,9 @@ export const management = [
 type Team = "management" | "clinicalStaff";
 
 export function canDisplay(team: Team, profile: TeamProfile) {
-  if (!profile.photo.trim() || !profile.imageAlt.trim() || profile.photo.startsWith("/api/portraits/")) return false;
+  if (profile.photo.startsWith("/api/portraits/")) return false;
   if (team === "management" ? !profile.designation.trim() : !(profile.designation.trim() || profile.qualifications.trim())) return false;
-  if (profile.approved) return true;
-  const original = (team === "management" ? management : clinicalStaff).find(p => p.id === profile.id);
-  return !!original?.published && original.name === profile.name && original.photo === profile.photo &&
-    original.imageAlt === profile.imageAlt && original.designation === profile.designation &&
-    original.department === profile.department && original.qualifications === profile.qualifications &&
-    original.biography === profile.biography;
+  return profile.approved && profile.published;
 }
 
 export function visibleTeam(team: Team, profiles: TeamProfile[]) {

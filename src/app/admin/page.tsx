@@ -54,6 +54,7 @@ export default async function AdminPage({
 
   return (
     <AdminWorkspace
+      mediaEnabled={process.env.HMS_MEDIA_STORAGE === "supabase"}
       initialTab={tab}
       initialSub={sub}
       permissions={actor.permissions}

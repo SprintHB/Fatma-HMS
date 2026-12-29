@@ -27,6 +27,7 @@ try {
       !env.META_APP_SECRET && !env.META_WEBHOOK_VERIFY_TOKEN && !env.SUPABASE_SEND_SMS_HOOK_SECRET);
   } else check(env.SITE_URL === canonical);
   check(env.HMS_DATABASE === "supabase" && (!env.HMS_REQUEST_MODE || env.HMS_REQUEST_MODE === "supabase"));
+  check(env.HMS_MEDIA_STORAGE === "supabase");
   check(!env.HMS_DIR && !env.HMS_ISOLATED_TEST && !env.FATMA_LOCAL_REVIEW && !env.HMS_APPROVED_DEV_PROJECT);
   check(env.ENABLE_LOCAL_OTP_DEMO !== "true" && env.WHATSAPP_EMERGENCY_TEST_AUTO_SEND !== "true");
   check(["click-to-chat", "meta-cloud"].includes(env.WHATSAPP_PROVIDER) && env.WHATSAPP_TEST_MODE !== "true");

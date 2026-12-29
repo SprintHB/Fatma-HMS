@@ -27,7 +27,7 @@ export default function DepartmentBanner({
     >
       {src && !imageFailed ? (
         <Image
-          src={src}
+          unoptimized={src.startsWith("/api/")} src={src}
           alt={alt}
           fill
           sizes={variant === "card"

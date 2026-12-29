@@ -1,5 +1,6 @@
 "use client";
 
+import MediaUpload from "./MediaUpload";
 import Communication, { canMessage } from "./Communication";
 import EmergencyDesk from "./EmergencyDesk";
 import {slots, statuses} from "@/lib/requests";
@@ -165,6 +166,7 @@ async function responseJson<T>(response: Response): Promise<T> {
 }
 
 export default function AdminWorkspace({
+  mediaEnabled,
   initialTab,
   initialSub,
   permissions,
@@ -172,6 +174,7 @@ export default function AdminWorkspace({
   roleName,
   currentStaffId = "",
 }: {
+  mediaEnabled?: boolean;
   initialTab?: string;
   initialSub?: string;
   permissions: string[];
@@ -1009,6 +1012,7 @@ export default function AdminWorkspace({
             </p>
           )}
 
+          {mediaEnabled && permissions.includes("cms.media") && <MediaUpload />}
           {tab === "dashboard" && (
             <Dashboard
               emergencyCount={emergencyCount}
@@ -1132,6 +1136,7 @@ export default function AdminWorkspace({
             )}
           {tab === "doctors" && canSeeTab("doctors", permissions) && (
             <DoctorsConsole
+              mediaEnabled={!!mediaEnabled && permissions.includes("cms.media")}
               canManage={permissions.includes("doctors.manage")}
               search={search}
               onSearchChange={(value) => setSearch(value)}

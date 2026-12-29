@@ -13,7 +13,7 @@ async function isWebp(path: string) {
       "SELECT mime,body FROM hms.media WHERE id=?", path.slice("/api/media/".length),
     );
     if (media?.mime !== "image/webp") return false;
-    bytes = Buffer.from(media.body);
+    bytes = await (await import("./sharedMedia")).mediaBytes(path.slice("/api/media/".length), media.body, false);
   } else {
     try { bytes = await readFile("public" + path); }
     catch { return false; }

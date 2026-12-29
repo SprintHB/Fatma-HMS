@@ -32,7 +32,7 @@ export function FertilityHighlight({ service, detail = false, preview = false }:
               href={preview ? "/admin/preview/ivf-page" : "/ivf"}>Know More <span aria-hidden="true">→</span></Link>}
           </div>
         </div>
-        <Image src={service.image} alt={service.imageAlt} width={1672} height={941}
+        <Image unoptimized={service.image.startsWith("/api/")} src={service.image} alt={service.imageAlt} width={1672} height={941}
           className="aspect-video w-full rounded-2xl object-cover" priority={detail}
           sizes="(min-width: 1280px) 520px, (min-width: 768px) 42vw, 90vw" />
       </div>
@@ -66,11 +66,11 @@ export function LeadershipMessages({ messages }: { messages: Content["institutio
   return messages.filter(m => m.published).map((m, index) => (
     <section key={index} className="section-wrap section-compact">
       <article className="clinical-card grid items-center gap-5 p-5 sm:grid-cols-[160px_1fr] sm:gap-8 sm:p-8">
-        <Image src={m.photo} alt={m.name} width={160} height={192} className="mx-auto h-48 rounded-xl object-cover object-top" />
+        <Image unoptimized={m.photo.startsWith("/api/")} src={m.photo} alt={m.name} width={160} height={192} className="mx-auto h-48 rounded-xl object-cover object-top" />
         <div className="min-w-0">
           <h2 className="section-title">{m.heading}</h2>
           <p className="mt-3 whitespace-pre-line leading-7 text-slate-700">{m.message}</p>
-          {m.signature && <Image alt="" width={150} height={60} src={m.signature} className="mt-4 h-14 object-contain object-left" />}
+          {m.signature && <Image alt="" width={150} height={60} unoptimized={m.signature.startsWith("/api/")} src={m.signature} className="mt-4 h-14 object-contain object-left" />}
           <p className="mt-3 font-bold text-teal-800">{m.name}</p>
           <p className="text-sm text-slate-600">{m.designation}</p>
         </div>
@@ -104,7 +104,7 @@ export function Awards({ items, preview = false, achievements=[] }: { items: Con
                   <a key={i} href={src} target="_blank" rel="noopener"
                     className="mt-3 block rounded-xl bg-slate-50 p-2 text-center text-sm font-semibold text-teal-800 first:mt-0 hover:underline">
                     <div className="relative aspect-[3/2]">
-                      <Image src={src} alt={certificate ? award.title + " certificate" : award.title + " ceremony photograph " + (i + 1)}
+                      <Image unoptimized={src.startsWith("/api/")} src={src} alt={certificate ? award.title + " certificate" : award.title + " ceremony photograph " + (i + 1)}
                         fill loading="lazy" sizes="(min-width: 1280px) 540px, (min-width: 768px) 45vw, 92vw"
                         className="object-contain" />
                     </div>

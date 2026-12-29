@@ -17,7 +17,7 @@ export default async function AboutTrustSection({ review }: { review?: Recogniti
           <div className="relative">
             <div className="relative min-h-[220px] overflow-hidden rounded-2xl bg-slate-100 sm:min-h-[320px] lg:min-h-[340px]">
               <Image
-                src={hospitalImages.about}
+                unoptimized={hospitalImages.about.startsWith("/api/")} src={hospitalImages.about}
                 alt="Fatma Hospital 24/7 Trauma and Multispeciality Building in Line Bazar, Purnia"
                 fill
                 sizes="(min-width: 1280px) 520px, (min-width: 1024px) 45vw, 100vw"

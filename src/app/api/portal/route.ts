@@ -55,7 +55,7 @@ export async function POST(req: Request) {
   const session = (await cookies()).get(cookieName)?.value || "";
   const file = form.get("file");
   const bytes =
-    file instanceof File && file.size && file.size <= 5000000
+    file instanceof File && file.size && file.size <= (action === "media" ? 5242880 : 5000000)
       ? Buffer.from(await file.arrayBuffer())
       : null;
   const url = new URL("/" + area, origin);
@@ -264,9 +264,18 @@ export async function POST(req: Request) {
                 : "";
         check(mime, "Use PNG, JPEG or WebP.");
         subject = random();
-        await db
-          .prepare("INSERT INTO hms.media VALUES(?,?,?,?)")
-          .run(subject, file.name, mime, bytes);
+        const { sharedWrites, optimizeMedia, uploadVerified } = await import("@/lib/sharedMedia");
+        let body: Uint8Array = bytes;
+        let type = mime;
+        if (sharedWrites()) {
+          const profile = get("profileId");
+          check(!profile || /^[a-z0-9-]{1,80}$/.test(profile), "Check the profile ID.");
+          const output = await optimizeMedia(bytes, file.type, !!profile);
+          const prefix = profile ? "portraits/" + profile : "gallery";
+          body = await uploadVerified(prefix + "/" + subject + ".webp", output);
+          type = "image/webp";
+        }
+        await db.prepare("INSERT INTO hms.media VALUES(?,?,?,?)").run(subject, file.name, type, body);
       } else if (["draft", "publish", "restore", "cancel"].includes(action)) {
         check(sections.includes(section) && can(a, "cms." + section));
         subject = section;
@@ -303,6 +312,20 @@ export async function POST(req: Request) {
             );
           }
           validate(section, value, await revisions(live ?? now), live !== null);
+          if ((section === "management" || section === "clinicalStaff") &&
+              process.env.HMS_MEDIA_STORAGE === "supabase") {
+            const { mediaPointer } = await import("@/lib/sharedMedia");
+            for (const person of value as Content["management"]) {
+              if (!person.photo?.startsWith("/api/media/")) continue;
+              const mediaId = person.photo.slice("/api/media/".length);
+              const [asset] = await rows<{body: Uint8Array}>(
+                "SELECT body FROM hms.media WHERE id=? AND mime IN ('image/webp','image/jpeg','image/png')", mediaId);
+              check(asset, "This photo is unavailable. Choose another portrait.");
+              const pointer = mediaPointer(mediaId, asset.body);
+              check(!pointer || pointer.key === "portraits/" + person.id + "/" + mediaId + ".webp",
+                "Choose a portrait for the correct team member.");
+            }
+          }
           if (section === "awards" && live !== null) await checkAwardMedia(value as Content["awards"]);
           await db
             .prepare(

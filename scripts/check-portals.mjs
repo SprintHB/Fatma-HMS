@@ -564,7 +564,13 @@ async function page(path,cookie=""){
   for(const p of profiles) assert.ok(!(await page("/about/leadership")).includes(p.name));
   await publish(section,profiles);
   const republished=await page("/about/leadership");
-  for(const p of profiles)assert.equal(republished.includes(p.name),p.published);
+  for(const p of profiles) assert.ok(!republished.includes(p.name));
+  await publish(section,profiles.map(p=>({...p,approved:true,published:true})));
+  const approved=await page("/about/leadership");
+  for(const p of profiles) assert.ok(approved.includes(p.name));
+  await publish(section,profiles.map(p=>({...p,approved:true,published:true,photo:""})));
+  const textOnly=await page("/about/leadership");
+  for(const p of profiles) assert.ok(textOnly.includes(p.name));
   await publish(section,profiles.map(p=>({...p,published:true,biography:"Unapproved edit"})),"Complete");
   await publish(section,profiles.map(p=>({...p,approved:true,published:true,designation:"",qualifications:""})),"Complete");
   const sample=profiles.map((p,i)=>({...p,name:"TestTeam"+i+section,photo:"/images/Fatma_Hospital.webp",designation:"Test role",department:"Test department",approved:true,published:true,displayOrder:profiles.length-i}));

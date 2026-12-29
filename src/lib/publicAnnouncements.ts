@@ -1,17 +1,13 @@
 import "server-only";
 import { cache } from "react";
-import { localReview } from "./localReview";
 import { unstable_noStore as noStore } from "next/cache";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { fertivisionDraft } from "./fertivisionDraft";
-import { photoUrl } from "./achievementPhotos";
 import {
   getCareerWindowState,
   getCategoryLabel,
   getCategorySlug,
   getSectionGroupForCategory,
   getTodayIstYmd,
-  instant,
   sanitizePublicUrl,
   toIstYmd,
   type PublicCareerOpening,
@@ -123,37 +119,6 @@ function mapEventRow(row: HospitalEvent): PublicFeedItem {
   };
 }
 
-function mapFertivisionFallback(): PublicFeedItem {
-  const awardStartMs = instant(fertivisionDraft.start);
-  return {
-    id: fertivisionDraft.id,
-    slug: fertivisionDraft.award.slug,
-    source: "award_fallback",
-    sectionGroup: "events",
-    categorySlug: "awards_recognition",
-    categoryLabel: "Awards & Recognition",
-    title: fertivisionDraft.title,
-    tickerText: fertivisionDraft.title,
-    badgeLabel: "Awards & Recognition",
-    summary: fertivisionDraft.summary,
-    body: fertivisionDraft.description,
-    venue: fertivisionDraft.award.location,
-    imageUrl: photoUrl(fertivisionDraft.award.featured),
-    attachmentUrl: null,
-    ctaLabel: "View Achievement",
-    ctaUrl: `/announcements/${fertivisionDraft.award.slug}`,
-    href: `/announcements/${fertivisionDraft.award.slug}`,
-    isPinned: Boolean(fertivisionDraft.pinned),
-    showInTicker: Boolean(fertivisionDraft.homepage),
-    isUrgent: false,
-    priority: 1,
-    startsAt: Number.isFinite(awardStartMs) ? new Date(awardStartMs).toISOString() : null,
-    endsAt: null,
-    publishedAt: Number.isFinite(awardStartMs) ? new Date(awardStartMs).toISOString() : null,
-    award: fertivisionDraft.award,
-  };
-}
-
 function mapCareerToFeedItem(row: CareerOpening, nowMs: number): PublicFeedItem | null {
   if (row.status !== "open") return null;
   const todayYmd = getTodayIstYmd(nowMs);
@@ -262,11 +227,11 @@ export const getPublicAnnouncementsFeed = cache(async (): Promise<PublicFeedItem
   noStore();
   const nowMs = Date.now();
   if (!hasSupabaseEnv()) {
-    return localReview ? [mapFertivisionFallback()] : [];
+    return [];
   }
 
   try {
-    const [announcementsRes, eventsRes, careersRes, awardAnnSlugRes, awardEventSlugRes] = await Promise.all([
+    const [announcementsRes, eventsRes, careersRes] = await Promise.all([
       supabaseAdmin
         .from("announcements")
         .select("id,slug,title,section_group,category,summary,body,image_url,attachment_url,venue,cta_label,cta_url,is_pinned,show_in_ticker,priority,status,starts_at,ends_at,created_by_staff_id,published_at,created_at,updated_at")
@@ -279,16 +244,6 @@ export const getPublicAnnouncementsFeed = cache(async (): Promise<PublicFeedItem
         .from("career_openings")
         .select("id,slug,title,category,department_name,qualification,experience_range,shift_type,location,summary,responsibilities,status,eligibility,application_start_date,application_deadline,application_url,show_in_ticker,created_by_staff_id,published_at,created_at,updated_at")
         .eq("status", "open"),
-      localReview ? supabaseAdmin
-        .from("announcements")
-        .select("slug")
-        .eq("slug", fertivisionDraft.award.slug)
-        .maybeSingle() : null,
-      localReview ? supabaseAdmin
-        .from("events")
-        .select("slug")
-        .eq("slug", fertivisionDraft.award.slug)
-        .maybeSingle() : null,
     ]);
 
     const feed: PublicFeedItem[] = [];
@@ -309,12 +264,6 @@ export const getPublicAnnouncementsFeed = cache(async (): Promise<PublicFeedItem
       }
     }
 
-    const hasSupabaseAwardOverride =
-      Boolean(awardAnnSlugRes?.data) || Boolean(awardEventSlugRes?.data);
-    if (localReview && !hasSupabaseAwardOverride) {
-      feed.push(mapFertivisionFallback());
-    }
-
     if (!careersRes.error && careersRes.data) {
       for (const row of careersRes.data as CareerOpening[]) {
         const mapped = mapCareerToFeedItem(row, nowMs);
@@ -325,7 +274,7 @@ export const getPublicAnnouncementsFeed = cache(async (): Promise<PublicFeedItem
     return sortFeedItems(feed);
   } catch (error) {
     console.error("Failed to load public announcements feed.", error);
-    return localReview ? [mapFertivisionFallback()] : [];
+    return [];
   }
 });
 
@@ -336,7 +285,7 @@ export async function getPublicAnnouncementBySlug(slug: string): Promise<PublicF
   const nowMs = Date.now();
 
   if (!hasSupabaseEnv()) {
-    return localReview && cleanSlug === fertivisionDraft.award.slug ? mapFertivisionFallback() : null;
+    return null;
   }
 
   try {
@@ -363,14 +312,10 @@ export async function getPublicAnnouncementBySlug(slug: string): Promise<PublicF
       return isEventLive(row, nowMs) ? mapEventRow(row) : null;
     }
 
-    if (localReview && cleanSlug === fertivisionDraft.award.slug) {
-      return mapFertivisionFallback();
-    }
-
     return null;
   } catch (error) {
     console.error("Failed to load announcement by slug.", error);
-    return localReview && cleanSlug === fertivisionDraft.award.slug ? mapFertivisionFallback() : null;
+    return null;
   }
 }
 
