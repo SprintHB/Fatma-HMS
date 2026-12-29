@@ -3,7 +3,7 @@
 import { useHindi } from "@/lib/useHindi";
 import { useSite } from "@/lib/site-context";
 import { Mail, MapPin, Phone } from "lucide-react";
-import type { Notice } from "./notices";
+import { approval, type Notice } from "./notices";
 
 export default function NoticeBody({ notice }: { notice: Notice }) {
   const [hi, choose] = useHindi();
@@ -30,7 +30,7 @@ export default function NoticeBody({ notice }: { notice: Notice }) {
           </div>
           <h1 className="mt-4 font-display text-3xl font-bold leading-tight text-slate-900 sm:text-5xl">{notice.title[i]}</h1>
           <p className="mt-4 max-w-2xl leading-7 text-slate-600">{notice.summary[i]}</p>
-          <p className="mt-4 text-sm font-medium text-amber-900">{hi ? "मसौदा · अस्पताल की स्वीकृति बाकी है" : "Draft · Awaiting hospital approval"}</p>
+          <p className="mt-4 text-sm font-medium text-teal-800">{approval[i]}</p>
         </div>
       </div>
       <div className="section-wrap grid items-start gap-7 py-9 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-14 lg:py-14">

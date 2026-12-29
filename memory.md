@@ -1,5 +1,12 @@
 # Fatma Hospital Project Memory
 
+## Approved bilingual public notices - 29 December 2026
+
+- Hospital approval and effective date confirmed for Privacy Policy, Terms and Conditions and Data Deletion Instructions in both languages on 29 December 2026. No notice approvals outstanding. Preserved section copy, updated status and metadata, enabled indexing and verified sitemap entries. Legacy CMS overrides unchanged.
+- Created netlify-public-notices/ and fatma-public-notices-netlify.zip with seven matching files. See docs/public-notices.md for regeneration and public contact snapshot details. No deployment or hosting changes. Permanent production URLs remain unverified.
+- Fresh signed-out Edge checks passed for direct navigation, English and Hindi copy, switching, section anchors, policy footer links and horizontal fit at 320, 768 and 1440 px on localhost, restricted loopback, temporary HTTPS team preview (after slow loading retries) and standalone static pages including the index. Checked 17 local site destinations and four static destinations. Closed temporary preview.
+- Production build, TypeScript, ESLint, portal suite, notice label scan and ZIP comparison passed. Both check:dev runs (local and with team URL) stopped at the existing leadership content assertion in scripts/check-development.mjs line 34. Later checks in that script remain unverified.
+
 ## Public bilingual website notices - 28 December 2026
 
 - Added /privacy-policy, /terms-and-conditions and /data-deletion with shared navigation, public hospital contact settings, footer links and the existing language preference. Older legal routes keep CMS text when present. Drafts are public without login and marked noindex pending hospital approval. See docs/public-notices.md. No Hostinger release, messaging configuration, auth or schema changes.

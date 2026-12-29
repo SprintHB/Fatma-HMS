@@ -1,0 +1,35 @@
+html[lang=en] span[lang=hi], html[lang=hi] span[lang=en] { display:none }
+body { margin:0; font:16px/1.75 system-ui,sans-serif; color:#334155; overflow-wrap:anywhere }
+.wrap { width:min(90%,1152px); margin:auto }
+header, header a, footer .wrap { display:flex; flex-wrap:wrap; align-items:center; gap:1rem }
+header, footer .wrap { justify-content:space-between; padding:1rem 0 }
+header a { font-size:1.3rem; font-weight:bold; color:#0b1d3a; text-decoration:none }
+img { object-fit:contain }
+button { background:white; color:#115e59; border:none; border-radius:2rem; padding:.6rem 1.2rem; cursor:pointer; font:600 14px/1.6 system-ui }
+[role=group] { padding:4px; border:1px solid #99f6e4; border-radius:2rem }
+[aria-pressed=true] { background:#115e59; color:white }
+.hero { background:linear-gradient(135deg,#f0fdfa,white,#f8fafc); border-block:1px solid #ccfbf1 }
+.hero, .cards, .policy { padding:clamp(2rem,5vw,3.5rem) 0 }
+.hero strong { text-transform:uppercase; letter-spacing:.08em; font-size:.8rem }
+a, small, strong { color:#115e59 }
+h1,h2 { color:#0f172a; margin:0; line-height:1.35 }
+h1 { font-size:clamp(1.85rem,4vw,3rem); margin-top:1rem }
+h2 { font-size:1.3rem }
+.policy,.cards { display:grid; gap:2rem }
+nav,.card,address { background:#f8fafc; border:1px solid #e2e8f0; border-radius:1rem; padding:1.25rem }
+.card { text-decoration:none }
+.card:hover { border-color:#0f766e }
+.card h2 { margin-bottom:1rem; color:#115e59 }
+nav { align-self:start; font-size:.93rem }
+ol { padding-left:1.2rem }
+li { padding:.4rem 0 }
+section { padding-bottom:1rem; scroll-margin:2rem }
+section + section { padding-top:1.5rem; border-top:1px solid #e2e8f0 }
+address { font-style:normal; background:#f0fdfa }
+address a { display:block; margin-bottom:.6rem }
+footer { background:#0b1d3a; padding:1.2rem 0 }
+footer a { color:white }
+@media(min-width:960px) {
+  .policy { grid-template-columns:17rem 1fr; gap:3.5rem }
+  .cards { grid-template-columns:repeat(3,1fr) }
+}

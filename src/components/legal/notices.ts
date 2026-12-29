@@ -5,6 +5,11 @@ export type Notice = {
   sections: [heading: Pair, body: Pair, contact?: boolean][];
 };
 
+export const approval: Pair = [
+  "Approved by Fatma Hospital on 29 December 2026 · Effective from 29 December 2026",
+  "अस्पताल द्वारा 29 दिसंबर 2026 को स्वीकृत · 29 दिसंबर 2026 से प्रभावी",
+];
+
 const contact: Notice["sections"][number] = [
   ["Contact information", "संपर्क जानकारी"],
   ["For questions about these pages or a request you submitted, contact Fatma Hospital using the details below.",
@@ -36,7 +41,7 @@ export const terms: Notice = {
 };
 
 export const deletion: Notice = {
-  title: ["Data Deletion", "डेटा हटाने का अनुरोध"],
+  title: ["Data Deletion Instructions", "डेटा हटाने का अनुरोध"],
   summary: ["How to ask Fatma Hospital to review and remove information connected to a website request or WhatsApp conversation.",
     "वेबसाइट के अनुरोध या WhatsApp बातचीत से जुड़ी जानकारी की समीक्षा और उसे हटाने के लिए फ़ातमा अस्पताल से कैसे कहें।"],
   sections: [
