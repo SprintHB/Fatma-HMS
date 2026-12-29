@@ -51,27 +51,35 @@ jobs:
           cache: npm
 
       - name: Install locked dependencies
+        id: install
         run: npm ci --include=dev --include=optional
 
       - name: ESLint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run lint
 
       - name: TypeScript
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run typecheck
 
       - name: Production build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run build
         env:
           NODE_ENV: production
 
       - name: Hostinger offline fixture
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: node --conditions=react-server scripts/check-hostinger.mjs
 
       - name: Shared media offline regression
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: node --conditions=react-server scripts/check-shared-media.mjs
 
       - name: Portrait release offline regression
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: node --conditions=react-server scripts/check-portrait-release.mjs
 
       - name: Portal and CMS fixture suite
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: FH_SEO=1 FH_EMERGENCY=1 node scripts/check-portals.mjs
