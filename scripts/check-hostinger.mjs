@@ -45,6 +45,8 @@ const dir = await realpath(await mkdtemp(path.join(tmpdir(), "fh-images-")));
 Object.assign(process.env, {
   NODE_ENV: "production", NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:1",
   SUPABASE_SERVICE_ROLE_KEY: "fixture", DOCTOR_IMAGES_DIR: dir, HMS_PORTRAIT_BUCKET: "",
+  // Exercise the local Hostinger filesystem portrait store even when CI sets HMS_MEDIA_STORAGE=supabase.
+  HMS_MEDIA_STORAGE: "",
 });
 try {
   const { saveDoctorPortraitWebp: save, readDoctorPortraitFile: read } = await import("../src/lib/doctorImageStorage.ts");
@@ -52,7 +54,11 @@ try {
   const file = (bytes, type) => new File([bytes], "test", { type });
   const png = await source.png().toBuffer();
   const input = file(png, "image/png");
-  const urls = await Promise.all([input, input, file(await source.jpeg().toBuffer(), "image/jpeg")].map(f => save(f, "../test")));
+  const urls = [
+    await save(input, "../test"),
+    await save(file(await source.jpeg().toBuffer(), "image/jpeg"), "../test"),
+    await save(input, "../test"),
+  ];
   assert.equal(new Set(urls).size, 3);
   for (const url of urls) {
     assert.match(url, /^\/api\/doctor-images\/test-[\da-f-]+\.webp$/);

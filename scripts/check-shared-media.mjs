@@ -42,15 +42,57 @@ registerHooks({ resolve(name, ctx, next) {
   return next(name,ctx);
 }});
 const png = await sharp({create:{width:100,height:150,channels:3,background:"blue"}}).png().toBuffer();
+const jpeg = await sharp({create:{width:120,height:160,channels:3,background:"orange"}}).jpeg().toBuffer();
+const wide = await sharp({create:{width:8193,height:1,channels:3,background:"red"}}).png().toBuffer();
 const portrait = await optimizeMedia(png, "image/png", true);
 const photo = await optimizeMedia(png, "image/png", false);
-for (const [bytes,w,h] of [[portrait,800,800],[photo,100,150]]) {
+const jpegPortrait = await optimizeMedia(jpeg, "image/jpeg", true);
+for (const [bytes,w,h] of [[portrait,800,800],[photo,100,150],[jpegPortrait,800,800]]) {
   const meta = await sharp(bytes).metadata();
   assert.deepEqual([meta.width,meta.height,meta.format,meta.exif],[w,h,"webp",undefined]);
 }
+// Concurrency contract: up to 2 simultaneous optimizeMedia calls succeed; a 3rd is rejected.
+const withinLimit = await Promise.all([
+  optimizeMedia(png, "image/png", true),
+  optimizeMedia(jpeg, "image/jpeg", true),
+]);
+for (const bytes of withinLimit) {
+  const meta = await sharp(bytes).metadata();
+  assert.deepEqual([meta.width,meta.height,meta.format],[800,800,"webp"]);
+}
+const overLimit = await Promise.allSettled([
+  optimizeMedia(png, "image/png", true),
+  optimizeMedia(jpeg, "image/jpeg", true),
+  optimizeMedia(png, "image/png", true),
+]);
+assert.equal(overLimit.filter(r => r.status === "fulfilled").length, 2);
+const busy = overLimit.filter(r => r.status === "rejected");
+assert.equal(busy.length, 1);
+assert.match(busy[0].reason.message, /^Invalid size or image processor busy\.$/);
+// Counter recovers after both success and in-flight validation failure.
+const recoveredAfterSuccess = await Promise.all([
+  optimizeMedia(png, "image/png", true),
+  optimizeMedia(jpeg, "image/jpeg", true),
+]);
+assert.equal(recoveredAfterSuccess.length, 2);
+const failedConcurrent = await Promise.allSettled([
+  optimizeMedia(png, "image/jpeg", true),
+  optimizeMedia(wide, "image/png", true),
+]);
+assert.equal(failedConcurrent.filter(r => r.status === "rejected").length, 2);
+const recoveredAfterFailure = await Promise.all([
+  optimizeMedia(png, "image/png", true),
+  optimizeMedia(jpeg, "image/jpeg", true),
+]);
+for (const bytes of recoveredAfterFailure) {
+  const meta = await sharp(bytes).metadata();
+  assert.deepEqual([meta.width,meta.height,meta.format],[800,800,"webp"]);
+}
+await assert.rejects(optimizeMedia(Buffer.alloc(0),"image/png",true), /Invalid size or image processor busy\./);
 await assert.rejects(optimizeMedia(png,"image/jpeg",true));
 await assert.rejects(optimizeMedia(png.subarray(0,12),"image/png",true));
-await assert.rejects(optimizeMedia(Buffer.alloc(5242881),"image/webp",true));
+await assert.rejects(optimizeMedia(wide,"image/png",true));
+await assert.rejects(optimizeMedia(Buffer.alloc(5242881),"image/webp",true), /Invalid size or image processor busy\./);
 assert.equal(doctorKey("../secret.webp"),null);
 const key = () => doctorKey("shared-profile-a-" + randomUUID() + ".webp");
 assert.notEqual(key(),key());
@@ -189,8 +231,9 @@ registerHooks({resolve(name,ctx,next) {
 const {saveDoctorPortraitWebp}=await import("../src/lib/doctorImageStorage.ts");
 const uploadDoctor = () => saveDoctorPortraitWebp(new File([png],"portrait.png",{type:"image/png"}),"dr-fixture");
 const oldDoctor=await uploadDoctor(),newDoctor=await uploadDoctor();
-assert.notEqual(oldDoctor,newDoctor);
-for (const url of [oldDoctor,newDoctor]) {
+const concurrentDoctors=await Promise.all([uploadDoctor(),uploadDoctor()]);
+assert.equal(new Set([oldDoctor,newDoctor,...concurrentDoctors]).size,4);
+for (const url of [oldDoctor,newDoctor,...concurrentDoctors]) {
   const key=doctorKey(url.split("/").at(-1));
   assert.match(key,/^portraits\/dr-fixture\//);
   assert.deepEqual(objects.get(key),portrait);
